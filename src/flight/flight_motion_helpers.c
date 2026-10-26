@@ -85,7 +85,7 @@ w.selector=asr_long(w.selector,8);
 }
 void publish_motion_slot(MotionState w,const MotionHooks *h) {
     unsigned slot;
-    w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.u8184.workspace_records_word))); w.value=15;
+    w.table=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.workspace_bytes))); w.value=15;
     for(slot=0;slot<16;++slot) {
         uint8_t flags=((uint8_t)w.table[1]);
         if(!(flags&64)) {

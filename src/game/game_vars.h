@@ -3792,12 +3792,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t var_C46180; /* +6180 */
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
     ControlRecord control[16]; /* $C46184: the sixteen control records */
-    union GAME_PACKED {
-        uint32_t workspace_records; /* +8184: sixteen 32-byte records */
-        int16_t workspace_records_word; /* +8184: sixteen 32-byte records */
-        uint8_t bytes[524]; /* the workspace records and what follows ($C48184-$C4838F) */
-        uint32_t longs[131];
-    } u8184; /* +8184 */
+    uint8_t workspace_bytes[524]; /* +8184: the sixteen 32-byte workspace records and what follows ($C48184-$C4838F) */
     union GAME_PACKED {
         int16_t display_vertex_base; /* +8390: packed view-space triplets for display stream */
         uint8_t display_vertex_base_byte; /* +8390: packed view-space triplets for display stream */
@@ -3838,31 +3833,16 @@ typedef struct GAME_PACKED GameData {
     int16_t unknown_C4C59E[2297];
     uint8_t *descriptor_pointers[11]; /* +D790: the eleven packet pointers */
     DescriptorPacket descriptor_packets[11]; /* $C4D7BC */
-    union GAME_PACKED {
-        int32_t list_buffer;
-        uint16_t list_buffer_word;
-        uint8_t bytes[1120]; /* the level list buffer ($E2BC-$E71B) */
-        uint16_t words[560];
-        int32_t longs[280];
-    } uE2BC; /* +E2BC */
+    uint8_t list_buffer_bytes[1120]; /* +E2BC: the level list buffer ($E2BC-$E71B) */
     uint16_t postflight_point_table; /* +E71C */
     uint8_t unknown_C4E71E[38];
     uint16_t postflight_point_table_28; /* +E744 */
     uint8_t unknown_C4E746[50];
-    union GAME_PACKED {
-        uint32_t depth_keys_source; /* +E778: 22 words: keys of this frame, negative = unused */
-        uint16_t depth_keys_source_word; /* +E778: 22 words: keys of this frame, negative = unused */
-        uint16_t words[22];
-    } uE778; /* +E778 */
+    uint16_t depth_keys_source[22]; /* +E778: keys of this frame, negative = unused */
     uint32_t depth_keys[11]; /* +E7A4: working copy; values follow at +$2C */
     uint16_t depth_values[44]; /* +E7D0 */
     int16_t depth_order[22]; /* +E828: output: values, far to near */
-    union GAME_PACKED {
-        uint32_t crossing_counts; /* +E854: word[4]: crossings through y = z, x = z, y = -z, x = -z */
-        int16_t crossing_counts_word; /* +E854: word[4]: crossings through y = z, x = z, y = -z, x = -z */
-        uint32_t longs[4];
-        int16_t words[8]; /* the counts, then at +E85C the corner of each plane's last crossing */
-    } uE854; /* +E854 */
+    int16_t crossing_counts[8]; /* +E854: word[4] crossings through y = z, x = z, y = -z, x = -z, then the corner of each plane's last crossing */
     uint8_t unknown_C4E864[16];
     uint8_t clip_flags; /* +E874: byte[4] started, byte[4] passed, per stage */
     uint8_t unknown_C4E875[3];
@@ -4562,8 +4542,6 @@ GAME_FIELD_AT(GameData, origin_candidate_triple, origin_candidate_triple, 0x45C5
 GAME_FIELD_AT(GameData, slot_table, slot_table, 0x45C72);
 GAME_FIELD_AT(GameData, var_C46180, var_C46180, 0x46180);
 GAME_FIELD_AT(GameData, list_count, list_count, 0x46182);
-GAME_FIELD_AT(GameData, workspace_records, u8184.workspace_records, 0x48184);
-GAME_FIELD_AT(GameData, workspace_records_word, u8184.workspace_records_word, 0x48184);
 GAME_FIELD_AT(GameData, display_vertex_base, u8390.display_vertex_base, 0x48390);
 GAME_FIELD_AT(GameData, display_vertex_base_byte, u8390.display_vertex_base_byte, 0x48390);
 GAME_FIELD_AT(GameData, strip_points, strip_points, 0x4AD90);
@@ -4580,17 +4558,13 @@ GAME_FIELD_AT(GameData, display_secondary_record_02, display_secondary_record_02
 GAME_FIELD_AT(GameData, clip_input, clip_input, 0x4BF90);
 GAME_FIELD_AT(GameData, segment_points, segment_points, 0x4C592);
 GAME_FIELD_AT(GameData, descriptor_pointers, descriptor_pointers, 0x4D790);
-GAME_FIELD_AT(GameData, list_buffer, uE2BC.list_buffer, 0x4E2BC);
-GAME_FIELD_AT(GameData, list_buffer_word, uE2BC.list_buffer_word, 0x4E2BC);
 GAME_FIELD_AT(GameData, postflight_point_table, postflight_point_table, 0x4E71C);
 GAME_FIELD_AT(GameData, postflight_point_table_28, postflight_point_table_28, 0x4E744);
-GAME_FIELD_AT(GameData, depth_keys_source, uE778.depth_keys_source, 0x4E778);
-GAME_FIELD_AT(GameData, depth_keys_source_word, uE778.depth_keys_source_word, 0x4E778);
+GAME_FIELD_AT(GameData, depth_keys_source, depth_keys_source, 0x4E778);
 GAME_FIELD_AT(GameData, depth_keys, depth_keys, 0x4E7A4);
 GAME_FIELD_AT(GameData, depth_values, depth_values, 0x4E7D0);
 GAME_FIELD_AT(GameData, depth_order, depth_order, 0x4E828);
-GAME_FIELD_AT(GameData, crossing_counts, uE854.crossing_counts, 0x4E854);
-GAME_FIELD_AT(GameData, crossing_counts_word, uE854.crossing_counts_word, 0x4E854);
+GAME_FIELD_AT(GameData, crossing_counts, crossing_counts, 0x4E854);
 GAME_FIELD_AT(GameData, clip_flags, clip_flags, 0x4E874);
 GAME_FIELD_AT(GameData, clip_flags_04, clip_flags_04, 0x4E878);
 GAME_FIELD_AT(GameData, cache_count, cache_count, 0x4E988);

@@ -29,7 +29,7 @@ static void prepare_candidates(const Matrix3 *matrix) {
         for (row = 0; row < 3; ++row)
             (*(GameWord *)(out + ((int32_t)(row * 2))) = (int16_t)(rounded_product(x, y, z, (MatrixRow *)matrix->m[row])));
     }
-    for (i = 0; i < 4; ++i) native_game_image.uE854.longs[i] = 0;
+    for (i = 0; i < 8; ++i) native_game_image.crossing_counts[i] = 0;
 }
 
 static void output_pair(uint16_t **at, int16_t x, int16_t y) {
@@ -89,7 +89,7 @@ static int select_pairs(const Matrix3 *matrix) {
     int branch, i;
     uint16_t *at;
 
-    for (i = 0; i < 8; ++i) s[i] = native_game_image.uE854.words[i];
+    for (i = 0; i < 8; ++i) s[i] = native_game_image.crossing_counts[i];
     if (s[1]) {
         if (s[3]) { first = s[5]; second = s[7]; branch = 1; }
         else if (s[0]) { first = s[5]; second = s[4]; branch = 2; }

@@ -26,7 +26,7 @@ ControlRecord *control_record(uint16_t selector) {
 }
 
 ControlRecord *workspace_record(uint16_t selector) {
-    return (ControlRecord *)(((uint8_t *)&native_game_image.u8184.workspace_records_word) + ((selector & 0xFF00u) >> 3));
+    return (ControlRecord *)(((uint8_t *)native_game_image.workspace_bytes) + ((selector & 0xFF00u) >> 3));
 }
 
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
@@ -136,7 +136,7 @@ void flag_all_records(void) {
         r->flags = (uint8_t)(r->flags | 0x10);
     }
     for (i = 0; i < 16; i++) {
-        ControlRecord *w = (ControlRecord *)((uint8_t *)&native_game_image.u8184.workspace_records_word + i * WORKSPACE_RECORD_BYTES);
+        ControlRecord *w = (ControlRecord *)((uint8_t *)native_game_image.workspace_bytes + i * WORKSPACE_RECORD_BYTES);
         w->flags = (uint8_t)(w->flags | 0x10);
     }
 }
@@ -378,7 +378,7 @@ uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint
     if (level < 0 || !native_game_image.cell_checks) return events;
     native_game_image.cell_timer = 0x50;
     events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
-    return collect_in(((uint8_t *)&native_game_image.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
+    return collect_in(((uint8_t *)native_game_image.workspace_bytes), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
@@ -498,7 +498,7 @@ void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingSt
     if (!native_game_image.cell_checks) return;
     native_game_image.cell_timer = 0x51;
     if (!file_bank(player_record(), CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
-    file_bank((ControlRecord *)((uint8_t *)&native_game_image.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
+    file_bank((ControlRecord *)((uint8_t *)native_game_image.workspace_bytes), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {

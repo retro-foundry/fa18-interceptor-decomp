@@ -62,7 +62,7 @@ void finish_post_input_followup(const PostInputFollowupHooks *hooks) {
 
 void reset_list(void) {
     native_game_image.list_count = 0;
-    native_game_image.list_write = native_game_image.uE2BC.bytes;
+    native_game_image.list_write = native_game_image.list_buffer_bytes;
 }
 
 void start_view_mode_zero(uint8_t raw_key) {

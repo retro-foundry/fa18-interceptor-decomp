@@ -80,10 +80,10 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     }
     native_game_image.postflight_prefix_tick = (uint8_t)(native_game_image.postflight_prefix_tick + 1u);
     native_game_image.postflight_prefix_bits = 0;
-    work->vector_stream = native_game_image.uE2BC.bytes + 12;
+    work->vector_stream = native_game_image.list_buffer_bytes + 12;
     work->records_seen = 1;
     for (i = 0; i < 3; ++i)
-        work->vector[i] = native_game_image.uE2BC.longs[i];
+        work->vector[i] = ((GameLong *)native_game_image.list_buffer_bytes)[i];
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
     return 1;
 }
@@ -302,7 +302,7 @@ void scan_postflight_variant_records(void) {
 
     if (native_game_image.selected_record >= 0) {
         for (;;) {
-            uint16_t word = (*(uint16_t *)(native_game_image.uE2BC.bytes + offset + 12u));
+            uint16_t word = (*(uint16_t *)(native_game_image.list_buffer_bytes + offset + 12u));
             uint16_t record_offset = (uint16_t)((word & 0xFF00u) << 1);
             if (record_offset == ((uint16_t)native_game_image.selected_record)) {
                 offset = (uint16_t)(offset + 16u);
@@ -317,7 +317,7 @@ void scan_postflight_variant_records(void) {
         }
     }
     for (;;) {
-        ListPoint *entry = (((ListPoint *)(((uint8_t *)&native_game_image.uE2BC.list_buffer_word) + (offset))));
+        ListPoint *entry = (((ListPoint *)(((uint8_t *)native_game_image.list_buffer_bytes) + (offset))));
         uint32_t combined = entry->x | entry->y | entry->z;
         uint16_t word, record_offset;
         ControlRecord *record;

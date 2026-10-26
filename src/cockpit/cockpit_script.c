@@ -22,7 +22,7 @@ StreamPtr skip_counted_entries(StreamPtr script) {
 
 StreamPtr select_workspace_script_block(StreamPtr script) {
     int16_t index=(int16_t)(native_game_image.stream_mode*32u);
-    int16_t value=(*(int16_t *)(native_game_image.u8184.bytes + (int32_t)index + 4));
+    int16_t value=(*(int16_t *)(native_game_image.workspace_bytes + (int32_t)index + 4));
     if(value<0) return script;
     script+=2u+0x86u*(((unsigned)value&7u)/2u);
     if(value<12) script+=0x26u+(int32_t)(int16_t)(((11-value)>>1)*8);

@@ -28,7 +28,7 @@ void sort_by_depth(int16_t count) {
     int16_t *out = native_game_image.depth_order;
     int i;
 
-    memcpy(native_game_image.depth_keys, native_game_image.uE778.words, sizeof native_game_image.depth_keys);
+    memcpy(native_game_image.depth_keys, native_game_image.depth_keys_source, sizeof native_game_image.depth_keys);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         int16_t *key = keys, *best_key;
@@ -156,7 +156,7 @@ static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
     uint8_t *copy = native_game_image.u8390.bytes;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) native_game_image.uE778.words[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
+    for (i = 0; i < n; i++) native_game_image.depth_keys_source[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;

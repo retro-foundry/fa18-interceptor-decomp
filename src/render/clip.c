@@ -187,7 +187,7 @@ void project_corner_edges(void) {
             GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
             int16_t x = native_game_image.clip_point.x, y = native_game_image.clip_point.y, z = native_game_image.clip_point.z;
             *n = (uint16_t)(*n + 1);
-            native_game_image.uE854.words[4 + counter[plane]] = (uint16_t)i;
+            native_game_image.crossing_counts[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
             out->w0 = rounded_screen(x, z, 0xA0);
             out->w2 = rounded_screen(y, z, 0x5A);
