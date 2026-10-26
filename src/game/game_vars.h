@@ -3002,7 +3002,8 @@ typedef struct GAME_PACKED GameData {
     int16_t hud_frame_points[6][2]; /* $C34560: six (x, y) points; the frame is the box through points 0 and 4 */
     uint16_t hud_frame_colours[10]; /* $C34578 */
     OffsetPair box_corners[5]; /* $C3458C: the target box's corners, a closed square of (x, y) offsets around the mark */
-    uint8_t unknown_C345A0[940]; /* code, up to the range ring */
+    uint8_t unknown_C345A0[938]; /* code, up to the range ring */
+    int16_t range_ring_terminator; /* $C3494A: -1, the word before the ring's first point */
     uint8_t range_ring[42]; /* $C3494C */
     uint8_t range_point[90]; /* $C34976 */
     uint8_t symbol_small[26]; /* $C349D0 */
