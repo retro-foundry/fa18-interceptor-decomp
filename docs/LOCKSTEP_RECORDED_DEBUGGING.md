@@ -409,3 +409,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   iterations each, rolls of -14400..14399 and pitch up to +-7128. The bot by pitch/roll keys alone is 5,500 away after the first maneuver and 14,000-29,000 away after the
   split-S and half-loop, so it does not follow them; with Return (re-position, which skips a maneuver) it stays within reach. Return is used only to re-position when the lead is
   more than 4000 away; the trigger is always Space.
+- Throttle: the bot sets 80% (F8) only to get moving (the instruction; the lead starts when the player moves), then copies the lead's throttle setting (record +$2B, 0..$78) with
+  '=' / '-' at the place where the lead set it. The lead's setting only changes while it spools up at takeoff ($09 to about $5D over ~20 iterations) and then stays near $5D-$60
+  (80%) through all seven maneuvers, so copying it changes nothing later; the bot still falls behind in the maneuvers (same distances as before: 4.7k after the first,
+  12-29k in the split-S/half-loop).
