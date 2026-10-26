@@ -97,8 +97,8 @@ consider_request:
 remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=saved_request; 
         byte(h,request,(uint8_t)((packed&0x0f)|remaining)); activity=(uint8_t)(activity+1);
-        value=native_game_image.player_log->cannon_rounds; 
-        word(h,&native_game_image.player_log->cannon_rounds,(uint16_t)(value+3)); native_game_image.mode_table_changed = (uint8_t)(1);
+        value=native_game_image.player_log->cannon_fired; 
+        word(h,&native_game_image.player_log->cannon_fired,(uint16_t)(value+3)); native_game_image.mode_table_changed = (uint8_t)(1);
         flags=flag_word; word(h,flags,0x401); record=native_game_image.selected_control; word(h,record+46,0);
         if((native_game_image.mission_flags_a != 0)) {
             packed=((uint8_t)native_game_image.pause_a); if(!packed) consume(h,MC_CONTROL_TONE);

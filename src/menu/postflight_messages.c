@@ -145,8 +145,8 @@ static void record_result(const PostflightMessageHooks *h) {
     consume(h,PM_REFRESH_OUTCOME);
     byte(h,&native_game_image.player_log->last_mode,native_game_image.mode_select);
     a=(entry); byte(h,&native_game_image.player_log->last_attempts,*a);
-    count=read_word(h,(uint8_t *)&native_game_image.player_log->flights); count++;
-    word(h,(uint8_t *)&native_game_image.player_log->flights,count);
+    count=read_word(h,(uint8_t *)&native_game_image.player_log->missions_started); count++;
+    word(h,(uint8_t *)&native_game_image.player_log->missions_started,count);
     attempts=((uint8_t)native_game_image.scene_dispatch_limit); attempts++;
     native_game_image.scene_dispatch_limit = (uint8_t)(attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) native_game_image.scene_dispatch_limit = (uint8_t)(3);
     a=(entry); attempts=read_byte(h,a); attempts++;

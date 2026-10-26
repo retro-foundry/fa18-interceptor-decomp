@@ -18,16 +18,16 @@ typedef struct GAME_PACKED PlayerLog {
     uint16_t counter_10;              /* +10 (not byte-swapped by the file swap): counted up when a context ends (menu_context_finish) */
     uint8_t mode_attempts[12];        /* +12 (hex): per mode, the attempts so far (0 to 3; also the enabled flags the menu reads) */
     uint8_t callsign[24];             /* +1E: the pilot name */
-    uint16_t training_outcomes;       /* +36: counted for the outcome of modes 3 to 8 */
-    uint16_t flights;                 /* +38: counted at every recorded flight */
-    uint16_t cannon_rounds;           /* +3A: the cannon takes 3 per burst */
-    uint16_t cannon_hits;             /* +3C: counted in the scene motion hit test */
-    uint16_t released_class_48;       /* +3E: counted when the released weapon is of class 48 */
-    uint16_t candidates_type_1;       /* +40: counted by the candidate scan (object type 1) */
-    uint16_t released_other;          /* +42: counted when the released weapon is of another class */
-    uint16_t candidates_type_0;       /* +44: counted by the candidate scan (object type 0) */
-    uint16_t crashes;                 /* +46: counted at a crash */
-    uint16_t statistics_48;           /* +48: counted by the candidate scan */
+    uint16_t missions_completed;      /* +36: "MISSIONS SUCCESSFULLY COMPLETED" on the flight log screen */
+    uint16_t missions_started;        /* +38: "TOTAL MISSIONS STARTED" */
+    uint16_t cannon_fired;            /* +3A: M61 rounds fired (3 per burst) */
+    uint16_t cannon_hits;             /* +3C: M61 hits */
+    uint16_t amraams_fired;           /* +3E: AIM-120 fired (released weapon class 48) */
+    uint16_t amraam_hits;             /* +40 */
+    uint16_t sidewinders_fired;       /* +42: AIM-9L fired */
+    uint16_t sidewinder_hits;         /* +44 */
+    uint16_t crashes;                 /* +46: "CRASHES" */
+    uint16_t missile_hits_taken;      /* +48: "HITS FROM MISSILES" */
     uint16_t statistics_4A[2];        /* +4A */
 } PlayerLog;
 GAME_RECORD_SIZE(PlayerLog, 0x4E);
@@ -39,7 +39,7 @@ GAME_FIELD_AT(PlayerLog, flight_seconds, flight_seconds, 0x08);
 GAME_FIELD_AT(PlayerLog, counter_10, counter_10, 0x10);
 GAME_FIELD_AT(PlayerLog, mode_attempts, mode_attempts, 0x12);
 GAME_FIELD_AT(PlayerLog, callsign, callsign, 0x1E);
-GAME_FIELD_AT(PlayerLog, training_outcomes, training_outcomes, 0x36);
+GAME_FIELD_AT(PlayerLog, missions_completed, missions_completed, 0x36);
 GAME_FIELD_AT(PlayerLog, crashes, crashes, 0x46);
 GAME_FIELD_AT(PlayerLog, statistics_4A, statistics_4A, 0x4A);
 

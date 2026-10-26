@@ -148,9 +148,9 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
         if (!selected->record_index) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
             if (selected->object_type == 0 && !(candidate_first & 0x08u)) {
-                ++native_game_image.player_log->candidates_type_0;
+                ++native_game_image.player_log->sidewinder_hits;
             } else if (selected->object_type == 1 && !(candidate_first & 0x08u)) {
-                ++native_game_image.player_log->candidates_type_1;
+                ++native_game_image.player_log->amraam_hits;
             }
         }
         if (candidate_first & 0x08u) {
@@ -163,7 +163,7 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
     if (!native_game_image.script_record && !(candidate->object_type & 0xF0u)) {
-        ++native_game_image.player_log->statistics_48;
+        ++native_game_image.player_log->missile_hits_taken;
     }
     return 0x40;
 }
