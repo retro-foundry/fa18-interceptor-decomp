@@ -426,3 +426,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   - a delay taken from the nearest position is unstable while the bot lags (older state, lower throttle, slower), so the delay must be measured once and held;
   - once the bot is ahead of the lead's state the lead holds a stick ($10) for a long time (it seems to wait for the player).
   So the keyboard path (rate accumulators) needs modelling, or the attitude feedback of the track-copying bot, to match a recorded stream.
+- Record, then repeat (`--bot`, committed): the bot takes off and follows as before. At each "TRIGGER FOR:" prompt it presses Space when the lead is within 4000 (else Return
+  first). The first time it sees a maneuver (one of the seven, by message $2E..$34) it waits, flying straight and level, while the lead flies it and records the lead's pitch, roll,
+  heading change and altitude change every iteration until the next prompt (114-212 iterations). In the next cycle it presses Space for the same maneuver and flies the
+  recording from where it is (pitch/roll a few iterations ahead, corrected by the heading and altitude the lead had gained). The bot does not crash in 80000 frames (two cycles).
+  How close the repeat gets (second cycle, end of each maneuver, against the recording): altitude -6, 456, 4850, 4476, 13, 424, 3259 ft off; pitch within about 600 of the lead's and
+  roll within about 2600; the heading change is 3000-13000 (of a possible 28800) short or over, because the bank needed for a sustained turn is more than the clamp (2400) allows.
