@@ -404,3 +404,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   maneuvers did not start after one Return either; a second Return in the original was not observed.
 - Earlier note, native only: the lead flies straight (heading 27192, pitch 0, roll 0, speed 6267, altitude falling ~10 ft per 600 decisions) for 4000+ decisions, with or
   without Return; its maneuvers never start. Whether the original's lead maneuvers here is not yet checked (needs the original running the practice flight).
+- Maneuvers (BOT_NO_RETURN=1, Space only; the bot logs `maneuver N done` lines): the lead flies seven maneuvers per cycle and then repeats, each after a Space on the prompt
+  (messages $31, $30, $32, $33, $2F, $34, $2E; AILERON ROLL, BARREL ROLL, INSIDE LOOP, BREAK TURN, SPLIT-S, VRT HALFLOOP, INVERTED FLT are the prompt texts), 115-213
+  iterations each, rolls of -14400..14399 and pitch up to +-7128. The bot by pitch/roll keys alone is 5,500 away after the first maneuver and 14,000-29,000 away after the
+  split-S and half-loop, so it does not follow them; with Return (re-position, which skips a maneuver) it stays within reach. Return is used only to re-position when the lead is
+  more than 4000 away; the trigger is always Space.

@@ -12,12 +12,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 enum { KEY_UP=273,KEY_DOWN=274,KEY_RIGHT=275,KEY_LEFT=276,KEY_F8=289,KEY_TRIGGER=13,KEY_SPACE=32,KEY_GEAR='g' };
 enum { MODE_PRACTICE=125,LEAD_RECORD=4,AIRBORNE_FT=30,OUT_OF_REACH=4000,HISTORY=600,REPOSITION_WAIT=60,TRIGGER_WAIT=60,MSG_TRIGGER_FIRST=0x2e,MSG_TRIGGER_LAST=0x34 };
 
 typedef struct { int32_t x,y,z; int pitch,roll; uint16_t heading; } Track;
-static struct { Track track[HISTORY]; int gear_up,started; int my_ground,lead_ground; unsigned last_iteration,decisions,last_return,last_trigger; uint8_t held[4]; } bot;
+static struct { Track track[HISTORY]; int gear_up,started; int my_ground,lead_ground; unsigned last_iteration,decisions,last_return,last_trigger; uint8_t held[4]; int log_started,log_phase,pmin,pmax,rmin,rmax,alt0; uint16_t hd0; unsigned t0; } bot;
 static const int held_keys[4]={KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_LEFT};
 
 static int16_t angle(uint16_t a) { return (int16_t)((a+14400)%28800-14400); } /* 28800 to a turn */
@@ -71,16 +72,22 @@ void native_practice_bot_update(NativeFrontend *game) {
     /* gear up once the lead and the bot are both off the ground */
     if(!bot.gear_up && lead_alt>bot.lead_ground+AIRBORNE_FT && alt>bot.my_ground+AIRBORNE_FT) { native_frontend_event(game,KEY_GEAR,1);native_frontend_event(game,KEY_GEAR,0);bot.gear_up=1; }
     /* The game prompts "TRIGGER FOR: <maneuver>" (messages $2E..$34, one per maneuver): the bot answers with the trigger, Space,
-     * once it is flying with the lead. Return only re-positions behind the lead (and skips a maneuver), so it is used when the
-     * lead is out of reach. */
+     * once it is flying with the lead. The trigger does not wait for the lead to be near. */
     const int64_t dx=(int64_t)((int32_t)lead->position_x-(int32_t)me->position_x)>>8,dz=(int64_t)((int32_t)lead->position_z-(int32_t)me->position_z)>>8;
     const int near_lead=dx*dx+dz*dz<=(int64_t)OUT_OF_REACH*OUT_OF_REACH;
+    /* log what the lead does between two prompts: the extremes of its pitch and roll and its heading change, per maneuver */
+    if(bot.log_phase!=native_game_image.player_phase_01 || !bot.log_started) {
+        if(bot.log_started) fprintf(stderr,"bot: maneuver %d done: lead pitch %d..%d, roll %d..%d, heading change %d, altitude change %d, %u iterations; the bot is %d ft off in altitude, %d away\n",bot.log_phase,bot.pmin,bot.pmax,bot.rmin,bot.rmax,angle((uint16_t)(lead->heading-bot.hd0)),lead_alt-bot.alt0,bot.decisions-bot.t0,alt-lead_alt,(int)llround(sqrt((double)(((int64_t)((int32_t)lead->position_x-(int32_t)me->position_x)>>8)*(((int32_t)lead->position_x-(int32_t)me->position_x)>>8)+((int64_t)((int32_t)lead->position_z-(int32_t)me->position_z)>>8)*(((int32_t)lead->position_z-(int32_t)me->position_z)>>8)))));
+        bot.log_started=1;bot.log_phase=native_game_image.player_phase_01;bot.pmin=bot.rmin=30000;bot.pmax=bot.rmax=-30000;bot.hd0=(uint16_t)lead->heading;bot.alt0=lead_alt;bot.t0=bot.decisions;
+    }
+    { const int lp=angle(lead->angle_x),lr=angle(lead->angle_z); if(lp<bot.pmin) bot.pmin=lp; if(lp>bot.pmax) bot.pmax=lp; if(lr<bot.rmin) bot.rmin=lr; if(lr>bot.rmax) bot.rmax=lr; }
     const unsigned message=(uint8_t)native_game_image.message_shown;
     const int prompted=message>=MSG_TRIGGER_FIRST && message<=MSG_TRIGGER_LAST;
-    if(bot.decisions-bot.last_trigger>TRIGGER_WAIT && lead->speed>0 && near_lead && bot.gear_up && prompted) {
+    if(bot.decisions-bot.last_trigger>TRIGGER_WAIT && lead->speed>0 && bot.gear_up && prompted) {
         bot.last_trigger=bot.decisions;native_frontend_event(game,KEY_SPACE,1);native_frontend_event(game,KEY_SPACE,0);
         fprintf(stderr,"bot: trigger for message %02x (phase %d status %02x)\n",message,native_game_image.player_phase_01,native_game_image.command_status_byte);
-    } else if(!near_lead && lead->speed>0 && bot.decisions-bot.last_return>REPOSITION_WAIT) {
+    } else if(!near_lead && lead->speed>0 && !getenv("BOT_NO_RETURN") && bot.decisions-bot.last_return>REPOSITION_WAIT) {
+        /* lost the lead: Return re-positions behind it (BOT_NO_RETURN=1 leaves it out, to see every maneuver) */
         bot.last_return=bot.decisions;native_frontend_event(game,KEY_TRIGGER,1);native_frontend_event(game,KEY_TRIGGER,0);
         fprintf(stderr,"bot: Return, out of reach\n");
     }
