@@ -98,7 +98,7 @@ static int eligible_reference(PlacementEntry *entry) {
     if (at >= 0) at = *(const GameWord *)(flag_bytes + ((at & 0x4000) ? 2u : 4u));
 
     if (at == -1) return 0;
-    attribute = (*(uint8_t *)((uint8_t *)&((Shape_w0_b7 *)(uintptr_t)flags)->b7 + ((at & 0x0FFFu))));
+    attribute = (*(uint8_t *)(flag_bytes + 7 + ((at & 0x0FFFu))));
 
     return (attribute & 0x10u) != 0;
 }

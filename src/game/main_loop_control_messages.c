@@ -282,7 +282,7 @@ publish_live:
     store_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); return message_result(w,assigned);
 next_selector:
     w.lookup=MESSAGE_SELECTORS; cursor=((uint8_t)native_game_image.message_state_a);
-    value=((uint16_t)*(GameWord *)((uint8_t *)&((Shape_b0_w2 *)w.lookup)->w2 + ((uint32_t)(int32_t)(int8_t)cursor)));
+    value=((uint16_t)*(GameWord *)(w.lookup + 2 + ((uint32_t)(int32_t)(int8_t)cursor)));
     if(value) { add_byte(h,((uint8_t *)&native_game_image.message_state_a),2); goto reset_active; }
     native_game_image.message_state_c = (uint8_t)(1); native_game_image.message_delay = (uint16_t)(50); native_game_image.message_state_a = (uint8_t)(0); native_game_image.message_queue[0] = 0; native_game_image.message_queue[1] = 0; return message_result(w,assigned);
 next_segment:

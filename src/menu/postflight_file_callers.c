@@ -23,10 +23,10 @@ static void word(const PostflightFileHooks *h,uint8_t *a,uint16_t v) { *(GameWor
 static uint32_t read_long(const PostflightFileHooks *h,const uint8_t *a) { uint32_t v=*(const GameLong *)a; return v; }
 static void compare_long(const PostflightFileHooks *h,uint32_t v,uint32_t limit) { }
 static void compare_byte(const PostflightFileHooks *h,uint8_t v,uint8_t limit) { }
-static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amount, unsigned width, int subtract) {
-    uint32_t old=width==1?(*(uint8_t *)((uint8_t *)&a->l0)):a->l0,v=subtract?old-amount:old+amount;
+static void add_local(const PostflightFileHooks *h, uint8_t *a, uint32_t amount, unsigned width, int subtract) {
+    uint32_t old=width==1?*a:*(GameLong *)a,v=subtract?old-amount:old+amount;
 
-    if(width==1) (*(uint8_t *)((uint8_t *)&a->l0)) = (uint8_t)v; else a->l0 = v;
+    if(width==1) *a = (uint8_t)v; else *(GameLong *)a = v;
 }
 /* The routines below kept their locals in the caller's frame; no caller supplied one, so they are plain locals. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h) {

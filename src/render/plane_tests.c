@@ -99,7 +99,7 @@ static FaceTestResult face_result(uint16_t kind, const uint8_t *points, StreamPt
         *faces += 2;
         for (k = 0; k < 3; k++) {
             q[k] = (*(const GameWord *)(face + (int32_t)(2 * k)));
-            n[k] = (*(const GameWord *)((const uint8_t *)&((const Shape_w0_w6 *)face)->w6 + ((int32_t)(2 * k))));
+            n[k] = (*(const GameWord *)(face + 6 + ((int32_t)(2 * k))));
         }
         return point_result(q,n,eye);
     }

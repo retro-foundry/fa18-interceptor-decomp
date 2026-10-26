@@ -1,20 +1,10 @@
 #ifndef FA18_GAME_SHAPES_H
 #define FA18_GAME_SHAPES_H
 
-/* Shapes of data reached through pointers whose records are not yet understood. */
+/* Small records reached through pointers in the game data. */
 
 #include "game/record.h"
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_l0 {
-    uint32_t l0; /* +00 */
-} Shape_w0_l0;
-GAME_RECORD_SIZE(Shape_w0_l0, 0x04);
-GAME_FIELD_AT(Shape_w0_l0, l0, l0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 typedef struct GAME_PACKED LineSegment {
     int16_t x0; /* +00 */
     int16_t y0; /* +02 */
@@ -46,16 +36,6 @@ GAME_FIELD_AT(RegionShapeEntry, adjustment, adjustment, 0x06);
 GAME_FIELD_AT(RegionShapeEntry, offset_x, offset_x, 0x08);
 GAME_FIELD_AT(RegionShapeEntry, offset_z, offset_z, 0x0A);
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0_l0 {
-    uint32_t l0; /* +00 */
-} Shape_b0_l0;
-GAME_RECORD_SIZE(Shape_b0_l0, 0x04);
-GAME_FIELD_AT(Shape_b0_l0, l0, l0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 /* A 16-byte entry of the list buffer: the view-space x and depth of a point (y is unused), and the tag word that
  * names the record it belongs to (a zero entry ends the list). */
 typedef struct GAME_PACKED ListPoint {
@@ -70,8 +50,6 @@ GAME_FIELD_AT(ListPoint, y, y, 0x04);
 GAME_FIELD_AT(ListPoint, z, z, 0x08);
 GAME_FIELD_AT(ListPoint, tag, tag, 0x0C);
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 typedef struct GAME_PACKED MarkOffset {
     uint8_t dx; /* +00 */
     uint8_t dy; /* +01 */
@@ -80,52 +58,6 @@ GAME_RECORD_SIZE(MarkOffset, 0x02);
 GAME_FIELD_AT(MarkOffset, dx, dx, 0x00);
 GAME_FIELD_AT(MarkOffset, dy, dy, 0x01);
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0_l0_l4 {
-    uint32_t l0; /* +00 */
-    uint32_t l4; /* +04 */
-} Shape_b0_l0_l4;
-GAME_RECORD_SIZE(Shape_b0_l0_l4, 0x08);
-GAME_FIELD_AT(Shape_b0_l0_l4, l0, l0, 0x00);
-GAME_FIELD_AT(Shape_b0_l0_l4, l4, l4, 0x04);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED PlayerLogHeader {
-    uint8_t unknown_00[4];
-    uint16_t enlistments; /* +04: zero until the first enlistment is finished */
-    uint8_t unknown_06[24];
-    uint8_t callsign; /* +1E: the first character of the pilot name */
-} PlayerLogHeader;
-GAME_RECORD_SIZE(PlayerLogHeader, 0x1F);
-GAME_FIELD_AT(PlayerLogHeader, enlistments, enlistments, 0x04);
-GAME_FIELD_AT(PlayerLogHeader, callsign, callsign, 0x1E);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0_w2 {
-    uint8_t b0; /* +00 */
-    uint8_t unknown_01[1];
-    uint16_t w2; /* +02 */
-} Shape_b0_w2;
-GAME_RECORD_SIZE(Shape_b0_w2, 0x04);
-GAME_FIELD_AT(Shape_b0_w2, b0, b0, 0x00);
-GAME_FIELD_AT(Shape_b0_w2, w2, w2, 0x02);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0_b1B {
-    uint8_t b0; /* +00 */
-    uint8_t unknown_01[26];
-    uint8_t b1B; /* +1B */
-} Shape_b0_b1B;
-GAME_RECORD_SIZE(Shape_b0_b1B, 0x1C);
-GAME_FIELD_AT(Shape_b0_b1B, b0, b0, 0x00);
-GAME_FIELD_AT(Shape_b0_b1B, b1B, b1B, 0x1B);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 /* A group of the sort list: the address of its entries (the high word negative ends the list) and their count. */
 typedef struct GAME_PACKED GroupSlot {
     uint32_t entries; /* +00 */
@@ -134,38 +66,6 @@ typedef struct GAME_PACKED GroupSlot {
 GAME_RECORD_SIZE(GroupSlot, 0x06);
 GAME_FIELD_AT(GroupSlot, entries, entries, 0x00);
 GAME_FIELD_AT(GroupSlot, count, count, 0x04);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_l0_w2 {
-    uint32_t l0; /* +00 */
-} Shape_w0_l0_w2;
-GAME_RECORD_SIZE(Shape_w0_l0_w2, 0x04);
-GAME_FIELD_AT(Shape_w0_l0_w2, l0, l0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w6 {
-    int16_t w0; /* +00 */
-    uint8_t unknown_02[4];
-    int16_t w6; /* +06 */
-} Shape_w0_w6;
-GAME_RECORD_SIZE(Shape_w0_w6, 0x08);
-GAME_FIELD_AT(Shape_w0_w6, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w6, w6, w6, 0x06);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_b7 {
-    uint16_t w0; /* +00 */
-    uint8_t unknown_02[5];
-    uint8_t b7; /* +07 */
-} Shape_w0_b7;
-GAME_RECORD_SIZE(Shape_w0_b7, 0x08);
-GAME_FIELD_AT(Shape_w0_b7, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_b7, b7, b7, 0x07);
 
 /* A scene descriptor: the position of the scene (x, y, z) and then a table of attribute bytes (the low nibble is the detail shift). */
 typedef struct GAME_PACKED SceneDescriptor {

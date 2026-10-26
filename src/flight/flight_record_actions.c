@@ -75,11 +75,11 @@ choose_stream:
     w.stream=((uint8_t *)(uintptr_t)(native_game_image.maneuver_streams)); w.primary=byte_half(w.primary,(uint8_t)(native_game_image.player_phase_01)); w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary<<(3)));
     if((int16_t)w.primary>0) goto read_stream;
     if(native_game_image.mode_select!=2) goto read_stream;
-    w.record->throttle_level = 0x60; native_game_image.fire_state = (uint8_t)(0xfe); w.primary=(uint32_t)((*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary))));
+    w.record->throttle_level = 0x60; native_game_image.fire_state = (uint8_t)(0xfe); w.primary=(uint32_t)((*(GameLong *)((uint8_t *)w.stream + 4 + ((uint32_t)(int32_t)(int16_t)w.primary))));
     if(!w.primary) return; if((int32_t)w.primary<0) goto stream_end;
     if(((int16_t)native_game_image.menu_return_word)>20) goto stream_end; goto read_command;
 read_stream:
-    w.primary=(uint32_t)((*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary)))); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
+    w.primary=(uint32_t)((*(GameLong *)((uint8_t *)w.stream + 4 + ((uint32_t)(int32_t)(int16_t)w.primary)))); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
     w.stream=((uint8_t *)(uintptr_t)(w.primary)); w.stream=(*(GamePointer *)w.stream); w.stream+=2; w.coefficients=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.menu_return_word)));
     w.stream+=(int32_t)(*(GameWord *)w.coefficients); w.primary=byte_half(w.primary,(uint8_t)(*w.stream)); if((int8_t)w.primary<0) goto stream_end;

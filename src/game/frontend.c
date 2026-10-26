@@ -162,10 +162,10 @@ void native_frontend_start_demo(NativeFrontend *game) {
 }
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
-    PlayerLogHeader *const log = ((PlayerLogHeader *)(native_storage_buffers + PLAYER_LOG));
+    PlayerLog *const log = native_game_image.player_log;
     select_screen(game,NATIVE_ENLISTMENT,log->enlistments?2:1,0);
-    if(log->enlistments) for(unsigned i=0;i<24 && (&log->callsign)[i];++i)
-        ((uint8_t *)native_game_image.challenge_text_218)[i] = (&log->callsign)[i];
+    if(log->enlistments) for(unsigned i=0;i<24 && log->callsign[i];++i)
+        ((uint8_t *)native_game_image.challenge_text_218)[i] = log->callsign[i];
     game->name_finished=0;
     game->enlist_done = 0;
 }
@@ -522,7 +522,7 @@ static void update(NativeFrontend *game) {
     const int menu=game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG;
     if(!flight && !menu) advance_main_loop_message_sequence((MessageWorking){0},&hooks);
     if(game->screen==NATIVE_ENLISTMENT && (int8_t)native_game_image.message_state_c<0) {
-        if(!((PlayerLogHeader *)(native_storage_buffers + PLAYER_LOG))->enlistments) {
+        if(!native_game_image.player_log->enlistments) {
             select_screen(game,NATIVE_CALLSIGN,3,2); native_game_image.message_buffer_space = 20; native_game_image.message_state_c = 2;
         } else {
             /* The original blanks the screen when the text is done and starts the
@@ -537,7 +537,7 @@ static void update(NativeFrontend *game) {
             }
             game->enlist_done = 0; native_frontend_start_menu(game);
         }
-        ++((PlayerLogHeader *)(native_storage_buffers + PLAYER_LOG))->enlistments;
+        ++native_game_image.player_log->enlistments;
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
     native_menu_tick(game);

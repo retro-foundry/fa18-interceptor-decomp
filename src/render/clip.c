@@ -152,7 +152,7 @@ void project_corner_edges(void) {
 
     for (i = 0; i <= 7; i++) {
         int from, to, plane = 0, end;
-        Shape_w0_l0_w2 *out = (((Shape_w0_l0_w2 *)((uint8_t *)native_game_image.corner_screen + ((8 * i)))));
+        uint8_t *out = (uint8_t *)native_game_image.corner_screen + 8 * i;
         CornerProbe probe;
         int16_t q[3];
         if (i & 1) {
@@ -179,7 +179,7 @@ void project_corner_edges(void) {
             continue;
         }
         if (end != CLIP_END_CROSSING) {
-            out->l0 = 0;
+            *(GameLong *)out = 0;
             native_game_image.poly_vertex_words[8 * i + 7] = 0;
             continue;
         }
@@ -189,8 +189,8 @@ void project_corner_edges(void) {
             *n = (uint16_t)(*n + 1);
             native_game_image.crossing_counts[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
-            (*(int16_t *)((uint8_t *)&out->l0)) = rounded_screen(x, z, 0xA0);
-            (*(int16_t *)((uint8_t *)&out->l0 + 2)) = rounded_screen(y, z, 0x5A);
+            *(GameWord *)out = rounded_screen(x, z, 0xA0);
+            *(GameWord *)(out + 2) = rounded_screen(y, z, 0x5A);
         }
     }
 }

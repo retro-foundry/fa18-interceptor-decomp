@@ -336,12 +336,12 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
             for (k = 0; k < 2; ++k)
                 translation[k] = (int32_t)table_word(c->translation_pairs, word_add(selected * 4, k * 2)) * 4;
             cell = at_word(band, selected * CELL_BYTES);
-            ((Shape_w0_l0 *)group)->l0 = (uint32_t)(uintptr_t)(output);
+            *(GameLong *)group = (uint32_t)(uintptr_t)(output);
             if (c->hooks && c->hooks->cell) c->hooks->cell(c->hooks->context, translation[1]);
             emit_cell(c, cell, origin, translation, &cycle, &output, &ordinal);
             if (native_game_image.cell_checks && !native_game_image.retain_context) {
-                if ((int8_t)ordinal <= 1) ((Shape_w0_l0 *)group)->l0 = 0xFFFFFFFFu;
-                else { group += 4; (*(uint16_t *)((uint8_t *)&((Shape_w0_l0 *)group)->l0)) = ordinal; group += 2; ((Shape_w0_l0 *)group)->l0 = 0xFFFFFFFFu; native_game_image.sort_list_count = native_game_image.sort_list_count + 1; }
+                if ((int8_t)ordinal <= 1) *(GameLong *)group = 0xFFFFFFFFu;
+                else { group += 4; *(GameWord *)group = ordinal; group += 2; *(GameLong *)group = 0xFFFFFFFFu; native_game_image.sort_list_count = native_game_image.sort_list_count + 1; }
             }
             count = (uint8_t)(count - 1);
 
