@@ -55,12 +55,12 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  * offset from the grid origin as a 2.14 fraction (the low word only, sign-extended) plus the record's
  * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
- const ControlRecord *r=(const ControlRecord *)w.workspaces;
+ const RecordSlot *r=(const RecordSlot *)w.workspaces;
  const uint16_t projection_x=native_game_image.projection_words[0],projection_z=native_game_image.projection_words[2];
- const int32_t bias=(int32_t)native_game_image.target_point.l[1],height=(*(uint32_t *)((uint8_t *)((int32_t)r) + 4));
- int32_t fraction_x=(int32_t)(((uint32_t)r->head << 16) | r->f02w)>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
- uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_c-native_game_image.grid_origin_x)<<14);
- uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_d-native_game_image.grid_origin_z)<<14);
+ const int32_t bias=(int32_t)native_game_image.target_point.l[1],height=(uint32_t)r->y;
+ int32_t fraction_x=(int32_t)r->x>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
+ uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->cell_x-native_game_image.grid_origin_x)<<14);
+ uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->cell_z-native_game_image.grid_origin_z)<<14);
  (void)h;
  w.x=(x&0xffff0000u)|(uint16_t)(x+(uint16_t)fraction_x+projection_x);
  w.z=(z&0xffff0000u)|(uint16_t)(z+(uint16_t)fraction_z+projection_z);
@@ -71,18 +71,18 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.slot_table) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
  native_game_image.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
- const ControlRecord *layer=(const ControlRecord *)w.workspaces;   /* the record index always names a record */
- if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
+ const RecordSlot *layer=(const RecordSlot *)w.workspaces;   /* the record index always names a record */
+ if(drawing==CONTROL_RECORD_LAYERS && layer->age<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
-  int16_t cx=(int16_t)((uint16_t)(layer->view_c-native_game_image.grid_origin_x)<<14);
-  int16_t cz=(int16_t)((uint16_t)(layer->view_d-native_game_image.grid_origin_z)<<14);
-  uint32_t x=(uint32_t)(((int32_t)(((uint32_t)layer->head << 16) | layer->f02w))>>8)+(uint32_t)(int32_t)cx;
-  uint32_t y=(uint32_t)(((*(uint32_t *)((uint8_t *)((int32_t)layer) + 4)))>>8)+((uint32_t)native_game_image.projection_y);
-  uint32_t z=(uint32_t)(((int32_t)((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->l8)>>8)+(uint32_t)(int32_t)cz;
+  int16_t cx=(int16_t)((uint16_t)(layer->cell_x-native_game_image.grid_origin_x)<<14);
+  int16_t cz=(int16_t)((uint16_t)(layer->cell_z-native_game_image.grid_origin_z)<<14);
+  uint32_t x=(uint32_t)(((int32_t)layer->x)>>8)+(uint32_t)(int32_t)cx;
+  uint32_t y=(uint32_t)(((uint32_t)layer->y)>>8)+((uint32_t)native_game_image.projection_y);
+  uint32_t z=(uint32_t)(((int32_t)layer->z)>>8)+(uint32_t)(int32_t)cz;
   native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;
   int32_t height=(int32_t)y;if(height<0) height=(int32_t)(0u-y);
   if(height>0x8000) return;
-  int16_t scale=(int16_t)(58-((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28);if(scale>12) scale=12;
+  int16_t scale=(int16_t)(58-layer->age);if(scale>12) scale=12;
   draw_shape((int16_t)(x+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words[0])),(int16_t)y,
              (int16_t)(z+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words[2])),(uint16_t)scale,0,0,0);
   return;

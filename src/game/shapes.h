@@ -56,18 +56,6 @@ GAME_FIELD_AT(RegionShapeEntry, offset_z, offset_z, 0x0A);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w2_w4 {
-    int16_t w0; /* +00 */
-    int16_t w2; /* +02 */
-    int16_t w4; /* +04 */
-} Shape_w0_w2_w4;
-GAME_RECORD_SIZE(Shape_w0_w2_w4, 0x06);
-GAME_FIELD_AT(Shape_w0_w2_w4, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w2_w4, w2, w2, 0x02);
-GAME_FIELD_AT(Shape_w0_w2_w4, w4, w4, 0x04);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 typedef struct GAME_PACKED Shape_b0_l0 {
     uint32_t l0; /* +00 */
 } Shape_b0_l0;
@@ -188,28 +176,6 @@ typedef struct GAME_PACKED Shape_w0_l0_w2 {
 } Shape_w0_l0_w2;
 GAME_RECORD_SIZE(Shape_w0_l0_w2, 0x04);
 GAME_FIELD_AT(Shape_w0_l0_w2, l0, l0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l0_l4_l8_and_4_more_af48e0 {
-    uint32_t l0; /* +00 */
-    uint32_t l4; /* +04 */
-    uint32_t l8; /* +08 */
-    uint8_t unknown_0C[26];
-    uint16_t w26; /* +26 */
-    int16_t w28; /* +28 */
-    uint8_t unknown_2A[6];
-    uint16_t w30; /* +30 */
-    uint16_t w32; /* +32 */
-} Shape_l0_l4_l8_and_4_more_af48e0;
-GAME_RECORD_SIZE(Shape_l0_l4_l8_and_4_more_af48e0, 0x34);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, l0, l0, 0x00);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, l4, l4, 0x04);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, l8, l8, 0x08);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, w26, w26, 0x26);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, w28, w28, 0x28);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, w30, w30, 0x30);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_4_more_af48e0, w32, w32, 0x32);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */

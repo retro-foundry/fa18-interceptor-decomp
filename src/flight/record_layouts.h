@@ -107,7 +107,8 @@ typedef struct GAME_PACKED RecordSlot {
     int32_t step_velocity[3];           /* +18: the same in eight sub-steps with a gravity of $20 */
     uint16_t started;                   /* +24: zero until the first step */
     uint16_t flags;                     /* +26: bit 0 live, bits 4 and 5 pick the damping, bit 13 always in range */
-    uint8_t unknown_28[6];
+    uint16_t age;                       /* +28: how far the slot's effect has run (the corner view draws it while this is at most 58, growing as it rises) */
+    uint8_t unknown_2A[4];
     uint16_t record;                    /* +2E: index of the control record (shifted left by 9 it is its offset) */
     uint16_t cell_x, cell_z;            /* +30: the cell the slot sits in */
     uint8_t unknown_34[12];
@@ -120,6 +121,7 @@ GAME_FIELD_AT(RecordSlot, velocity, velocity, 0x0C);
 GAME_FIELD_AT(RecordSlot, step_velocity, step_velocity, 0x18);
 GAME_FIELD_AT(RecordSlot, started, started, 0x24);
 GAME_FIELD_AT(RecordSlot, flags, flags, 0x26);
+GAME_FIELD_AT(RecordSlot, age, age, 0x28);
 GAME_FIELD_AT(RecordSlot, record, record, 0x2E);
 GAME_FIELD_AT(RecordSlot, cell_x, cell_x, 0x30);
 GAME_FIELD_AT(RecordSlot, cell_z, cell_z, 0x32);
