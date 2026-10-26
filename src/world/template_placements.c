@@ -153,7 +153,7 @@ static int16_t band_term(int16_t term, int8_t delta, int16_t maximum) {
 }
 
 static void expand_bands(const TemplateContext *c, const uint8_t *cursor) {
-    uint8_t *band = native_game_image.u8390.bytes;
+    uint8_t *band = native_game_image.view_vertex_bytes;
     int remaining = 14;
     for (;;) {
         int8_t type = (int8_t)*cursor++, skip;
@@ -291,7 +291,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
 }
 
 static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor) {
-    uint8_t *band = native_game_image.u8390.bytes;
+    uint8_t *band = native_game_image.view_vertex_bytes;
     uint8_t *output = c->cache;
     uint8_t *group = ((uint8_t *)&native_game_image.group_list);
     uint8_t cycle = 0;
@@ -462,7 +462,7 @@ static void publish_control_list(const TemplateContext *c) {
 
 void refresh_template_placements_hooked(const TemplatePlacementHooks *hooks) {
     TemplateContext context = select_context(hooks);
-    uint8_t *markers = native_game_image.u8390.bytes;
+    uint8_t *markers = native_game_image.view_vertex_bytes;
     const uint8_t *cursor;
     uint8_t *output;
     int i;

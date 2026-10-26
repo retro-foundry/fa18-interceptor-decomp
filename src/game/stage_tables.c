@@ -153,7 +153,7 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
 }
 
 static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
-    uint8_t *copy = native_game_image.u8390.bytes;
+    uint8_t *copy = native_game_image.view_vertex_bytes;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
     for (i = 0; i < n; i++) native_game_image.depth_keys_source[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);

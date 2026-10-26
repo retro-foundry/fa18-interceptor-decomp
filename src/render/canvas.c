@@ -673,13 +673,13 @@ int native_canvas_terrain_input_prepared(NativeWidescreen *w,uint8_t *pixels) {
 #endif
 void native_canvas_polygon(void) {
     native_material_sync();
-    const unsigned count=native_game_image.uB390.poly_vertices_word;
+    const unsigned count=native_game_image.poly_vertex_words[0];
     if(count<3) return;
     if(count>NATIVE_CANVAS_VERTICES) abort();
     const int left=(int)(active->width-320)/2;
     for(unsigned i=0;i<count;++i) {
-        active->scratch.screen[i].x=left+native_game_image.uB390.words[1 + 2*i];
-        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+native_game_image.uB390.words[2 + 2*i];
+        active->scratch.screen[i].x=left+native_game_image.poly_vertex_words[1 + 2*i];
+        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+native_game_image.poly_vertex_words[2 + 2*i];
     }
     ++active->polygons;
     fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0) CANVAS_GEOMETRY_ARG(NULL));

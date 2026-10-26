@@ -49,9 +49,9 @@ static int16_t next_word(StreamPtr *stream) {
 
 /* The clipper input's first vertex ($C4BF94). */
 static uint8_t *clip_vertices(void) { return (uint8_t *)&native_game_image.clip_input.vertex[0]; }
-static uint8_t *vertex_at(int16_t offset) { return native_game_image.u8390.bytes + (int32_t)offset; }
+static uint8_t *vertex_at(int16_t offset) { return native_game_image.view_vertex_bytes + (int32_t)offset; }
 /* The same vertex as a pointer. WORKSPACES +- 32768 lies inside the image (0xC40390..0xC50390), so no range check is needed. */
-static Point3 *workspace_point(int16_t offset) { return (Point3 *)(native_game_image.u8390.bytes + (int32_t)offset); }
+static Point3 *workspace_point(int16_t offset) { return (Point3 *)(native_game_image.view_vertex_bytes + (int32_t)offset); }
 
 /* C206FE-C20798 store alternating lanes of fixed-point intermediate points.
  * DIVS overflow preserves the dividend before EXT.L takes its low word. */
@@ -166,7 +166,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
         frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
     native_game_image.current_colour = next_word(stream);
     frame_ref2->l0A = next_word(stream);
-    uint8_t *pair_base=native_game_image.u8390.bytes;   /* a game address: a drawn segment's step replaces it below, as the register did */
+    uint8_t *pair_base=native_game_image.view_vertex_bytes;   /* a game address: a drawn segment's step replaces it below, as the register did */
     for(;;) {
         const int16_t count=frame_ref2->l0A;
         frame_ref2->l0A = (uint16_t)(count-1);
@@ -845,7 +845,7 @@ int draw_offset_run(StreamPtr *stream) {
 int draw_split_square(StreamPtr *stream) {
     const GameWord *words = (const GameWord *)*stream;
     uint32_t colours = (uint32_t)(uint16_t)words[0] << 16 | (uint16_t)words[1];
-    Vertex corner = get(native_game_image.u8390.bytes + 6);
+    Vertex corner = get(native_game_image.view_vertex_bytes + 6);
     int16_t shift = native_game_image.bound_shift, dx, dz, a, b;
     int32_t sx, sz;
     int same;
@@ -867,13 +867,13 @@ int draw_split_square(StreamPtr *stream) {
     if (sx < 0) dx = (int16_t)-dx;
     if (sz < 0) dz = (int16_t)-dz;
     native_game_image.current_colour = (uint16_t)(dz > dx ? colours : colours >> 16);
-    put(in, get(native_game_image.u8390.bytes));
+    put(in, get(native_game_image.view_vertex_bytes));
     if (same) {
-        put(in + 6, get(native_game_image.u8390.bytes + 6));
-        put(in + 12, get(native_game_image.u8390.bytes + 0x18));
+        put(in + 6, get(native_game_image.view_vertex_bytes + 6));
+        put(in + 12, get(native_game_image.view_vertex_bytes + 0x18));
     } else {
-        put(in + 6, get(native_game_image.u8390.bytes + 0xC));
-        put(in + 12, get(native_game_image.u8390.bytes + 0x12));
+        put(in + 6, get(native_game_image.view_vertex_bytes + 0xC));
+        put(in + 12, get(native_game_image.view_vertex_bytes + 0x12));
     }
     return clip_and_draw_polygon();
 }
@@ -956,7 +956,7 @@ int draw_square_faces(StreamPtr *stream) {
     const GameWord *words = (const GameWord *)*stream;
     uint32_t colours = (uint32_t)(uint16_t)words[0] << 16 | (uint16_t)words[1];
     uint16_t colour, second = (uint16_t)words[2];
-    Vertex v0 = get(native_game_image.u8390.bytes), v1 = get(native_game_image.u8390.bytes + 6), v2 = get(native_game_image.u8390.bytes + 12), v3 = get(native_game_image.u8390.bytes + 18);
+    Vertex v0 = get(native_game_image.view_vertex_bytes), v1 = get(native_game_image.view_vertex_bytes + 6), v2 = get(native_game_image.view_vertex_bytes + 12), v3 = get(native_game_image.view_vertex_bytes + 18);
     Vertex d = minus(v0, v1), e = minus(v2, v1), p;
     uint8_t *in = clip_vertices();
     int drawn;

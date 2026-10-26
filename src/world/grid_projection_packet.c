@@ -130,7 +130,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         setup.base[i] = (int16_t)setup.base_products[i];
         GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }
-    native_game_image.uB390.poly_vertices_word = 3;
+    native_game_image.poly_vertex_words[0] = 3;
     if (hooks->setup) {hooks->setup(hooks->context, &setup);GRID_FRAME_REFRESH();}
     /* The source visits a record before testing the decremented count. */
     do {
@@ -157,7 +157,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         if (record.admitted) {
             if (record.kind < 0) {
                 const GameWord *pairs = (const GameWord *)((uint8_t *)(uintptr_t)(GRID_FRAME_R32(record.kind)));
-                uint8_t *output = (native_game_image.uB390.bytes + 2);
+                uint8_t *output = (((uint8_t *)native_game_image.poly_vertex_words) + 2);
                 for (i = 0; i < 3; ++i) {
                 GridProjectionPoint point = transform_point(&setup,
                         add_word(pairs[0], record.shifted_x),

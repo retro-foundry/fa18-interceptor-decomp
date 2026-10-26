@@ -3212,16 +3212,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t message_delay; /* +5744 */
     int16_t message_wait[1]; /* +5746 */
     int16_t message_repeat[1]; /* +5748 */
-    union GAME_PACKED {
-        uint32_t message_queue; /* +574A: words: queued message codes */
-        struct GAME_PACKED {
-            uint16_t message_queue_word; /* +574A: words: queued message codes */
-            uint16_t message_queue_02;
-
-
-        };
-        uint16_t words[21]; /* the whole queue, +574A..+5773: message codes, 0 ends it */
-    } u574A; /* +574A */
+    uint16_t message_queue[21]; /* +574A: the whole queue, +574A..+5773: message codes, 0 ends it */
     uint16_t input_ticks[3]; /* +5774 */
     uint8_t unknown_C4577A[2];
     uint16_t control_accumulator_companion; /* +577C: word: cleared by $C1B602 */
@@ -3522,14 +3513,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C4598E[8];
     uint16_t record_word_a; /* +5996: word: accumulated since the last pass */
     uint16_t record_word_b; /* +5998: word */
-    union GAME_PACKED {
-        uint8_t bytes[2]; /* the word of event flags, high byte first, as the 68000 holds it */
-        uint8_t event_flag_byte_byte; /* +599A: byte: bit 3 set by $C08394 */
-    } u599A; /* +599A */
-    union GAME_PACKED {
-        uint8_t bytes[2]; /* the pending command word, high byte first */
-        uint8_t pending_command_word_b_byte;
-    } u599C; /* +599C */
+    uint8_t event_flag_bytes[2]; /* +599A: the word of event flags, high byte first, as the 68000 holds it; bit 3 of the first set by $C08394 */
+    uint8_t pending_command_bytes[2]; /* +599C: the pending command word, high byte first */
     uint16_t error_code; /* +599E: word: set to $46 on a misaligned glyph */
     uint16_t compass_degrees; /* +59A0: word: heading in whole degrees */
     uint16_t tape_shown; /* +59A2: word: the compass tape's cache (bit 15 drawn) */
@@ -3793,37 +3778,10 @@ typedef struct GAME_PACKED GameData {
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
     ControlRecord control[16]; /* $C46184: the sixteen control records */
     uint8_t workspace_bytes[524]; /* +8184: the sixteen 32-byte workspace records and what follows ($C48184-$C4838F) */
-    union GAME_PACKED {
-        int16_t display_vertex_base; /* +8390: packed view-space triplets for display stream */
-        uint8_t display_vertex_base_byte; /* +8390: packed view-space triplets for display stream */
-        uint8_t bytes[10752]; /* the view-space vertex workspace ($C48390-$C4AD8F) */
-        int16_t words[5376];
-    } u8390; /* +8390 */
+    uint8_t view_vertex_bytes[10752]; /* +8390: the view-space vertex workspace ($C48390-$C4AD8F); packed view-space triplets for the display stream */
     uint32_t strip_points[3]; /* +AD90 */
     uint32_t strip_points_0c[381]; /* +AD9C */
-    union GAME_PACKED {
-        uint32_t poly_vertices; /* +B390: word count, then (x, y) word pairs */
-        struct GAME_PACKED {
-            uint16_t poly_vertices_word; /* +B390: word count, then (x, y) word pairs */
-            union GAME_PACKED {
-                uint32_t poly_vertices_02;
-                struct GAME_PACKED {
-                    int16_t poly_vertices_02_word;
-                    union GAME_PACKED {
-                        uint32_t poly_vertices_04;
-                        struct GAME_PACKED {
-                            int16_t poly_vertices_04_word;
-                            int16_t poly_vertices_06;
-
-
-                        };
-                    };
-                };
-            };
-        };
-        int16_t words[81]; /* the whole polygon-vertex buffer by word ($B390-$B431) */
-        uint8_t bytes[162];
-    } uB390; /* +B390 */
+    int16_t poly_vertex_words[81]; /* +B390: the polygon-vertex buffer ($B390-$B431): word count, then (x, y) word pairs */
     uint16_t display_secondary_record; /* +B432: selected wide record copy ($C2FF2E) */
     uint32_t display_secondary_record_02[343]; /* $C4B434 */
     int16_t corner_screen[768]; /* $C4B990 */
@@ -4173,10 +4131,8 @@ GAME_FIELD_AT(GameData, message_live_cursor_08, message_live_cursor_08, 0x45706)
 GAME_FIELD_AT(GameData, post_input_record_list, post_input_record_list, 0x4573A);
 GAME_FIELD_AT(GameData, message_timer, message_timer, 0x4573E);
 GAME_FIELD_AT(GameData, message_delay, message_delay, 0x45744);
-GAME_FIELD_AT(GameData, message_queue, u574A.message_queue, 0x4574A);
-GAME_FIELD_AT(GameData, message_queue_word, u574A.message_queue_word, 0x4574A);
-GAME_FIELD_AT(GameData, message_queue_02, u574A.message_queue_02, 0x4574C);
-GAME_FIELD_AT(GameData, message_queue_28, u574A.words[20], 0x45772);
+GAME_FIELD_AT(GameData, message_queue, message_queue, 0x4574A);
+GAME_FIELD_AT(GameData, message_queue_28, message_queue[20], 0x45772);
 GAME_FIELD_AT(GameData, input_ticks, input_ticks, 0x45774);
 GAME_FIELD_AT(GameData, control_accumulator_companion, control_accumulator_companion, 0x4577C);
 GAME_FIELD_AT(GameData, input_state_word, input_state_word, 0x4577E);
@@ -4437,8 +4393,6 @@ GAME_FIELD_AT(GameData, span_origin_y, span_origin_y, 0x45988);
 GAME_FIELD_AT(GameData, hud_centre_x, hud_centre_x, 0x4598C);
 GAME_FIELD_AT(GameData, record_word_a, record_word_a, 0x45996);
 GAME_FIELD_AT(GameData, record_word_b, record_word_b, 0x45998);
-GAME_FIELD_AT(GameData, event_flag_byte_byte, u599A.event_flag_byte_byte, 0x4599A);
-GAME_FIELD_AT(GameData, pending_command_word_b_byte, u599C.pending_command_word_b_byte, 0x4599C);
 GAME_FIELD_AT(GameData, error_code, error_code, 0x4599E);
 GAME_FIELD_AT(GameData, compass_degrees, compass_degrees, 0x459A0);
 GAME_FIELD_AT(GameData, tape_shown, tape_shown, 0x459A2);
@@ -4542,17 +4496,8 @@ GAME_FIELD_AT(GameData, origin_candidate_triple, origin_candidate_triple, 0x45C5
 GAME_FIELD_AT(GameData, slot_table, slot_table, 0x45C72);
 GAME_FIELD_AT(GameData, var_C46180, var_C46180, 0x46180);
 GAME_FIELD_AT(GameData, list_count, list_count, 0x46182);
-GAME_FIELD_AT(GameData, display_vertex_base, u8390.display_vertex_base, 0x48390);
-GAME_FIELD_AT(GameData, display_vertex_base_byte, u8390.display_vertex_base_byte, 0x48390);
 GAME_FIELD_AT(GameData, strip_points, strip_points, 0x4AD90);
 GAME_FIELD_AT(GameData, strip_points_0c, strip_points_0c, 0x4AD9C);
-GAME_FIELD_AT(GameData, poly_vertices, uB390.poly_vertices, 0x4B390);
-GAME_FIELD_AT(GameData, poly_vertices_word, uB390.poly_vertices_word, 0x4B390);
-GAME_FIELD_AT(GameData, poly_vertices_02, uB390.poly_vertices_02, 0x4B392);
-GAME_FIELD_AT(GameData, poly_vertices_02_word, uB390.poly_vertices_02_word, 0x4B392);
-GAME_FIELD_AT(GameData, poly_vertices_04, uB390.poly_vertices_04, 0x4B394);
-GAME_FIELD_AT(GameData, poly_vertices_04_word, uB390.poly_vertices_04_word, 0x4B394);
-GAME_FIELD_AT(GameData, poly_vertices_06, uB390.poly_vertices_06, 0x4B396);
 GAME_FIELD_AT(GameData, display_secondary_record, display_secondary_record, 0x4B432);
 GAME_FIELD_AT(GameData, display_secondary_record_02, display_secondary_record_02, 0x4B434);
 GAME_FIELD_AT(GameData, clip_input, clip_input, 0x4BF90);

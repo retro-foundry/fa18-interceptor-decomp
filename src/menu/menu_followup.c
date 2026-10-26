@@ -46,7 +46,7 @@ void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
 void advance_menu_mode_messages(const MenuFollowupHooks *h) {
     uint16_t countdown=native_game_image.post_input_countdown,mode;
     uint8_t sequence,off;
-    uint16_t *cursor=native_game_image.u574A.words;
+    uint16_t *cursor=native_game_image.message_queue;
 
     if((int16_t)countdown>=0) return;
     native_game_image.post_input_aux = (uint8_t)(0); sequence=native_game_image.sequence_flag;

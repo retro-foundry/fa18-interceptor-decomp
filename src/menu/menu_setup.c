@@ -17,7 +17,7 @@ static void longword(const MenuSetupHooks *h,uint8_t *address,uint32_t value) {
 }
 void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     static const uint16_t codes[]={6,100,101,102,103,104,105,106,107,108,109};
-    uint16_t *cursor=native_game_image.u574A.words;
+    uint16_t *cursor=native_game_image.message_queue;
     unsigned i;
     native_game_image.message_timer = (uint32_t)(0x1e0);
     for(i=0;i<sizeof codes/sizeof codes[0];++i) {

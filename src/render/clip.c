@@ -166,10 +166,10 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = (const Point3 *)(native_game_image.uB390.bytes + 16 * to);
-        probe.p[0] = (int16_t)(native_game_image.uB390.words[8 * from] + 1);
-        probe.p[1] = (int16_t)(native_game_image.uB390.words[8 * from + 1] + 1);
-        probe.p[2] = native_game_image.uB390.words[8 * from + 2];
+        probe.q = (const Point3 *)(((uint8_t *)native_game_image.poly_vertex_words) + 16 * to);
+        probe.p[0] = (int16_t)(native_game_image.poly_vertex_words[8 * from] + 1);
+        probe.p[1] = (int16_t)(native_game_image.poly_vertex_words[8 * from + 1] + 1);
+        probe.p[2] = native_game_image.poly_vertex_words[8 * from + 2];
         q[0] = probe.q->x;
         q[1] = probe.q->y;
         q[2] = probe.q->z;
@@ -180,7 +180,7 @@ void project_corner_edges(void) {
         }
         if (end != CLIP_END_CROSSING) {
             out->l0 = 0;
-            native_game_image.uB390.words[8 * i + 7] = 0;
+            native_game_image.poly_vertex_words[8 * i + 7] = 0;
             continue;
         }
         {

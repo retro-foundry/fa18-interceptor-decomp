@@ -178,7 +178,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
             if (labelled && (uint16_t)segment.drawn) {
                 /* The label sits at the clipped line's first vertex. */
                 /* The first word of the pair is the high half of the original's long. */
-                const int16_t *vertex = V.uB390.words + (axis ? 0 : 2);
+                const int16_t *vertex = V.poly_vertex_words + (axis ? 0 : 2);
                 int16_t lx = vertex[0], ly = vertex[1];
                 int place = 1;
                 if (!axis) {

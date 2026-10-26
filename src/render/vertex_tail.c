@@ -18,7 +18,7 @@ static Vertex get(const Vertex *w, int offset) { return *(const Vertex *)((const
 static void put(Vertex *w, int offset, Vertex v) { *(Vertex *)((uint8_t *)w + offset) = v; }
 
 /* The transformed workspace's vertex at a signed byte offset (WORKSPACES +- 32768 lies inside the image). */
-static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.u8390.bytes + (int32_t)offset); }
+static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.view_vertex_bytes + (int32_t)offset); }
 /* The shown record's own bank of vertices (record + $A4); ADDI.W wraps the record offset before ADDA.W. */
 static Vertex *shown_points(void) {
     return (Vertex *)(((uint8_t *)&native_game_image.control[0]) + (int16_t)(((int16_t)native_game_image.script_record) + 0xa4));

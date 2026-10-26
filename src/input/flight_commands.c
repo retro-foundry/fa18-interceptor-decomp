@@ -63,7 +63,7 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     uint8_t old,value;
     uint32_t event=request->raw_event,child_event=event;
     FlightCommandResult result;
-    request_bit(h,(&native_game_image.u599A.bytes[1]),flare?1:2);
+    request_bit(h,(&native_game_image.event_flag_bytes[1]),flare?1:2);
     old=*count; value=(uint8_t)(old-1); *count=value;
     const int deployed=(int8_t)old>1;
 
@@ -113,17 +113,17 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
             const FlightCommandResult child=h->consume(h->context,FLIGHT_EJECT_TOGGLE,child_event,carried);
             event=child.event;output=child.output;
         }
-        request_bit(h,native_game_image.u599A.bytes,5);
+        request_bit(h,native_game_image.event_flag_bytes,5);
         store_byte(h,((uint8_t *)&native_game_image.control[0].command_flags),(uint8_t)(native_game_image.control[0].command_flags|0x0a));
         break;
     case COMMAND_NEXT_TARGET:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C33186 preserves this output. */
         event=h->consume(h->context,FLIGHT_NEXT_TARGET,child_event,carried).event;
-        request_bit(h,native_game_image.u599A.bytes,7);
+        request_bit(h,native_game_image.event_flag_bytes,7);
         store_byte(h,((uint8_t *)&native_game_image.command_next_target_flag),1); break;
     case COMMAND_RADAR_RANGE:
         event=h->consume(h->context,FLIGHT_RADAR_RANGE,child_event,carried).event;
-        request_bit(h,native_game_image.u599A.bytes,6);
+        request_bit(h,native_game_image.event_flag_bytes,6);
         record = control_record_at((int32_t)native_game_image.view_record);
 
         value=record->weapon_state;
@@ -197,11 +197,11 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE; /* C1B602/C33186 and memory toggles. */
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE_RELEASE,child_event,carried).event;
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE,child_event,carried).event;
-        request_bit(h,(&native_game_image.u599A.bytes[1]),0); store_byte(h,((uint8_t *)&native_game_image.bar_redraws_b),3);
+        request_bit(h,(&native_game_image.event_flag_bytes[1]),0); store_byte(h,((uint8_t *)&native_game_image.bar_redraws_b),3);
         store_word(h,((uint8_t *)&native_game_image.control[0].head),player_record()->head^0x0800); break;
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
-        request_bit(h,native_game_image.u599A.bytes,1);
+        request_bit(h,native_game_image.event_flag_bytes,1);
         if(compare_byte(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].object_type)),0x11)) break;
         event=h->consume(h->context,FLIGHT_HOOK,child_event,carried).event;
         store_word(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f02w)),player_record()->f02w^0x8000);
@@ -226,7 +226,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         value&=0x0f;
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_BLOCK,.weapon_block=value};
         if(value) break;
-        request_bit(h,native_game_image.u599A.bytes,4);
+        request_bit(h,native_game_image.event_flag_bytes,4);
         value=player_record()->weapon_state;
         value&=0xf0;
 
@@ -245,7 +245,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         request_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f02b)),3); break;
     case COMMAND_GEAR:
         output.kind=FLIGHT_ACTION_PRESERVE;
-        request_bit(h,native_game_image.u599A.bytes,0);
+        request_bit(h,native_game_image.event_flag_bytes,0);
         if(!test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f03)),7)) {
             old=native_game_image.control[0].command_flags; native_game_image.control[0].command_flags = old^0x80;
 
@@ -283,7 +283,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
     case COMMAND_CHAFF: return countermeasure(r,carried,h,0);
     case COMMAND_ECM:
         output.kind=FLIGHT_ACTION_PRESERVE; /* Tone and C1C214's memory toggle. */
-        request_bit(h,(&native_game_image.u599A.bytes[1]),3); store_byte(h,((uint8_t *)&native_game_image.bar_redraws_c),3);
+        request_bit(h,(&native_game_image.event_flag_bytes[1]),3); store_byte(h,((uint8_t *)&native_game_image.bar_redraws_c),3);
         event=h->consume(h->context,FLIGHT_ECM,child_event,carried).event;
 
         value=test_byte(h,((uint8_t *)&native_game_image.player_flags_g))?0:1; store_byte(h,((uint8_t *)&native_game_image.player_flags_g),value); break;

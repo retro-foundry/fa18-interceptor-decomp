@@ -218,7 +218,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if(!chunky || chunky->presented) result.drawn=drawn;
         return result;
     }
-    uint8_t *out = native_game_image.uB390.bytes;
+    uint8_t *out = ((uint8_t *)native_game_image.poly_vertex_words);
     int pass;
     SegmentDrawResult result={0};
 
@@ -254,8 +254,8 @@ SegmentDrawResult draw_clipped_segment_result(void) {
             native_game_image.segment_points.f06w = first.x; native_game_image.segment_points.y1 = first.y; native_game_image.segment_points.z1 = first.z;
         }
     }
-    result.line=draw_line_to_row_result(((int16_t)native_game_image.uB390.poly_vertices_word), native_game_image.uB390.poly_vertices_02_word,
-        native_game_image.uB390.poly_vertices_04_word, native_game_image.uB390.poly_vertices_06,((int16_t)native_game_image.line_last_row));
+    result.line=draw_line_to_row_result(((int16_t)native_game_image.poly_vertex_words[0]), native_game_image.poly_vertex_words[1],
+        native_game_image.poly_vertex_words[2], native_game_image.poly_vertex_words[3],((int16_t)native_game_image.line_last_row));
     if(result.line.kind!=LINE_DRAW_NONE) result.kind=SEGMENT_DRAW_LINE;
     result.drawn=1;
     return result;

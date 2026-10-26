@@ -56,7 +56,7 @@ void queue_menu_smoothing_message(const MenuContextHooks *h) {
 native_game_image.context_smooth = (uint8_t)(0);
     if(!expired(h)) return;
 native_game_image.post_input_aux = (uint8_t)(0);
-    native_game_image.u574A.words[0] = (uint16_t)(0x4b); native_game_image.message_state_b = (uint8_t)(0); callback(h,STAGE_RESTART_MENU_SMOOTHING);
+    native_game_image.message_queue[0] = (uint16_t)(0x4b); native_game_image.message_state_b = (uint8_t)(0); callback(h,STAGE_RESTART_MENU_SMOOTHING);
 }
 void restart_menu_smoothing(const MenuContextHooks *h) {
     uint8_t gate=((uint8_t)native_game_image.command_enable_gate);
@@ -102,7 +102,7 @@ static void queue_word(QueueLocals *local,const MenuContextHooks *h,uint16_t cod
     if(advance) ++local->cursor;
 }
 void queue_menu_context_command(const MenuContextHooks *h) {
-    QueueLocals local={native_game_image.u574A.words,0}; uint8_t mode,flags; int32_t result;
+    QueueLocals local={native_game_image.message_queue,0}; uint8_t mode,flags; int32_t result;
     if(!expired(h)) return;
     mode=((uint8_t)native_game_image.mode_select); native_game_image.post_input_aux = (uint8_t)(0);
     local.mode=mode;
@@ -141,7 +141,7 @@ void queue_menu_viewport_message(const MenuContextHooks *h) {
     uint8_t mode,target;
     native_game_image.post_input_aux = (uint8_t)(0); mode=native_game_image.viewport_mode; target=native_game_image.viewport_target;
 if(mode!=target) return;
-    native_game_image.u574A.words[0] = (uint16_t)(0x26); callback(h,STAGE_FINISH_MENU_VIEWPORT_MESSAGE);
+    native_game_image.message_queue[0] = (uint16_t)(0x26); callback(h,STAGE_FINISH_MENU_VIEWPORT_MESSAGE);
 }
 void finish_menu_viewport_message(const MenuContextHooks *h) {
     uint8_t event=((uint8_t)native_game_image.post_input_event); uint32_t previous,sample,delta,total;

@@ -38,13 +38,13 @@ static void queue(const MenuTransitionHooks *h,uint16_t **cursor,uint16_t value,
 }
 void follow_top_level_menu(const MenuTransitionHooks *h) {
     uint8_t mode=native_game_image.mode_select,current;
-    uint16_t *cursor=native_game_image.u574A.words;
+    uint16_t *cursor=native_game_image.message_queue;
     uint16_t code=0;
 
     if(test(h,((uint8_t *)&native_game_image.sequence_phase))) {
         native_game_image.sequence_phase = (uint8_t)(0);
 
-        if(native_game_image.u574A.words[20]==6) return;
+        if(native_game_image.message_queue[20]==6) return;
         consume(h,MENU_PHASE_RESET,0); callback(h,STAGE_C0FBE0); return;
     }
     current=byte_d0(h,((uint8_t *)&native_game_image.mode_select));

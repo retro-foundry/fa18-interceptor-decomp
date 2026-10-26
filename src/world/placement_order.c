@@ -370,11 +370,11 @@ void order_placement_cache(void) {
     if (classified > 0 && first >= 0) {
         PlacementEntry *source = (((PlacementEntry *)(((uint8_t *)&native_game_image.alternate_list) + ((int32_t)(int16_t)(first * RECORD_BYTES)))));
         PlacementEntry *out = source;
-        PlacementEntry *scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
+        PlacementEntry *scratch = ((PlacementEntry *)native_game_image.view_vertex_bytes);
         uint32_t i;
 
         for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
-        scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
+        scratch = ((PlacementEntry *)native_game_image.view_vertex_bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == BEHIND) {
                 scratch->relation = scratch->relation & 0x0FFFu;
@@ -382,9 +382,9 @@ void order_placement_cache(void) {
                 scratch->head = -1;
             }
         }
-        copy_record((((PlacementEntry *)(native_game_image.u8390.bytes + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
+        copy_record((((PlacementEntry *)(native_game_image.view_vertex_bytes + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
         ++out;
-        scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
+        scratch = ((PlacementEntry *)native_game_image.view_vertex_bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == FRONT) {
                 scratch->relation = scratch->relation & 0x0FFFu;

@@ -78,8 +78,8 @@ int prepare_polygon(void) { return prepare_polygon_to_row(((int16_t)native_game_
 
 int prepare_polygon_to_row(int16_t last) {
     int16_t minx, miny, maxx, maxy, height, width;
-    const PolyPoint *v = ((const PolyVertices *)((uint8_t *)&native_game_image.uB390.poly_vertices_word))->points;
-    int16_t count = ((int16_t)native_game_image.uB390.poly_vertices_word), i;
+    const PolyPoint *v = ((const PolyVertices *)((uint8_t *)native_game_image.poly_vertex_words))->points;
+    int16_t count = ((int16_t)native_game_image.poly_vertex_words[0]), i;
 
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
     if (miny > last) return 1;
@@ -207,7 +207,7 @@ void draw_polygon(void) {
 
 int scale_mark_polygon(void) {
     const PolyVertices *from = (const PolyVertices *)((uint8_t *)&native_game_image.display_secondary_record);
-    PolyVertices *to = (PolyVertices *)((uint8_t *)&native_game_image.uB390.poly_vertices_word);
+    PolyVertices *to = (PolyVertices *)((uint8_t *)native_game_image.poly_vertex_words);
     int16_t count = from->count;
     int i;
 

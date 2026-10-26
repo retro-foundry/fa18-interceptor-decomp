@@ -141,7 +141,7 @@ void update_view_controls(void) {
 
 void set_event_bit_and_clear_command_word_bit(void) {
     /* $C08394: BSET.B #3 and ANDI.W #$FFF7. */
-    native_game_image.u599A.event_flag_byte_byte = (uint8_t)(native_game_image.u599A.event_flag_byte_byte | 8);
+    native_game_image.event_flag_bytes[0] = (uint8_t)(native_game_image.event_flag_bytes[0] | 8);
     native_game_image.command_word = (uint16_t)(native_game_image.command_word & 0xFFF7u);
 }
 
@@ -160,7 +160,7 @@ uint8_t dispatch_space_command_effect(void) {
             native_game_image.control[4].f02b = (uint8_t)(native_game_image.control[4].f02b | 8);
         return command;
     }
-    native_game_image.u599A.event_flag_byte_byte = (uint8_t)(native_game_image.u599A.event_flag_byte_byte | 4);
+    native_game_image.event_flag_bytes[0] = (uint8_t)(native_game_image.event_flag_bytes[0] | 4);
     command = (uint8_t)(native_game_image.control[0].weapon_state & 0xF0);
     if (command == 0x10) native_game_image.command_word = (uint16_t)(native_game_image.command_word | 8);
     else if (command) native_game_image.space_command_latch = 1;

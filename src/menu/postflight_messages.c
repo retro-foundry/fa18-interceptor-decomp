@@ -64,7 +64,7 @@ static void result_append(ResultMessageLocals *locals,const PostflightMessageHoo
 static void prepare_result_messages(ResultMessageLocals *locals,const PostflightMessageHooks *h) {
     uint16_t mode,phase_word; uint8_t phase; int32_t selected; uint8_t *cursor;
     if(!expired(h)) return;
-    mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,(uint8_t *)native_game_image.u574A.words,h); native_game_image.post_input_aux = (uint8_t)(0);
+    mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,(uint8_t *)native_game_image.message_queue,h); native_game_image.post_input_aux = (uint8_t)(0);
     callback(h,STAGE_AFTER_EXPIRY,1); locals->mode=mode;
 consume(h,PM_RESET_SEQUENCE);
     phase=((uint8_t)native_game_image.player_phase); compare(h,phase,0xff,1);

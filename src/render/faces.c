@@ -29,7 +29,7 @@ int draw_indexed_face(StreamPtr *face) {
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
 
-    for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, (const Point3 *)(native_game_image.u8390.bytes + (int16_t)words[1 + i]));
+    for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, (const Point3 *)(native_game_image.view_vertex_bytes + (int16_t)words[1 + i]));
     native_game_image.current_colour = (uint16_t)words[1 + reads];
     *face += 2 * (2 + reads);
     if ((int16_t)behind < 0) return 0;
@@ -39,7 +39,7 @@ int draw_indexed_face(StreamPtr *face) {
 int draw_outlined_face(StreamPtr *face) {
     const GameWord *head = (const GameWord *)*face;
     int16_t count = head[0];
-    const uint8_t *v = native_game_image.u8390.bytes + (int32_t)head[1];
+    const uint8_t *v = native_game_image.view_vertex_bytes + (int32_t)head[1];
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */
@@ -72,7 +72,7 @@ void split_edge(EdgePoints *edge) {
 int draw_coloured_face(StreamPtr *face) {
     const GameWord *head = (const GameWord *)*face;
     int16_t count = head[0];
-    const uint8_t *v = native_game_image.u8390.bytes;
+    const uint8_t *v = native_game_image.view_vertex_bytes;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
@@ -86,6 +86,6 @@ int draw_coloured_face(StreamPtr *face) {
 
 void split_record_and_stream_edges(StreamPtr *stream) {
     split_edge((((EdgePoints *)(((uint8_t *)&native_game_image.control[0]) + ((int32_t)(int16_t)(((int16_t)native_game_image.script_record) + 0xA4))))));
-    split_edge((((EdgePoints *)(native_game_image.u8390.bytes + ((int32_t)*(const GameWord *)*stream)))));
+    split_edge((((EdgePoints *)(native_game_image.view_vertex_bytes + ((int32_t)*(const GameWord *)*stream)))));
     *stream += 2;
 }

@@ -40,18 +40,18 @@ h->consume(h->context,PENDING_DISPATCH_KEY,key);
     }
 
     if(!mode) {
-        value=(uint16_t)(native_game_image.u599A.bytes[0]<<8|native_game_image.u599A.bytes[1]); native_game_image.record_word_a = value;
+        value=(uint16_t)(native_game_image.event_flag_bytes[0]<<8|native_game_image.event_flag_bytes[1]); native_game_image.record_word_a = value;
 
-        value=(uint16_t)(native_game_image.u599C.bytes[0]<<8|native_game_image.u599C.bytes[1]); native_game_image.record_word_b = value;
+        value=(uint16_t)(native_game_image.pending_command_bytes[0]<<8|native_game_image.pending_command_bytes[1]); native_game_image.record_word_b = value;
 
-        memset(native_game_image.u599A.bytes,0,2); memset(native_game_image.u599C.bytes,0,2);
+        memset(native_game_image.event_flag_bytes,0,2); memset(native_game_image.pending_command_bytes,0,2);
 
     } else {
 
         if(mode==1) {
-            value=(uint16_t)(native_game_image.u599C.bytes[0]<<8|native_game_image.u599C.bytes[1]); native_game_image.record_word_b = value;
+            value=(uint16_t)(native_game_image.pending_command_bytes[0]<<8|native_game_image.pending_command_bytes[1]); native_game_image.record_word_b = value;
 
-            memset(native_game_image.u599C.bytes,0,2);
+            memset(native_game_image.pending_command_bytes,0,2);
         }
     }
 

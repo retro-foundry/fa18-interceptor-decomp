@@ -36,7 +36,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     hooks->consume(hooks->context,BOOTSTRAP_CLEAR_STARTUP);
     hooks->consume(hooks->context,BOOTSTRAP_ENABLE_RECORDS);
     native_game_image.scene_dispatch_limit = native_game_image.scene_dispatch_limit_previous;
-    native_game_image.menu_return_word = 0; native_game_image.classified_count_42 = 0; native_game_image.u574A.message_queue = 0;
+    native_game_image.menu_return_word = 0; native_game_image.classified_count_42 = 0; native_game_image.message_queue[0] = 0; native_game_image.message_queue[1] = 0;
     native_game_image.update_mask = 0xff; native_game_image.message_state_c = 0xff; native_game_image.context_state = 0xff;
     native_game_image.post_input_countdown = 5; native_game_image.message_timer = 0x1b8;
 

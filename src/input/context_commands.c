@@ -21,8 +21,8 @@ static void long_value(const ContextCommandHooks *h,uint8_t *address,uint32_t va
     *(GameLong *)address = value;
 }
 static void request(const ContextCommandHooks *h,unsigned bit) {
-    uint8_t old=native_game_image.u599C.pending_command_word_b_byte;
-    native_game_image.u599C.pending_command_word_b_byte = old|(1u<<bit);
+    uint8_t old=native_game_image.pending_command_bytes[0];
+    native_game_image.pending_command_bytes[0] = old|(1u<<bit);
 
 }
 static int16_t copy_record_angle(const ContextCommandHooks *h) {

@@ -272,7 +272,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
     const Point3 *src = ((Point3 *)native_game_image.corner_screen);
-    uint8_t *dst = ((uint8_t *)&native_game_image.uB390.poly_vertices_word);
+    uint8_t *dst = ((uint8_t *)native_game_image.poly_vertex_words);
     int i;
     ((Shape_w0_w2 *)dst)->w0 = out->count;
     dst += 2;

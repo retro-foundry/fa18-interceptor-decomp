@@ -24,7 +24,7 @@ static void prepare_candidates(const Matrix3 *matrix) {
     int i, row;
     for (i = 0; i < 4; ++i) {
         Shape_w0_w2 *input = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.display_candidate_inputs) + ((i * 4)))));
-        uint8_t *out = ((uint8_t *)&native_game_image.uB390.poly_vertices_word) + i * 0x20;
+        uint8_t *out = ((uint8_t *)native_game_image.poly_vertex_words) + i * 0x20;
         int16_t x = input->w0, z = input->w2;
         for (row = 0; row < 3; ++row)
             (*(GameWord *)(out + ((int32_t)(row * 2))) = (int16_t)(rounded_product(x, y, z, (MatrixRow *)matrix->m[row])));
@@ -55,8 +55,8 @@ static int finish_selection(int accepted) {
     return !accepted;
 }
 static int full_selection(int sky) {
-    uint16_t *at=(uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word)+2);
-    native_game_image.uB390.poly_vertices_word = 4;
+    uint16_t *at=(uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words)+2);
+    native_game_image.poly_vertex_words[0] = 4;
     output_pair(&at,0,0); output_pair(&at,319,0);
     output_pair(&at,319,179); output_pair(&at,0,179);
     return finish_selection(sky);
@@ -109,15 +109,15 @@ static int select_pairs(const Matrix3 *matrix) {
         NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
         return full_selection(normal[2]>0);
     }
-    at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 2);
-    native_game_image.uB390.poly_vertices_word = (uint16_t)((branch == 1 || branch == 5) ? 4 : 5);
+    at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 2);
+    native_game_image.poly_vertex_words[0] = (uint16_t)((branch == 1 || branch == 5) ? 4 : 5);
     relative_pairs(&at, first, second);
     switch (branch) {
     case 1:
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
         if (native_game_image.context_select || !(flags & 2u)) {
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 319, 0);
             output_pair(&at, 0, 0);
         }
@@ -127,8 +127,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
         if (!(flags & 2u)) {
-            native_game_image.uB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            native_game_image.poly_vertex_words[0] = 3;
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 0, 0);
         }
         break;
@@ -137,8 +137,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 319, 0);
         output_pair(&at, 0, 0);
         if (flags & 2u) {
-            native_game_image.uB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            native_game_image.poly_vertex_words[0] = 3;
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 0, 179);
         }
         break;
@@ -147,8 +147,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
         if (!(flags & 2u)) {
-            native_game_image.uB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            native_game_image.poly_vertex_words[0] = 3;
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 319, 0);
         }
         break;
@@ -156,7 +156,7 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
         if (((int16_t)native_game_image.v.display_selection_threshold) < 0x3840) {
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 319, 179);
             output_pair(&at, 319, 0);
         }
@@ -166,8 +166,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 0, 0);
         output_pair(&at, 0, 179);
         if (flags & 2u) {
-            native_game_image.uB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + 10);
+            native_game_image.poly_vertex_words[0] = 3;
+            at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 319, 179);
         }
         break;

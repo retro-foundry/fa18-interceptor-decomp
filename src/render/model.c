@@ -115,7 +115,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
 static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
     if(!entry)return;
     record_transform_copy(entry->local,(const uint8_t *)record+0xaa,3u*entry->local_count);
-    if(entry->visible)record_transform_copy(entry->shown,(native_game_image.u8390.bytes + 6),3u*entry->visible);
+    if(entry->visible)record_transform_copy(entry->shown,(native_game_image.view_vertex_bytes + 6),3u*entry->visible);
     entry->valid=1;
 }
 #endif
@@ -289,7 +289,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     if(extra<0) missing("invalid hull counts C1F2D4",(uint32_t)(uintptr_t)(bound));
     const uint8_t *input=(const uint8_t *)bound+10;
     uint8_t *cache_words=(uint8_t *)record+0xa4;
-    uint8_t *output=native_game_image.u8390.bytes;
+    uint8_t *output=native_game_image.view_vertex_bytes;
     /* Both matrices remain live byte views: resolve their owned storage once,
      * then retain the original per-vertex reads and word-wrap arithmetic. */
     const uint8_t *bound_matrix=native_storage_view(BOUND_MATRIX,18);
@@ -360,7 +360,7 @@ static void flat_extensions(const uint8_t **input,uint8_t **output,uint8_t *fram
         }
     }
 }
-static Point3 *workspace_point(int32_t offset) { return (Point3 *)(native_game_image.u8390.bytes+offset); }
+static Point3 *workspace_point(int32_t offset) { return (Point3 *)(native_game_image.view_vertex_bytes+offset); }
 static int ground_face(StreamPtr *stream, unsigned variant) {
     int count=word(stream);int32_t input=0;
     if(variant==0x68) input+=(int32_t)word(stream);
@@ -537,7 +537,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        native_game_image.clip_input.vertex[i].w[k] = (int16_t)(*(uint16_t *)(native_game_image.u8390.bytes + (int32_t)offsets[i] + 2*k));
+                        native_game_image.clip_input.vertex[i].w[k] = (int16_t)(*(uint16_t *)(native_game_image.view_vertex_bytes + (int32_t)offsets[i] + 2*k));
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
@@ -643,7 +643,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     }
     int flat=!!(flags&2),count=bound->hull_count;
     const uint8_t *input=(const uint8_t *)bound+10;
-    uint8_t *const workspaces=native_game_image.u8390.bytes,*output=workspaces;
+    uint8_t *const workspaces=native_game_image.view_vertex_bytes,*output=workspaces;
     if(flat) {
         if(native_game_image.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
         int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.shadow_offset[1]));
@@ -652,7 +652,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     }
     do {
         transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
-        if(output==workspaces+6 && reject_first && !first_visible(((Point3 *)native_game_image.u8390.bytes))) return 0;
+        if(output==workspaces+6 && reject_first && !first_visible(((Point3 *)native_game_image.view_vertex_bytes))) return 0;
     } while(--count>0);
     if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame_bytes);
     if(!flat && (flags&8)) {
@@ -719,7 +719,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
-    transform_ground_points((GroundPoint *)(bound+6),(int16_t)*(const GameWord *)bound,(int16_t)shift,offset,((GameWord *)native_game_image.u8390.bytes));
+    transform_ground_points((GroundPoint *)(bound+6),(int16_t)*(const GameWord *)bound,(int16_t)shift,offset,((GameWord *)native_game_image.view_vertex_bytes));
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
     native_storage_store16(frame_bytes-0x7c,0);
@@ -739,7 +739,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
             if(count) {
                 int16_t first=word(&stream);
                 transform_ground_points((GroundPoint *)(bound+6+(int32_t)first),count,(int16_t)shift,offset,
-                    ((GameWord *)((uint8_t *)native_game_image.u8390.bytes + (uint32_t)(int32_t)(int16_t)(first+(first>>1)))));
+                    ((GameWord *)((uint8_t *)native_game_image.view_vertex_bytes + (uint32_t)(int32_t)(int16_t)(first+(first>>1)))));
             }
             code=word(&stream);
         }

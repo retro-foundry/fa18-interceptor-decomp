@@ -14,7 +14,7 @@
 #define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.control[0].unknown_3B[0])
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
-#define MESSAGE_SELECTORS ((uint8_t *)&native_game_image.u574A.message_queue_word)
+#define MESSAGE_SELECTORS ((uint8_t *)native_game_image.message_queue)
 #define MESSAGE_CURSOR 0xc457c6u
 #define MESSAGE_ACTIVE 0xc457c3u
 #define MESSAGE_MODE 0xc457e0u
@@ -154,7 +154,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     w.lookup=MESSAGE_SELECTORS; w.control=((uint8_t)native_game_image.message_state_a);
 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
-if(!(uint8_t)w.control) native_game_image.u574A.words[20] = (uint16_t)(selector);
+if(!(uint8_t)w.control) native_game_image.message_queue[20] = (uint16_t)(selector);
     if((native_game_image.message_state_b != 0)) goto active_sequence;
     native_game_image.key_translated_write = (uint8_t)(0); w.positions=((uint8_t *)&native_game_image.message_positions); w.lookup=((uint8_t *)&native_game_image.message_directory);
 
@@ -284,7 +284,7 @@ next_selector:
     w.lookup=MESSAGE_SELECTORS; cursor=((uint8_t)native_game_image.message_state_a);
     value=((uint16_t)*(GameWord *)((uint8_t *)&((Shape_b0_w2 *)w.lookup)->w2 + ((uint32_t)(int32_t)(int8_t)cursor)));
     if(value) { add_byte(h,((uint8_t *)&native_game_image.message_state_a),2); goto reset_active; }
-    native_game_image.message_state_c = (uint8_t)(1); native_game_image.message_delay = (uint16_t)(50); native_game_image.message_state_a = (uint8_t)(0); native_game_image.u574A.message_queue = (uint32_t)(0); return message_result(w,assigned);
+    native_game_image.message_state_c = (uint8_t)(1); native_game_image.message_delay = (uint16_t)(50); native_game_image.message_state_a = (uint8_t)(0); native_game_image.message_queue[0] = 0; native_game_image.message_queue[1] = 0; return message_result(w,assigned);
 next_segment:
     if(!bit(h,native_game_image.message_flags,0)) {
         previous=subtract_byte(h,MESSAGE_SEGMENT_DELAY,1);

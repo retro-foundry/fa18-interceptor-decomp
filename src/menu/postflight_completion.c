@@ -78,7 +78,7 @@ void queue_postflight_failure(const PostflightCompletionHooks *h) {
     uint8_t input;
     if(!expired(h)) return;
     consume(h,PFC_LOAD_TABLE); input=((uint8_t)native_game_image.postflight_failure_input);
-native_game_image.u574A.words[0] = (uint16_t)(input==0x10?0x62:0x63);
+native_game_image.message_queue[0] = (uint16_t)(input==0x10?0x62:0x63);
     native_game_image.sequence_flag = (uint8_t)(0); callback(h,ROUTINE_FAILURE_STATUS_GATE,1);
 }
 void end_postflight_message(const PostflightCompletionHooks *h) {
@@ -113,7 +113,7 @@ native_game_image.post_input_aux = (uint8_t)(0); native_game_image.viewport_targ
 }
 void queue_postflight_end(const PostflightCompletionHooks *h) {
     if(!expired(h)) return;
-native_game_image.post_input_aux = (uint8_t)(0); native_game_image.u574A.words[0] = (uint16_t)(14);
+native_game_image.post_input_aux = (uint8_t)(0); native_game_image.message_queue[0] = (uint16_t)(14);
     native_game_image.message_state_c = (uint8_t)(0); callback(h,STAGE_FOLLOW_POSTFLIGHT_MESSAGE,0);
 }
 void await_postflight_viewport(const PostflightCompletionHooks *h) {

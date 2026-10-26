@@ -34,7 +34,7 @@
 #define CURRENT_COLOUR     0xC45954u /* word: colour bits of the object being drawn */
 #define CIRCLE_SPANS_PTR   0xC4FE1Cu /* long: work table of left/right extents by row */
 #define PROJECTED_PAIR     0xC45958u /* two words: reflected screen position, or -1 */
-#define DISPLAY_VERTEX_BASE ((uint8_t *)&native_game_image.u8390.display_vertex_base_byte) /* packed view-space triplets for display stream */
+#define DISPLAY_VERTEX_BASE ((uint8_t *)&native_game_image.view_vertex_bytes[0]) /* packed view-space triplets for display stream */
 #define LINE_LAST_ROW      0xC45984u /* word: last row lines may reach */
 #define LINE_PLANES        0xC456E7u /* byte: planes a line is drawn into (bit n: table entry 3-n) */
 #define LINE_COLOUR        0xC456E8u /* word: line colour in the low byte; negative: CURRENT_COLOUR */
@@ -235,7 +235,7 @@
 #define MISSION_LEVEL_B    0xC4584Du /* byte: reset to $10 */
 
 /* ---- message sequence (earlier port: message_sequence) -------------------- */
-#define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.u574A.message_queue_word) /* words: queued message codes */
+#define MESSAGE_QUEUE      ((uint8_t *)native_game_image.message_queue) /* words: queued message codes */
 #define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.message_directory) /* word tables selected by C24FA4 */
 #define MENU_SELECTOR_DIRECTORY 0xC3EDE6u /* signed relative words in C24FA4 */
 #define POSTFLIGHT_FAILURE_INPUT 0xC45849u /* byte: $10 selects queue code $62 ($C118A0) */

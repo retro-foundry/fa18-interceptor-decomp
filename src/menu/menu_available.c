@@ -11,7 +11,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 }
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
-    uint16_t *cursor=native_game_image.u574A.words;
+    uint16_t *cursor=native_game_image.message_queue;
     const GameWord *code_cursor=((GameWord *)MENU_AVAILABLE_CODES);
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);

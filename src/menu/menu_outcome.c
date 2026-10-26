@@ -45,7 +45,7 @@ native_game_image.post_input_event = (uint8_t)(0); latch(h);
     if(mode>=3) {
 
         if(mode<=8) {
-            native_game_image.u574A.words[0] = (uint16_t)(0x5b);
+            native_game_image.message_queue[0] = (uint16_t)(0x5b);
             enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.mode_table)->b12 + (mode)));
 
             consume(h,enabled?MO_DELAYED_MESSAGE_ENABLED:MO_DELAYED_MESSAGE_DISABLED,mode);
@@ -69,7 +69,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
 
             if(mode<=8) {
                 uint16_t count; uint8_t *table;
-                native_game_image.u574A.words[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
+                native_game_image.message_queue[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
                 table=native_game_image.mode_table; count=(uint16_t)*(GameWord *)(table + 54);
 
@@ -126,5 +126,5 @@ if(!request) return;
 }
 void queue_menu_attempts_exhausted(const MenuOutcomeHooks *h) {
     if(!expired(h)) return;
-    native_game_image.post_input_aux = (uint8_t)(0); native_game_image.u574A.words[0] = (uint16_t)(0x43); callback(h,STAGE_C108FE);
+    native_game_image.post_input_aux = (uint8_t)(0); native_game_image.message_queue[0] = (uint16_t)(0x43); callback(h,STAGE_C108FE);
 }

@@ -139,7 +139,7 @@ void native_frontend_clear_text(void) {
 }
 static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t message,unsigned mode) {
     native_frontend_clear_text(); reset_message_sequence(); game->screen=screen; game->screen_ticks=0;
-    native_game_image.u574A.message_queue_word = message; native_game_image.message_state_c = (uint8_t)mode;
+    native_game_image.message_queue[0] = message; native_game_image.message_state_c = (uint8_t)mode;
     for(unsigned i=0;i<32;++i) game->palette[i]=native_game_image.max_y_2de[i];
 }
 #define MENU_UPDATES_PER_TICK 4

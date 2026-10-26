@@ -19,9 +19,9 @@ static void word(const ViewCommandHooks *h,uint8_t *address,uint16_t value) {
     *(GameWord *)address = value;
 }
 /* The two bytes of the pending command word (PENDING_COMMAND_WORD_B, then +1). */
-#define PENDING_B0 (&native_game_image.u599C.pending_command_word_b_byte)
+#define PENDING_B0 (&native_game_image.pending_command_bytes[0])
 #define PENDING_B1 (PENDING_B0 + 1)
-GAME_STATIC_CHECK(pending_command_byte_address, offsetof(union GameImage, u599C.pending_command_word_b_byte) == PENDING_COMMAND_WORD_B - 0xC00000u);
+GAME_STATIC_CHECK(pending_command_byte_address, offsetof(union GameImage, pending_command_bytes[0]) == PENDING_COMMAND_WORD_B - 0xC00000u);
 static void request(const ViewCommandHooks *h, uint8_t *address, unsigned bit) {
     uint8_t old=*address; *address = old|(1u<<bit);
 
