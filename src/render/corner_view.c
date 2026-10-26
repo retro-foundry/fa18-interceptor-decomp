@@ -91,7 +91,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  if(drawing==CONTROL_RECORD_PAIRS) {
   /* C2CD94: three original template pairs, transformed with C2CE82. */
   const int16_t origin[3]={(int16_t)w.x,(int16_t)w.y,(int16_t)w.z};
-  uint8_t *stream = ((uint8_t *)&native_game_image.at_C2CE5E);
+  uint8_t *stream = ((uint8_t *)&native_game_image.record_pair_template);
   native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;
   for(unsigned pair=0;pair<3;++pair) {
    for(unsigned point=0;point<2;++point) {

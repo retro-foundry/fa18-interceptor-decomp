@@ -140,13 +140,13 @@ typedef struct { const int8_t *offsets;
  const uint8_t *colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
-    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.at_C2CF6E), ((uint8_t *)&native_game_image.at_C2D001), 12};
+    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind1), ((uint8_t *)&native_game_image.marker_colours_kind1), 12};
     if (kind <= 1) return k;
-    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.at_C2D00D); return k; }
-    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CFE3); k.colours = ((uint8_t *)&native_game_image.at_C2D019); k.parts = 9; return k; }
-    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CFBC); k.colours = ((uint8_t *)&native_game_image.at_C2D025); return k; }
-    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CF95);
-    k.colours = ((uint8_t *)&native_game_image.at_C2D031);
+    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.marker_colours_kind2); return k; }
+    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind3); k.colours = ((uint8_t *)&native_game_image.marker_colours_kind3); k.parts = 9; return k; }
+    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind4); k.colours = ((uint8_t *)&native_game_image.marker_colours_kind4); return k; }
+    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind5);
+    k.colours = ((uint8_t *)&native_game_image.marker_colours_kind5);
     return k;
 }
 

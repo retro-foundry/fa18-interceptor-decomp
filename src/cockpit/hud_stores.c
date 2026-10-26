@@ -62,10 +62,10 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
     count = (count_state & 0xFFFFFF00u) | (record->stores >> 4);
     if (status == 0x20) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309E2), &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.stores_icons_high), &count);
 
     count = (count & 0xFFFFFF00u) | (record->stores & 15);
     if (status == 0x30) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309EC), &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.stores_icons_low), &count);
 }
