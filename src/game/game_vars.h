@@ -923,7 +923,7 @@ typedef struct GAME_PACKED GameData {
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t menu_time_request[8]; /* +AB84 */
     uint8_t menu_time_request_08; /* +AB8C */
-    union GAME_PACKED { uint32_t unknown_C1AB8D_l[4]; uint8_t unknown_C1AB8D[19]; };
+    uint8_t unknown_C1AB8D[19];
     uint16_t menu_time_request_1c; /* +ABA0 */
     uint8_t unknown_C1ABA2[2];
     uint32_t menu_time_request_20; /* +ABA4 */
@@ -956,7 +956,7 @@ typedef struct GAME_PACKED GameData {
     int8_t shift_table[472]; /* +DF46 */
     int16_t cache_thresholds[8]; /* +E11E */    uint8_t unknown_C1E12E[7890];
     /* $C20000 */
-    union GAME_PACKED { int16_t unknown_C20000_w[2]; uint8_t unknown_C20000[4]; };
+    int16_t unknown_C20000[2];
     uint8_t * unknown_C20000_0004[1];
     int16_t unknown_C20000_0008[1];
     uint8_t * unknown_C20000_000A[1];
@@ -1417,7 +1417,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C23164[16];
     int16_t var_C23174[599]; /* $C23174 */
     int16_t at_C23622[36]; /* $C23622 */
-    union GAME_PACKED { int32_t at_C2366A_l[17]; int16_t at_C2366A_w[34]; uint8_t at_C2366A[68]; }; /* $C2366A */
+    int32_t at_C2366A[17]; /* $C2366A */
     uint8_t * at_C2366A_0044[1];
     int16_t at_C2366A_0048[1];
     uint8_t * at_C2366A_004A[1];
@@ -3027,7 +3027,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t menu_selector_texts[420]; /* +EE30: the selector records and their strings (bytes) */
     uint8_t unknown_C3EFD4[1];
     uint8_t challenge_text[536]; /* +EFD5 */
-    union GAME_PACKED { int16_t challenge_text_218_w[437]; uint8_t challenge_text_218[875]; }; /* $C3F1ED */
+    uint8_t challenge_text_218[875]; /* $C3F1ED */
     uint8_t at_C3F558[43]; /* $C3F558 */
     uint8_t at_C3F583[86]; /* $C3F583 */
     uint8_t at_C3F5D9[40]; /* $C3F5D9 */
@@ -3035,11 +3035,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C3F629[44]; /* $C3F629 */
     uint8_t at_C3F655[42]; /* $C3F655 */
     uint8_t at_C3F67F[30]; /* $C3F67F */
-    union GAME_PACKED { int16_t at_C3F69D_w[892]; uint8_t at_C3F69D[1785]; }; /* $C3F69D */
+    uint8_t at_C3F69D[1785]; /* $C3F69D */
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unknown_C3FDAE[594];
     /* $C40000 */
-    union GAME_PACKED { uint8_t unknown_C40000[3710]; int16_t unknown_C40000_w[1855]; }; /* the end of the message strings: bytes first */
+    uint8_t unknown_C40000[3710]; /* the end of the message strings */ /* the end of the message strings: bytes first */
     uint8_t unknown_C40000_0E7E[1];
     uint8_t at_C40E7F[487]; /* +E7F */
     int16_t message_positions[101]; /* +1066 */
