@@ -79,7 +79,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   uint32_t x=(uint32_t)(((int32_t)layer->f00l)>>8)+(uint32_t)(int32_t)cx;
   uint32_t y=(uint32_t)(((int32_t)layer->f04l)>>8)+((uint32_t)native_game_image.projection_y);
   uint32_t z=(uint32_t)(((int32_t)((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->l8)>>8)+(uint32_t)(int32_t)cz;
-  native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.u56EA.poly_complement = 0;
+  native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;
   int32_t height=(int32_t)y;if(height<0) height=(int32_t)(0u-y);
   if(height>0x8000) return;
   int16_t scale=(int16_t)(58-((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28);if(scale>12) scale=12;
@@ -92,7 +92,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   /* C2CD94: three original template pairs, transformed with C2CE82. */
   const int16_t origin[3]={(int16_t)w.x,(int16_t)w.y,(int16_t)w.z};
   uint8_t *stream = ((uint8_t *)&native_game_image.at_C2CE5E);
-  native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.u56EA.poly_complement = 0;
+  native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;
   for(unsigned pair=0;pair<3;++pair) {
    for(unsigned point=0;point<2;++point) {
     w.x=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w0)+origin[0]);w.y=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w2)+origin[1]);

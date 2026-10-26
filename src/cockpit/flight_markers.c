@@ -153,7 +153,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {
     uint16_t *points = segment_points();
     if ((int8_t)V.pause_a <= 0 || !V.context_select) return 0;
-    V.u56E6.line_style = 0xfffff;
+    V.line_style = 0xfffff;
     V.current_colour = 8;
 
     /* The map's origin, negated and packed as the transform wants it: the X

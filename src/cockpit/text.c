@@ -138,7 +138,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
 }
 
 void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
-    uint32_t bcd = native_game_image.u5B22.display_value_bcd;
+    uint32_t bcd = native_game_image.display_value_bcd;
     uint8_t *text = end;
     int i;
     for (i = 0; i < count; i++) {

@@ -214,7 +214,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
         world[0]=(int32_t)((uint32_t)world[0]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->cell_x)-((int16_t)native_game_image.grid_origin_x))<<14));
         world[2]=(int32_t)((uint32_t)world[2]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->cell_z)-((int16_t)native_game_image.grid_origin_z))<<14));
         int kind=record->object_type==0x15?3:(record->state&2)?2:1;
-        reset_line_style();native_game_image.u56EA.poly_complement = 0;
+        reset_line_style();native_game_image.poly_complement = 0;
         int32_t vertical=(int32_t)((uint32_t)world[1]+((uint32_t)native_game_image.projection_y));
         int32_t absolute=vertical<0?(int32_t)(0u-(uint32_t)vertical):vertical;
         if(absolute<=0x8000) {
@@ -375,10 +375,10 @@ static int ground_face(StreamPtr *stream, unsigned variant) {
     if(variant!=0x68) native_game_image.current_colour = word(stream);
     if((int16_t)depths<0) return 0;
     if(variant==0x68) {
-        native_game_image.current_colour = 7;native_game_image.u56E6.s56E6.u56E6.line_style_word = 3;native_game_image.u56E6.s56E6.u56E8.line_colour = 3;
+        native_game_image.current_colour = 7;native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(3) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(3);
     }
     int drawn=clip_and_draw_polygon();
-    if(variant==0x68) {native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;}
+    if(variant==0x68) {native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);}
     return drawn;
 }
 static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
@@ -520,7 +520,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);
     int drawn=0;
     native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
-    native_game_image.u56E6.line_style = 0x000fffffu; native_game_image.u56EA.poly_complement = 0;
+    native_game_image.line_style = 0x000fffffu; native_game_image.poly_complement = 0;
     for(;;) {
         uint16_t code=(uint16_t)word(&stream);
         if(!(code&0x8000)) {
@@ -694,7 +694,7 @@ static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
 static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     /* C096CA: separate absolute ground descriptor and command stream. */
     if(native_game_image.target_point.y<minimum_height) return 0;
-    native_game_image.u56E6.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.magnitude);
+    native_game_image.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.magnitude);
     native_storage_store16(frame_bytes-0x28,scaled_range());
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);int16_t code;
     for(;;) {

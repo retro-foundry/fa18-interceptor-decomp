@@ -48,7 +48,7 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
     record = control_record_at((int32_t)native_game_image.view_record);
     if (!(record->object_type & 0xF0)) return;
 
-    native_game_image.u56E6.line_style = 0x000FFFFFu;
+    native_game_image.line_style = 0x000FFFFFu;
     x = (int16_t)(0x44 + native_game_image.span_origin_y);
     if (x >= 0 && x <= 0x13F) {
         int16_t y = (int16_t)(0xA3 + native_game_image.redraw_state_word);

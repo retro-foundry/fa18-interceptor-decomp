@@ -23,7 +23,7 @@ uint32_t to_packed_bcd(uint32_t value) {
     return bcd;
 }
 
-void pack_display_value(void) { native_game_image.u5B22.display_value_bcd = to_packed_bcd(native_game_image.display_value); }
+void pack_display_value(void) { native_game_image.display_value_bcd = to_packed_bcd(native_game_image.display_value); }
 
 uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros) {
     uint32_t bcd;
@@ -32,7 +32,7 @@ uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros)
 
     native_game_image.display_value = value;
     pack_display_value();
-    bcd = native_game_image.u5B22.display_value_bcd;
+    bcd = native_game_image.display_value_bcd;
     for (i = 0; i < count; i++) {
         *--p = (uint8_t)((bcd & 15) + '0');
         bcd >>= 4;
@@ -48,7 +48,7 @@ void print_number(uint8_t *field, int16_t offset, uint32_t value, int8_t width) 
     native_game_image.display_value = value;
     pack_display_value();
     /* Packed BCD printed as hex digits is the decimal number. */
-    format_hex(field + (int32_t)offset, native_game_image.u5B22.display_value_bcd, width);
+    format_hex(field + (int32_t)offset, native_game_image.display_value_bcd, width);
 }
 
 void unpack_display_value(void) {
@@ -57,7 +57,7 @@ void unpack_display_value(void) {
     uint32_t value = 0;
     int i;
     for (i = 0; i < 8; i++) {
-        int digit = (int)((native_game_image.u5B22.display_value_bcd >> (28 - 4 * i)) & 15u);
+        int digit = (int)((native_game_image.display_value_bcd >> (28 - 4 * i)) & 15u);
         value += (uint32_t)digit * place_value[i];
     }
     native_game_image.display_value = value;

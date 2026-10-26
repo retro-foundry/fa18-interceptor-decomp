@@ -49,11 +49,11 @@ int draw_outlined_face(StreamPtr *face) {
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, (const Point3 *)v);
     if ((int16_t)behind < 0) return 0;
     native_game_image.current_colour = 7;
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 3;      /* planes */
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 3;  /* colour */
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(3) << 16);      /* planes */
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(3);  /* colour */
     drawn = clip_and_draw_polygon();
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 0xF;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0xFFFF;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(0xF) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xFFFF);
     return drawn;
 }
 

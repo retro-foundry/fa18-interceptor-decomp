@@ -47,9 +47,9 @@ static void relative_pairs(uint16_t **at, int16_t first, int16_t second) {
 
 static int finish_selection(int accepted) {
     if(accepted) {
-        native_game_image.u56E6.s56E6.u56E6.line_style_word = 1;
-        native_game_image.u56E6.s56E6.u56E8.line_colour = 1;
-        native_game_image.u56EA.poly_complement = 0;
+        native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(1) << 16);
+        native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(1);
+        native_game_image.poly_complement = 0;
     }
     native_game_image.display_selection_flag = (uint8_t)accepted;
     return !accepted;

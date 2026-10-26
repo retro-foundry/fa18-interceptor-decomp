@@ -116,14 +116,14 @@ NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
     NativeWidescreen *previous=active;active=w;return previous;
 }
 static int polygon_colours(uint8_t colours[16]) {
-    const int given=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0;
-    if(given && native_game_image.u56EA.s56EA.poly_mask_blit) {
+    const int given=((int16_t)((uint16_t)native_game_image.line_style))>=0;
+    if(given && ((uint16_t)native_game_image.poly_complement)) {
         for(unsigned value=0;value<16;++value) colours[value]=(uint8_t)((value&~4u)|((value&8u)>>1));
         return 1;
     }
-    const unsigned colour=given?native_game_image.u56E6.s56E6.u56E8.line_colour:native_game_image.current_colour;
-    const unsigned complement=given?native_game_image.u56EA.s56EA.u56EA.poly_complement_word:(native_game_image.u56EA.s56EA.u56EA.poly_complement_word&1u?15u:0u);
-    const unsigned planes=native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes&15u;
+    const unsigned colour=given?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
+    const unsigned complement=given?((uint16_t)(native_game_image.poly_complement >> 16)):(((uint16_t)(native_game_image.poly_complement >> 16))&1u?15u:0u);
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
     if(planes==15u && !(complement&15u)) {memset(colours,(int)(colour&15u),16);return 0;}
     for(unsigned value=0;value<16;++value)
         colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
@@ -133,13 +133,13 @@ static int polygon_colours(uint8_t colours[16]) {
 /* The unfogged span kernels need only this affine colour operation. Build
  * the sixteen-entry map only if a general per-pixel walk is required. */
 static inline __attribute__((always_inline)) int polygon_masks(uint32_t *keep,uint32_t *flip) {
-    const int given=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0;
-    if(given && native_game_image.u56EA.s56EA.poly_mask_blit) {
+    const int given=((int16_t)((uint16_t)native_game_image.line_style))>=0;
+    if(given && ((uint16_t)native_game_image.poly_complement)) {
         *keep=UINT32_C(0x0b0b0b0b);*flip=0;return 1;
     }
-    const unsigned colour=given?native_game_image.u56E6.s56E6.u56E8.line_colour:native_game_image.current_colour;
-    const unsigned complement=given?native_game_image.u56EA.s56EA.u56EA.poly_complement_word:(native_game_image.u56EA.s56EA.u56EA.poly_complement_word&1u?15u:0u);
-    const unsigned planes=native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes&15u;
+    const unsigned colour=given?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
+    const unsigned complement=given?((uint16_t)(native_game_image.poly_complement >> 16)):(((uint16_t)(native_game_image.poly_complement >> 16))&1u?15u:0u);
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
     *keep=native_canvas_byte_lanes((~planes|complement)&15u);
     *flip=native_canvas_byte_lanes(((colour&planes&~complement)^(planes&complement))&15u);
     return 0;
@@ -709,8 +709,8 @@ static inline __attribute__((always_inline)) void visible_line_pixels(uint8_t *p
 #endif
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
     uint8_t colours[16];
-    const unsigned planes=native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes&15u;
-    const unsigned colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.line_colour:native_game_image.current_colour;
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
+    const unsigned colour=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
     for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)((i&~planes)|(colour&planes));
     if(y1<y0) {int32_t t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t;}
     /* C2FAB2 starts one row below the upper endpoint, including horizontals. */
@@ -859,8 +859,8 @@ int native_canvas_segment(const int16_t points[6],int clip) {
         159-project_ratio(160*b.x,b.z),89-project_ratio(90*b.y,b.z));
 }
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows) {
-    const unsigned planes=native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes&15u,colour=native_game_image.current_colour;
-    const unsigned toggle=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56EA.s56EA.u56EA.s56EA.point_xor_planes&15u:0;
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u,colour=native_game_image.current_colour;
+    const unsigned toggle=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint8_t)(native_game_image.poly_complement >> 16))&15u:0;
     uint8_t colours[16];
     for(unsigned i=0;i<16;++i) colours[i]=toggle?(uint8_t)(i^(toggle&planes)):
         (uint8_t)((i&~planes)|(colour&planes));

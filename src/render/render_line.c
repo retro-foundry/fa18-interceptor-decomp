@@ -93,7 +93,7 @@ int setup_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row,
 /* The colour of a line: its own when LINE_COLOUR is non-negative, else the
  * current polygon colour. */
 static int colour_bit(int plane_bit) {
-    if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) return (native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01 >> plane_bit) & 1;
+    if (((int16_t)((uint16_t)native_game_image.line_style)) >= 0) return (((uint8_t)native_game_image.line_style) >> plane_bit) & 1;
     return ((uint8_t)native_game_image.poly_plane_bits >> plane_bit) & 1;
 }
 
@@ -132,11 +132,11 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     int indexed=0;
     if(native_chunky_current()) {
         uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=planes->plane[c];
-        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:(uint8_t)native_game_image.poly_plane_bits;
-        indexed=native_chunky_line(addresses,&line,native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
+        const uint8_t colour=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint8_t)native_game_image.line_style):(uint8_t)native_game_image.poly_plane_bits;
+        indexed=native_chunky_line(addresses,&line,((uint8_t)(native_game_image.line_style >> 16)),colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {
-        if(!((native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes>>bit)&1)) continue;
+        if(!((((uint8_t)(native_game_image.line_style >> 16))>>bit)&1)) continue;
         native_raster_line(planes->plane[3-bit],&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);
     }
@@ -147,7 +147,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
 
 void reset_line_style(void) {
     /* One long write: LINE_PLANES = all four, LINE_COLOUR = -1 (object colour). */
-    native_game_image.u56E6.line_style = 0x000FFFFFu;
+    native_game_image.line_style = 0x000FFFFFu;
 }
 
 /* A view-space point on the 320 x 180 view, mirrored as the clipper does;

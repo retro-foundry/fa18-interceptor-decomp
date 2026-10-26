@@ -23,7 +23,7 @@ void select_draw_page(void) {
 }
 
 void draw_page_debug_mark(void) {
-    native_game_image.u56E6.line_style = 0xfffff;
+    native_game_image.line_style = 0xfffff;
     native_game_image.current_colour = 13;
     if(native_game_image.draw_page) draw_line(0,0,8,9);
 }

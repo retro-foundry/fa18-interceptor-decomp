@@ -49,7 +49,6 @@
 
 /* ---- numerals ------------------------------------------------------------ */
 #define DISPLAY_VALUE      0xC45B1Eu /* long: value to show ($C25A08) */
-#define DISPLAY_VALUE_BCD  ((uint8_t *)&native_game_image.u5B22.s5B22.display_value_bcd_byte) /* long: the same as eight packed BCD digits */
 #define POST_INPUT_RECORD_LIST 0xC4573Au /* long: signed-word-terminated 10-byte entries scanned by $C25070 */
 #define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.at_C40E7F) /* three output bytes from $C25070 (base $C40E6E + $11) */
 

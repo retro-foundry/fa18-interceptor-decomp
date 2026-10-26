@@ -83,7 +83,7 @@ static uint8_t bcd_sub_byte(uint8_t left, uint8_t right, int *borrow) {
 
 static void adjust_tape_bcd(int add) {
     int carry = 0, i;
-    uint32_t value = native_game_image.u5B22.display_value_bcd;
+    uint32_t value = native_game_image.display_value_bcd;
     for (i = 0; i < 3; i++) {
         const unsigned shift = 8u * (unsigned)i;
         const uint8_t destination = (uint8_t)(value >> shift);
@@ -91,7 +91,7 @@ static void adjust_tape_bcd(int add) {
         const uint8_t result = add ? bcd_add_byte(destination, step, &carry) : bcd_sub_byte(destination, step, &carry);
         value = (value & ~(0xffu << shift)) | ((uint32_t)result << shift);
     }
-    native_game_image.u5B22.display_value_bcd = value;
+    native_game_image.display_value_bcd = value;
 }
 
 static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
@@ -149,7 +149,7 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
 
     native_game_image.display_value = (uint32_t)value;
     pack_display_value();
-    bcd = native_game_image.u5B22.display_value_bcd;
+    bcd = native_game_image.display_value_bcd;
     shown = bcd & 0xFFFF00FFu;
     low_digits = bcd & 0xFFFFFF0Fu;
     if ((int16_t)shown > first_limit) {
@@ -160,15 +160,15 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
             adjust = high_adjust;
             native_game_image.display_value = (uint32_t)(value + 100);
             pack_display_value();
-            low_digits = native_game_image.u5B22.display_value_bcd & 0xFFFFFF00u;
+            low_digits = native_game_image.display_value_bcd & 0xFFFFFF00u;
         }
     }
-    native_game_image.u5B22.display_value_bcd = low_digits >> 4;
-    bcd = native_game_image.u5B22.display_value_bcd;
-    native_game_image.u5B22.display_value_bcd = shown;
+    native_game_image.display_value_bcd = low_digits >> 4;
+    bcd = native_game_image.display_value_bcd;
+    native_game_image.display_value_bcd = shown;
     unpack_display_value();
     value = ((int32_t)native_game_image.display_value) + adjust;
-    native_game_image.u5B22.display_value_bcd = bcd;
+    native_game_image.display_value_bcd = bcd;
     return value;
 }
 
@@ -193,18 +193,18 @@ static void draw_altitude_tape(int32_t altitude) {
     draw_altitude_tick(rows);
     native_game_image.postflight_bcd_tick = 5;
 
-    bcd = native_game_image.u5B22.display_value_bcd;
+    bcd = native_game_image.display_value_bcd;
     for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
         row = (int16_t)(row - 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(1);
         draw_altitude_tick(rows);
     }
-    native_game_image.u5B22.display_value_bcd = bcd;
+    native_game_image.display_value_bcd = bcd;
     if (!bcd) goto end;
     rows = initial_rows;
     row = initial_row;
-    for (rows += 0x258u; rows <= 0x1130u && native_game_image.u5B22.display_value_bcd; rows += 0x258u) {
+    for (rows += 0x258u; rows <= 0x1130u && native_game_image.display_value_bcd; rows += 0x258u) {
         row = (int16_t)(row + 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(0);
@@ -242,15 +242,15 @@ static void draw_speed_tape(ControlRecord *record) {
         draw_speed_tick(rows);
         native_game_image.postflight_bcd_tick = 5;
 
-        bcd = native_game_image.u5B22.display_value_bcd;
+        bcd = native_game_image.display_value_bcd;
         for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
             adjust_tape_bcd(1);
             draw_speed_tick(rows);
         }
-        native_game_image.u5B22.display_value_bcd = bcd;
+        native_game_image.display_value_bcd = bcd;
         if (bcd) {
             rows = initial_rows;
-            for (rows += 0x258u; rows <= 0x1130u && native_game_image.u5B22.display_value_bcd; rows += 0x258u) {
+            for (rows += 0x258u; rows <= 0x1130u && native_game_image.display_value_bcd; rows += 0x258u) {
                 adjust_tape_bcd(0);
                 draw_speed_tick(rows);
             }
@@ -288,25 +288,25 @@ static void draw_heading_tape(ControlRecord *record) {
 
     heading = (int16_t)(((int16_t)record->heading) >> 3);
     centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
-    if (((int32_t)native_game_image.u5B22.display_value_bcd) >= 0x360) native_game_image.u5B22.display_value_bcd = 0;
+    if (((int32_t)native_game_image.display_value_bcd) >= 0x360) native_game_image.display_value_bcd = 0;
     native_game_image.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
     draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     native_game_image.postflight_bcd_tick = 10;
 
-    bcd = native_game_image.u5B22.display_value_bcd;
+    bcd = native_game_image.display_value_bcd;
     for (;;) {
         offset = (int16_t)(offset + 0xA0);
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
-        if (((int32_t)native_game_image.u5B22.display_value_bcd) >= 0x360) native_game_image.u5B22.display_value_bcd = 0;
+        if (((int32_t)native_game_image.display_value_bcd) >= 0x360) native_game_image.display_value_bcd = 0;
         draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     }
-    native_game_image.u5B22.display_value_bcd = bcd;
+    native_game_image.display_value_bcd = bcd;
     offset = initial_offset;
     for (;;) {
-        if (((int32_t)native_game_image.u5B22.display_value_bcd) <= 0) native_game_image.u5B22.display_value_bcd = 0x360;
+        if (((int32_t)native_game_image.display_value_bcd) <= 0) native_game_image.display_value_bcd = 0x360;
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
@@ -456,7 +456,7 @@ transform:
 }
 
 void draw_postflight_hud(void) {
-    native_game_image.u56E6.line_style = 0xFFFFFu;
+    native_game_image.line_style = 0xFFFFFu;
     if (native_game_image.context_select) {
         native_game_image.shoot_cue = 0;
         return;

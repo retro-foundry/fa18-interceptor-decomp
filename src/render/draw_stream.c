@@ -188,7 +188,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
 
 static int selected_segment(StreamPtr *stream, int clipped) {
     uint16_t depth0, depth1;
-    native_game_image.u56E6.line_style = 0xFFFFFFFFu;
+    native_game_image.line_style = 0xFFFFFFFFu;
     Point3 *first_ref = workspace_point(next_word(stream));
     native_game_image.segment_points.f00l = first_ref->f00l;
     depth0 = ((uint16_t)first_ref->z);
@@ -219,7 +219,7 @@ int draw_selected_segment_near(StreamPtr *stream) {
 
 int draw_segment_pairs(StreamPtr *stream) {
     int drawn = 0, last = 0;
-    native_game_image.u56E6.line_style = 0xFFFFFFFFu;
+    native_game_image.line_style = 0xFFFFFFFFu;
     native_game_image.current_colour = (uint16_t)next_word(stream);
     while (!last) {
         int16_t a = next_word(stream), b = next_word(stream);
@@ -291,10 +291,10 @@ static int parallelogram(StreamPtr *stream, uint16_t planes, uint16_t colour, ui
     uint8_t *v;
     uint8_t *in;
     Vertex p0, p1, p2, p3;
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = planes;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = colour;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = complement;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(planes) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(colour);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(complement) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     native_game_image.current_colour = (uint16_t)next_word(stream);
     v = vertex_at(next_word(stream));
     in = four_corners();
@@ -462,10 +462,10 @@ int draw_segment_grid(StreamPtr *stream) {
     Vertex u, v;
     int drawn = 0;
 
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 0x0F;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0xFFFF;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(0x0F) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xFFFF);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(0) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     native_game_image.current_colour = (uint16_t)next_word(stream);
     q = vertex_at(next_word(stream)) + 12;
     rows = next_word(stream);
@@ -492,10 +492,10 @@ int draw_segment_lattice(StreamPtr *stream) {
     Vertex u, v, far, along;
     int drawn = 0;
 
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 0x0F;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0xFFFF;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(0x0F) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xFFFF);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(0) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     native_game_image.current_colour = (uint16_t)next_word(stream);
     q = vertex_at(next_word(stream)) + 12;
     count = next_word(stream);
@@ -613,10 +613,10 @@ int draw_side_face(StreamPtr *stream) {
 int draw_quad_list(StreamPtr *stream) {
     int drawn = 0;
     native_game_image.current_colour = 12;
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 8;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 8;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(8) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(8);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(0) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     for (;;) {
         int16_t o[4];
@@ -643,10 +643,10 @@ int draw_quad_strip(StreamPtr *stream) {
     Vertex a, b;
     int drawn = 0;
 
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 2;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 2;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     q = vertex_at(next_word(stream)) + 18;
     count = next_word(stream);
     {
@@ -711,15 +711,15 @@ static int face_grid(StreamPtr *stream) {
 
 int draw_face_grid(StreamPtr *stream) {
     native_game_image.current_colour = 0x0D;
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 2;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 2;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     return face_grid(stream);
 }
 
 int draw_face_grid_plain(StreamPtr *stream) {
-    native_game_image.u56E6.line_style = 0x000FFFFF;
+    native_game_image.line_style = 0x000FFFFF;
     native_game_image.current_colour = (uint16_t)next_word(stream);
     return face_grid(stream);
 }
@@ -774,15 +774,15 @@ static int face_lattice(StreamPtr *stream, const LatticeFaceHooks *hooks) {
 
 int draw_face_lattice_with_hooks(StreamPtr *stream, const LatticeFaceHooks *hooks) {
     native_game_image.current_colour = 0x0D;
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 2;
-    native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 2;
-    native_game_image.u56EA.s56EA.poly_mask_blit = 0;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(2) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0);
     return face_lattice(stream, hooks);
 }
 
 int draw_face_lattice_plain_with_hooks(StreamPtr *stream, const LatticeFaceHooks *hooks) {
-    native_game_image.u56E6.line_style = 0x000FFFFF;
+    native_game_image.line_style = 0x000FFFFF;
     native_game_image.current_colour = (uint16_t)next_word(stream);
     return face_lattice(stream, hooks);
 }

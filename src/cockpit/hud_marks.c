@@ -64,7 +64,7 @@ void draw_hud_marks(void) {
     uint8_t type;
     int i;
 
-    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.line_style = 0xFFFFF;
     native_game_image.current_colour = HUD_COLOUR;
     if (centre >= 0 && (int16_t)centre < 0x140) {
         int16_t x = (int16_t)centre, y = down(0x47);

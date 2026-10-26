@@ -377,7 +377,7 @@ void draw_postflight_renderer_dispatch_with_hooks(const PostflightDispatchHooks 
     int16_t position = 8;
     int32_t cursor = (int32_t)(0x16B8u + native_game_image.redraw_state_long);
     int16_t visible;
-    native_game_image.u56E6.line_style = 0xFFFFFu;
+    native_game_image.line_style = 0xFFFFFu;
     visible = bound_span(&position, 4, &cursor);
     if (hooks && hooks->after_bound) hooks->after_bound(hooks->context);
     if (visible < 0) return;

@@ -3086,104 +3086,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t *page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
     uint8_t *render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
     uint8_t *render_buffers_b[5]; /* +56D2: long[5]: work buffers */
-    union GAME_PACKED {
-        uint32_t line_style; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            union GAME_PACKED {
-                uint16_t line_colour; /* +56E8: word: line colour in the low byte; negative: CURRENT_COLOUR */
-                struct GAME_PACKED {
-                    uint8_t unknown_C456E8[1];
-                    uint8_t line_colour_01;
-                } s56E8;
-            } u56E8;
-            union GAME_PACKED {
-                uint16_t line_style_word; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t line_planes;
-                    uint8_t unknown_C456E6[1];
-#else
-
-                    uint8_t unknown_C456E6[1];
-                    uint8_t line_planes;
-#endif
- /* +56E7: byte: planes a line is drawn into (bit n: table entry 3-n) */
-                } s56E6;
-            } u56E6;
-#else
-
-            union GAME_PACKED {
-                uint16_t line_style_word; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t line_planes;
-                    uint8_t unknown_C456E6[1];
-#else
-
-                    uint8_t unknown_C456E6[1];
-                    uint8_t line_planes;
-#endif
- /* +56E7: byte: planes a line is drawn into (bit n: table entry 3-n) */
-                } s56E6;
-            } u56E6;
-            union GAME_PACKED {
-                uint16_t line_colour; /* +56E8: word: line colour in the low byte; negative: CURRENT_COLOUR */
-                struct GAME_PACKED {
-                    uint8_t unknown_C456E8[1];
-                    uint8_t line_colour_01;
-                } s56E8;
-            } u56E8;
-#endif
-
-        } s56E6;
-    } u56E6; /* +56E6 */
-    union GAME_PACKED {
-        uint32_t poly_complement; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint16_t poly_mask_blit;
-            union GAME_PACKED {
-                uint16_t poly_complement_word; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t point_xor_planes;
-                    uint8_t unknown_C456EA[1];
-#else
-
-                    uint8_t unknown_C456EA[1];
-                    uint8_t point_xor_planes;
-#endif
- /* +56EB: byte: planes toggled instead of drawn (LINE_COLOUR >= 0) */
-                } s56EA;
-            } u56EA;
-#else
-
-            union GAME_PACKED {
-                uint16_t poly_complement_word; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t point_xor_planes;
-                    uint8_t unknown_C456EA[1];
-#else
-
-                    uint8_t unknown_C456EA[1];
-                    uint8_t point_xor_planes;
-#endif
- /* +56EB: byte: planes toggled instead of drawn (LINE_COLOUR >= 0) */
-                } s56EA;
-            } u56EA;
-            uint16_t poly_mask_blit;
-#endif
- /* +56EC: word: nonzero: blit the mask between planes instead */
-        } s56EA;
-    } u56EA; /* +56EA */
+    uint32_t line_style; /* +56E6: long: line planes (word at +56E6, low byte at +56E7: bit n, table entry 3-n) and colour (word at +56E8, low byte; negative: CURRENT_COLOUR) */
+    uint32_t poly_complement; /* +56EA: long: word at +56EA, its low byte at +56EB: bit n complements plane entry 3-n (planes toggled instead of drawn when the colour is >= 0); word at +56EC: nonzero: blit the mask between planes instead */
     int32_t work_x; /* +56EE */
     uint16_t work_y; /* +56F2 */
     uint8_t unknown_C456F4[2];
@@ -3587,53 +3491,7 @@ typedef struct GAME_PACKED GameData {
     int16_t scene_dispatch_shift_z; /* +5B1A: word: second coordinate adjustment ($C28CA8/$C28CEE) */
     int16_t scene_dispatch_variant; /* +5B1C: word: retained variant when SEQUENCE_FLAG is set ($C2877A) */
     uint32_t display_value; /* +5B1E: long: value to show ($C25A08) */
-    union GAME_PACKED {
-        uint32_t display_value_bcd; /* +5B22: long: the same as eight packed BCD digits */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            union GAME_PACKED {
-                uint16_t display_value_bcd_02;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t display_value_bcd_03;
-                    uint8_t unknown_C45B24[1];
-#else
-
-                    uint8_t unknown_C45B24[1];
-                    uint8_t display_value_bcd_03;
-#endif
-
-                } s5B24;
-            } u5B24;
- /* +5B22: long: the same as eight packed BCD digits */
-            uint8_t unknown_C45B23[1];
-            uint8_t display_value_bcd_byte;
-#else
-
-            uint8_t display_value_bcd_byte; /* +5B22: long: the same as eight packed BCD digits */
-            uint8_t unknown_C45B23[1];
-            union GAME_PACKED {
-                uint16_t display_value_bcd_02;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t display_value_bcd_03;
-                    uint8_t unknown_C45B24[1];
-#else
-
-                    uint8_t unknown_C45B24[1];
-                    uint8_t display_value_bcd_03;
-#endif
-
-                } s5B24;
-            } u5B24;
-#endif
-
-        };
-        uint8_t bytes[4];
-    } u5B22; /* +5B22 */
+    uint32_t display_value_bcd; /* +5B22: long: the value as eight packed BCD digits */
     uint32_t postflight_bcd_tick; /* +5B26: long: postflight tape's BCD tick scratch */
     int16_t bound_offset_x[3]; /* +5B2A: word */
     int32_t shadow_offset[3]; /* +5B30: longs added (scaled) to a shadow's x, y and z */
@@ -3992,15 +3850,8 @@ GAME_FIELD_AT(GameData, page_plane_table, page_plane_table, 0x456B6);
 GAME_FIELD_AT(GameData, page_pointer_table, page_pointer_table, 0x456BA);
 GAME_FIELD_AT(GameData, render_buffers_a, render_buffers_a, 0x456BE);
 GAME_FIELD_AT(GameData, render_buffers_b, render_buffers_b, 0x456D2);
-GAME_FIELD_AT(GameData, line_style, u56E6.line_style, 0x456E6);
-GAME_FIELD_AT(GameData, line_style_word, u56E6.s56E6.u56E6.line_style_word, 0x456E6);
-GAME_FIELD_AT(GameData, line_planes, u56E6.s56E6.u56E6.s56E6.line_planes, 0x456E7);
-GAME_FIELD_AT(GameData, line_colour, u56E6.s56E6.u56E8.line_colour, 0x456E8);
-GAME_FIELD_AT(GameData, line_colour_01, u56E6.s56E6.u56E8.s56E8.line_colour_01, 0x456E9);
-GAME_FIELD_AT(GameData, poly_complement, u56EA.poly_complement, 0x456EA);
-GAME_FIELD_AT(GameData, poly_complement_word, u56EA.s56EA.u56EA.poly_complement_word, 0x456EA);
-GAME_FIELD_AT(GameData, point_xor_planes, u56EA.s56EA.u56EA.s56EA.point_xor_planes, 0x456EB);
-GAME_FIELD_AT(GameData, poly_mask_blit, u56EA.s56EA.poly_mask_blit, 0x456EC);
+GAME_FIELD_AT(GameData, line_style, line_style, 0x456E6);
+GAME_FIELD_AT(GameData, poly_complement, poly_complement, 0x456EA);
 GAME_FIELD_AT(GameData, work_x, work_x, 0x456EE);
 GAME_FIELD_AT(GameData, work_y, work_y, 0x456F2);
 GAME_FIELD_AT(GameData, work_z, work_z, 0x456F6);
@@ -4319,10 +4170,7 @@ GAME_FIELD_AT(GameData, scene_dispatch_shift_x, scene_dispatch_shift_x, 0x45B18)
 GAME_FIELD_AT(GameData, scene_dispatch_shift_z, scene_dispatch_shift_z, 0x45B1A);
 GAME_FIELD_AT(GameData, scene_dispatch_variant, scene_dispatch_variant, 0x45B1C);
 GAME_FIELD_AT(GameData, display_value, display_value, 0x45B1E);
-GAME_FIELD_AT(GameData, display_value_bcd, u5B22.display_value_bcd, 0x45B22);
-GAME_FIELD_AT(GameData, display_value_bcd_byte, u5B22.display_value_bcd_byte, 0x45B22);
-GAME_FIELD_AT(GameData, display_value_bcd_02, u5B22.u5B24.display_value_bcd_02, 0x45B24);
-GAME_FIELD_AT(GameData, display_value_bcd_03, u5B22.u5B24.s5B24.display_value_bcd_03, 0x45B25);
+GAME_FIELD_AT(GameData, display_value_bcd, display_value_bcd, 0x45B22);
 GAME_FIELD_AT(GameData, postflight_bcd_tick, postflight_bcd_tick, 0x45B26);
 GAME_FIELD_AT(GameData, bound_offset_x, bound_offset_x, 0x45B2A);
 GAME_FIELD_AT(GameData, position_level, position_level, 0x45B3C);

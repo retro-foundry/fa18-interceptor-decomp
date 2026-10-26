@@ -87,10 +87,10 @@ int prepare_polygon_to_row(int16_t last) {
     width = abs16((int16_t)(maxx - minx));
     if (height > 2 ? width > 1 : height == 2 ? width > 2 : 0) goto fill;
     if (height > 2 || (height < 2 && width > 1)) {
-        uint32_t style = native_game_image.u56E6.line_style;
-        if (!native_game_image.keep_line_style) native_game_image.u56E6.line_style = 0x000FFFFFu;
+        uint32_t style = native_game_image.line_style;
+        if (!native_game_image.keep_line_style) native_game_image.line_style = 0x000FFFFFu;
         draw_line(minx, miny, maxx, maxy);
-        native_game_image.u56E6.line_style = style;
+        native_game_image.line_style = style;
         return 1;
     }
     {
@@ -168,19 +168,19 @@ void draw_polygon(void) {
          * scalar owner, including partially valid tables and skipped planes. */
         if((native_storage_source && table-0xc00000u<=0x80000u-16u) ||
            native_storage_cpu_buffer(table,16)) {
-            if(!(((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0 && native_game_image.u56EA.s56EA.poly_mask_blit)) {
-                const unsigned shifts=3u+((native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes>>3)&1u);
+            if(!(((int16_t)((uint16_t)native_game_image.line_style))>=0 && ((uint16_t)native_game_image.poly_complement))) {
+                const unsigned shifts=3u+((((uint8_t)(native_game_image.line_style >> 16))>>3)&1u);
                 native_game_image.poly_plane_bits = (uint16_t)(native_game_image.poly_plane_bits>>shifts);
             }
             return;
         }
     }
 #endif
-    given = ((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0;
-    if (given && native_game_image.u56EA.s56EA.poly_mask_blit) {
+    given = ((int16_t)((uint16_t)native_game_image.line_style)) >= 0;
+    if (given && ((uint16_t)native_game_image.poly_complement)) {
         blit_mask_between_planes();
     } else {
-        planes = native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes;
+        planes = ((uint8_t)(native_game_image.line_style >> 16));
         for (bit = 0; bit < 4; bit++) {
             int set, complement;
             if (!(planes & (1 << bit))) {
@@ -190,11 +190,11 @@ void draw_polygon(void) {
                 continue;
             }
             if (given) {
-                set = (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >> bit) & 1;
-                complement = (((int16_t)native_game_image.u56EA.s56EA.u56EA.poly_complement_word) >> bit) & 1;
+                set = (((int16_t)((uint16_t)native_game_image.line_style)) >> bit) & 1;
+                complement = (((int16_t)((uint16_t)(native_game_image.poly_complement >> 16))) >> bit) & 1;
             } else {
                 set = native_game_image.poly_plane_bits & 1;
-                if (bit == 0) complement_all = native_game_image.u56EA.s56EA.u56EA.poly_complement_word & 1;
+                if (bit == 0) complement_all = ((uint16_t)(native_game_image.poly_complement >> 16)) & 1;
                 complement = complement_all;
             }
             composite_polygon_plane(3 - bit, complement ? PLANE_COMPLEMENT : set ? PLANE_SET : PLANE_CLEAR);

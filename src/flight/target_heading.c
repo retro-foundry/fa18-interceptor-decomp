@@ -54,7 +54,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     dividend=(uint32_t)(int32_t)(int16_t)heading; quotient=dividend/0x50u;
     native_game_image.display_value = (uint32_t)(int32_t)(int16_t)(quotient<=0xffffu?quotient:dividend);
     if(h && h->pack) h->pack(h->context); else pack_display_value();
-    packed=native_game_image.u5B22.display_value_bcd;
+    packed=native_game_image.display_value_bcd;
     for(i=0;i<4;++i) bcd[i]=(uint8_t)(packed>>(24-8*i));  /* the digits in display order, as the original reads them */
     bcd[3]&=0xf0u;
 
@@ -67,7 +67,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         }
         if(((uint32_t)bcd[0]<<24|(uint32_t)bcd[1]<<16|(uint32_t)bcd[2]<<8|bcd[3])>=0x360) bcd[2]=bcd[3]=0;
     }
-    native_game_image.u5B22.display_value_bcd=(uint32_t)bcd[0]<<24|(uint32_t)bcd[1]<<16|(uint32_t)bcd[2]<<8|bcd[3];
+    native_game_image.display_value_bcd=(uint32_t)bcd[0]<<24|(uint32_t)bcd[1]<<16|(uint32_t)bcd[2]<<8|bcd[3];
     *text++ = (uint8_t)((bcd[2]&15u)+0x30);
     *text++ = (uint8_t)((bcd[3]>>4)+0x30);
     *text = (uint8_t)((bcd[3]&15u)+0x30);

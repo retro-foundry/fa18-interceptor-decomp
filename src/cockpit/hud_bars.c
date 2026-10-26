@@ -72,7 +72,7 @@ BarDrawResult draw_indicator_bars(void) {
         int32_t x = (int32_t)0xF1 + native_game_image.span_origin_y;
         if (is_on_screen(x, 0x137)) {
             int16_t y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
-            native_game_image.u56E6.line_style = 0xFFFFF;
+            native_game_image.line_style = 0xFFFFF;
             native_game_image.current_colour = (record->f03 & 8) ? 9 : 0;
             result=last_line(result,draw_line_to_row_result((int16_t)x, y, (int16_t)(x + 9), y, 0xC7));
         }
@@ -131,7 +131,7 @@ BarDrawResult draw_mode_bar(void) {
     if (record->f02b & 0x80) {
         int32_t x0 = (int32_t)0xE + native_game_image.span_origin_y, x1 = (int32_t)0xC + native_game_image.span_origin_y;
         if (!is_on_screen(x0, 0x13F) || !is_on_screen(x1, 0x13F)) return result;
-        native_game_image.u56E6.line_style = 0xFFFFF;
+        native_game_image.line_style = 0xFFFFF;
         native_game_image.current_colour = 0;
         result=last_line(result,draw_line_to_row_result((int16_t)x0, (int16_t)(0xC0 + native_game_image.redraw_state_word), (int16_t)x1,
                          (int16_t)(0xC3 + native_game_image.redraw_state_word), 0xC7));
@@ -222,7 +222,7 @@ void draw_compass_tape(void) {
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
     native_raster_compass(native_storage_buffers+source,dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
-    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.line_style = 0xFFFFF;
     across = (int32_t)0xD0 + native_game_image.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;
     native_game_image.current_colour = 1;
@@ -323,7 +323,7 @@ void draw_panel_mark(void) {
 
     draw_mark_polygon();
 
-    native_game_image.u56E6.line_style = 0x0007FFFF;
+    native_game_image.line_style = 0x0007FFFF;
     x = (int16_t)(0xCC + native_game_image.span_origin_y);
     y = (int16_t)(0xAC + ((uint16_t)native_game_image.redraw_state_word));
     native_game_image.current_colour = 2;

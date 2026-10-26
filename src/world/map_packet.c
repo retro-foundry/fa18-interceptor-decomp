@@ -22,10 +22,10 @@ FA18MapPacketDepthStageResult prepare_map_packet_depth(void) {
     unsigned i;
     native_game_image.condition_met_b_01 = 0; native_game_image.clip_input.shift = 0;
     if (fa18_prepare_map_packet_depth_stage(&input, &result) != 0) abort();
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = result.renderer_words[0];
-    native_game_image.u56E6.s56E6.u56E8.line_colour = result.renderer_words[1];
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = result.renderer_words[2];
-    native_game_image.u56EA.s56EA.poly_mask_blit = result.renderer_words[3];
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(result.renderer_words[0]) << 16);
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(result.renderer_words[1]);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(result.renderer_words[2]) << 16);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(result.renderer_words[3]);
     return result;
 }
 

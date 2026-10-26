@@ -107,7 +107,7 @@ TextDrawResult draw_zoom_readout(void) {
         }
     }
     native_game_image.current_colour = colour;
-    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.line_style = 0xFFFFF;
     plot_pixel_in_view(0xF6, 0xBC);
     show(shown);
     return small_readout(2, native_game_image.text_line, native_game_image.text_line + 2, 2, 0, text_layout(((uint8_t *)native_game_image.layout_zoom)), 0x1CDE, 0x1E, 4, mode, 1);
@@ -244,7 +244,7 @@ void draw_load_readout(void) {
     Text line;
 
     native_game_image.current_colour = 13;
-    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.line_style = 0xFFFFF;
     if (record->object_type != 0x11) {
         plot_pixel_in_view(0x72, 0x41); /* the decimal point */
         layout = text_layout(native_game_image.layout_load);
@@ -332,7 +332,7 @@ void draw_threat_lights(void) {
     ControlRecord *record = viewed_control_record();
     int16_t x = (int16_t)(0x125 + native_game_image.span_origin_y), y = (int16_t)(0x9C + native_game_image.redraw_state_word);
 
-    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.line_style = 0xFFFFF;
     light_colour(events & 4, 1);
     if (!plot_square_in_view(0x125, 0x9C)) return;
     plot_square((int16_t)(x + 2), y);

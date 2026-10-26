@@ -26,15 +26,15 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
         uint8_t *word[4];plane_words(x,y,word);return word[3];
     }
     uint16_t mask, colour = native_game_image.current_colour & 15;
-    uint8_t planes = native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes;
+    uint8_t planes = ((uint8_t)(native_game_image.line_style >> 16));
     uint8_t *word[4];
     int bit, row;
 
     if (y <= 0) return masks;
     mask = (uint16_t)*(GameWord *)(masks + 2 * (x & 15));
     plane_words(x, y, word);
-    if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) {
-        uint8_t toggle = native_game_image.u56EA.s56EA.u56EA.s56EA.point_xor_planes;
+    if (((int16_t)((uint16_t)native_game_image.line_style)) >= 0) {
+        uint8_t toggle = ((uint8_t)(native_game_image.poly_complement >> 16));
         if (toggle & 15) {
             if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {

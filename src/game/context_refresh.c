@@ -82,7 +82,7 @@ void refresh_context_packet(const ContextRefreshHooks *hooks) {
 
     if(!native_game_image.view_mode && native_game_image.fixed_readouts) {
         uint16_t colour=native_game_image.refresh_prepared?15:6;
-        if(colour==15) native_game_image.u56E6.line_style = 0x000fffffu;
+        if(colour==15) native_game_image.line_style = 0x000fffffu;
         native_game_image.current_colour = colour;
 
         hooks->consume(hooks->context,CONTEXT_REFRESH_RENDER);

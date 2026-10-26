@@ -101,8 +101,8 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     unsigned i;
     int more_records;
     if (!hooks || !hooks->triangle || !hooks->pixel) abort();
-    native_game_image.u56E6.s56E6.u56E6.line_style_word = 4; native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
-    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0; native_game_image.u56EA.s56EA.poly_mask_blit = 0xffff;
+    native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(4) << 16); native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0);
+    native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFFu) | ((uint32_t)(uint16_t)(0) << 16); native_game_image.poly_complement = (native_game_image.poly_complement & 0xFFFF0000u) | (uint16_t)(0xffff);
     native_game_image.current_colour = 3;
     if (hooks->gate) hooks->gate(hooks->context, mode, threshold, depth);
     if (depth < threshold) goto complete;
