@@ -90,7 +90,7 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
     } else if (page == 3) {
         int16_t speed = 0;
         copy_string(label, TEXT_SPD);
-        if (!(record->f00b & 0x80)) {
+        if (!(((uint8_t)(record->head >> 8)) & 0x80)) {
             speed = ((int16_t)record->speed);
             if (speed < 0) speed = (int16_t)-speed;
         }

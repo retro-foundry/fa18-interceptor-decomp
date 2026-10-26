@@ -127,7 +127,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
                     if (difference > 8 || trim < 2) set_throttle_input(1);
                     else set_throttle_input(0);
                 } else if (((int8_t)player->phase_byte) < 0x78 ||
-                           (player->f03 & 8) || !(player->f02b & 0x20)) {
+                           (((uint8_t)player->f02w) & 8) || !(((uint8_t)(player->f02w >> 8)) & 0x20)) {
                     release_throttle_keys();
                 }
             }

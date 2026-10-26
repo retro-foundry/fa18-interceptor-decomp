@@ -118,7 +118,7 @@ TextDrawResult draw_speed_readout(void) {
     uint8_t *chars = native_game_image.text_line + 5;
     int16_t speed = 0;
 
-    if (!(record->f00b & 0x80)) {
+    if (!(((uint8_t)(record->head >> 8)) & 0x80)) {
         speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }

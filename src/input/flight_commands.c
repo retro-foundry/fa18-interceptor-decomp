@@ -209,7 +209,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
 
         store_byte(h,((uint8_t *)&native_game_image.bar_redraws_d),3);
         event=swap_event(event,&child_event);
-        if(test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f02b)),7)) event=sound_word(event,0x4023,&child_event);
+        if(((native_game_image.control[0].f02w >> 8) & 0x80u)) event=sound_word(event,0x4023,&child_event);
         event=h->consume(h->context,FLIGHT_HOOK_SOUND,child_event,carried).event;
         event=swap_event(event,&child_event); break;
     case COMMAND_WEAPON_MODE:
@@ -242,11 +242,11 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         store_byte(h,((uint8_t *)&native_game_image.shoot_cue),0); break;
     enable_weapon:
         event=h->consume(h->context,FLIGHT_WEAPON_ENABLE,child_event,carried).event;
-        request_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f02b)),3); break;
+        native_game_image.control[0].f02w |= (uint16_t)(1u<<11); break;
     case COMMAND_GEAR:
         output.kind=FLIGHT_ACTION_PRESERVE;
         request_bit(h,native_game_image.event_flag_bytes,0);
-        if(!test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f03)),7)) {
+        if(!(native_game_image.control[0].f02w & 0x80u)) {
             old=native_game_image.control[0].command_flags; native_game_image.control[0].command_flags = old^0x80;
 
             event=native_game_image.command_gear_gate;
@@ -260,7 +260,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE; /* Tone and target bit update only. */
         if(!compare_byte(h,((uint8_t *)&native_game_image.mode_select),0x7d)) {
             event=h->consume(h->context,FLIGHT_TARGET,child_event,carried).event;
-            store_word(h,((uint8_t *)((uint8_t *)&native_game_image.control[4].f02b)),((uint16_t)native_game_image.control[4].f02w)^0x1000);
+            native_game_image.control[4].f02w ^= 0x1000;
         }
         break;
     case COMMAND_FLARE:
@@ -270,8 +270,8 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         if(compare_byte(h,((uint8_t *)&native_game_image.mode_select),6)) break;
         word=native_game_image.mission_counter;
         if(word) break;
-        if(test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[1].flags)),6) && test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[2].flags)),6) &&
-           test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[3].flags)),6)) break;
+        if((native_game_image.control[1].head & 0x40u) && (native_game_image.control[2].head & 0x40u) &&
+           (native_game_image.control[3].head & 0x40u)) break;
         store_byte(h,((uint8_t *)&native_game_image.control[0].command_flags),native_game_image.control[0].command_flags|0x0f);
 
         {

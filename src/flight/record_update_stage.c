@@ -27,7 +27,7 @@ static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot) {
     select_slot(hooks,record_at(slot_owner(slot)),0);
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
-    uint8_t header=record_at(slot)->flags;
+    uint8_t header=((uint8_t)record_at(slot)->head);
 
     return (header&0x40u)!=0;
 }
@@ -57,7 +57,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             }
         } else {
             if(!active(h,slot)) return 1;
-            if(slot>=14) { ControlRecord *slot_ref = record_at(slot); slot_ref->flags = (uint8_t)(slot_ref->flags|4u); }
+            if(slot>=14) { ControlRecord *slot_ref = record_at(slot); slot_ref->head = (uint16_t)((slot_ref->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)slot_ref->head)|4u))); }
             native_game_image.stream_mode = (uint16_t)slot; native_game_image.script_record = (uint16_t)(slot*512u);
 
             if(slot==4) {

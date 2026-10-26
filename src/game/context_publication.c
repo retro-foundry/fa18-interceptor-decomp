@@ -57,7 +57,7 @@ void set_selected_record_request(uint8_t level,const ContextPublicationHooks *h)
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     uint8_t value;
 
-    value=record->f03;
+    value=((uint8_t)record->f02w);
     if(value&0x80u) return;
 
     value=record->command_flags; record->command_flags = level?value|0x80u:value&0x7fu;

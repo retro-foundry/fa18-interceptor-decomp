@@ -64,11 +64,11 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     record->object_type = type;
     record->record_index = index;
     record->view_entry = (uint8_t)((source_word >> 8) & 0x7Fu);
-    if (flags & 0x8000u) record->flags = record->flags | 8u;
+    if (flags & 0x8000u) record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)(((uint8_t)record->head) | 8u));
     else if ((type & 0xF0u) == 0x10u)
         native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1);
     if (flags & 0x4000u) record->kind = 8;
-    if (flags & 0x2000u) record->flags = record->flags | 1u;
+    if (flags & 0x2000u) record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)(((uint8_t)record->head) | 1u));
 
     if (flags & 0x1000u) {
         int16_t add_x, add_z;
@@ -151,7 +151,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         status = -1;
         previous_status = -1;
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
-        if (record->flags & 0x40u) continue;
+        if (((uint8_t)record->head) & 0x40u) continue;
 
         slot = &native_game_image.model_descriptors[16 + index];
         template_slot = (const ModelDescriptor *)((const uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset);
@@ -160,7 +160,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
         if (record->object_type == 0x15 && record->cell_x) continue;
-        if (record->flags & 0x40u) continue;
+        if (((uint8_t)record->head) & 0x40u) continue;
 
         create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->f06), incoming_status);
         status = 0;

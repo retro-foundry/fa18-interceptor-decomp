@@ -157,7 +157,7 @@ uint8_t dispatch_space_command_effect(void) {
     if (command) return command;
     if (native_game_image.mode_select == 0x7D) {
         if (((int8_t)native_game_image.command_status_byte) < 0)
-            native_game_image.control[4].f02b = (uint8_t)(native_game_image.control[4].f02b | 8);
+            native_game_image.control[4].f02w = (uint16_t)((native_game_image.control[4].f02w & 0x00FFu) | ((uint16_t)(uint8_t)((uint8_t)(((uint8_t)(native_game_image.control[4].f02w >> 8)) | 8)) << 8));
         return command;
     }
     native_game_image.event_flag_bytes[0] = (uint8_t)(native_game_image.event_flag_bytes[0] | 4);

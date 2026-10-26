@@ -194,7 +194,7 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
         components = (ControlRecord *)((flags & 0x40u) ? at_word((native_game_image.workspace_bytes), index * 32)
                                            : at_word(((uint8_t *)&native_game_image.control[0]), index * 512));
         if (!(flags & 0x40u) && !native_game_image.retain_context)
-            components->flags = components->flags & ~4u;
+            components->head = (uint16_t)((components->head & 0xFF00u) | (uint8_t)(((uint8_t)components->head) & ~4u));
         x = long_add(x, (uint16_t)components->x_fraction & 0x0FFFu);
     }
     x_magnitude = magnitude_add(x, native_game_image.projection_words[0], 12);
@@ -268,7 +268,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         z = long_add(long_add(z, translation[1]), origin[1]);
         native_game_image.work_z = z;
         shift = placement_shift(c, flags, index, x, z);
-        output_ref->flags = output_ref->flags | (uint8_t)shift;
+        output_ref->head = (uint16_t)((output_ref->head & 0xFF00u) | (uint8_t)(((uint8_t)output_ref->head) | (uint8_t)shift));
         output_ref->x = (int16_t)long_asr(x, shift);
         output_ref->y = word_asr(((int16_t)native_game_image.work_y), shift);
         output_ref->z = (int16_t)long_asr(z, shift);
@@ -453,7 +453,7 @@ static void publish_control_list(const TemplateContext *c) {
     uint16_t index;
     *output = 0xFFFF;
     for (index = 0; index < 16; ++index, record = (const ControlRecord *)((const uint8_t *)record + CONTROL_RECORD_BYTES)) {
-        if ((record->flags & 0x44u) == 0x44u) {
+        if ((((uint8_t)record->head) & 0x44u) == 0x44u) {
             *output = index; ++output; *output = 0xFFFF;
         }
     }

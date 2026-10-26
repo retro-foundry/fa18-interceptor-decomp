@@ -207,7 +207,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
         ControlRecord *record = &native_game_image.control[n];
         const uint16_t head = record->head;
         if (!(head & 64)) continue;
-        if ((head & 8) && (record->f03 & 0x80)) continue;
+        if ((head & 8) && (((uint8_t)record->f02w) & 0x80)) continue;
         output_depth(out, transform_point(origin_offset, (uint16_t)(record->position[0] >> 16), drop,
                                           (uint16_t)(record->position[2] >> 16), points));
         if (n && (record->object_type & 0xf0) == 0x20) {
@@ -267,7 +267,7 @@ SceneLabelResult draw_scene_position_labels(void) {
             entry += 3;
             const uint16_t index = (uint16_t)(((uint16_t)offset & 0x7fff) << 9);
             const ControlRecord *named = control_record_at((int32_t)(int16_t)index);
-            if (!(named->flags & 0x40)) { ++V.hud_line_index; continue; }
+            if (!(((uint8_t)named->head) & 0x40)) { ++V.hud_line_index; continue; }
             offset = named->position[0];
             screen_y = named->position[2];
         } else {

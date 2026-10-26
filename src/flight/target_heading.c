@@ -34,7 +34,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         if(type==0x15) continue;
         type&=0xf0u; 
         if(type!=0x10) continue;
-        value=record->flags;
+        value=((uint8_t)record->head);
         if(value&0x40u) break;
     }
 

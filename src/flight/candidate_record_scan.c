@@ -111,7 +111,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
             if (candidate_class) {
                 candidate->status = candidate->status | 2u;
                 native_game_image.history_record = (uint16_t)offset;
-                candidate->f02b = candidate->f02b | 0x10u;
+                candidate->f02w = (uint16_t)((candidate->f02w & 0x00FFu) | ((uint16_t)(uint8_t)(((uint8_t)(candidate->f02w >> 8)) | 0x10u) << 8));
                 candidate->kind = 1;
             }
         }

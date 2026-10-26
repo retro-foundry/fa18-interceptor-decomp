@@ -60,7 +60,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[4] = low_word(d[4], 0);
     if (!native_game_image.stream_mode) return native_game_image.post_input_event ? 0 : 2;
 
-    bit0 = (record->f02b & 1) != 0;
+    bit0 = (((uint8_t)(record->f02w >> 8)) & 1) != 0;
     if (!bit0) {
         d[1] = low_byte(d[1], record->control_flags);
         d[3] = low_byte(d[3], (uint8_t)d[1] & 0x10u);
@@ -129,7 +129,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[1] = low_byte(d[1], (uint8_t)d[1] | (uint8_t)d[2]);
     record->controls = (uint8_t)d[1];
     d[1] = low_byte(d[1], record->control_flags & 6u);
-    if ((uint8_t)d[1] == 6) record->f03 = record->f03 | 0x10u;
+    if ((uint8_t)d[1] == 6) record->f02w = (uint16_t)((record->f02w & 0xFF00u) | (uint8_t)(((uint8_t)record->f02w) | 0x10u));
     return 2;
 }
 
@@ -296,8 +296,8 @@ static uint16_t half_capped_step(uint16_t distance) {
 /* Bit 4 of the record's third byte asks the source to move its third angle
  * toward the nearest end of the half-turn interval. */
 static uint16_t settle_third_angle(ControlRecord *record, uint16_t angle) {
-    uint8_t flags = record->f03;
-    record->f03 = (uint8_t)(flags & ~0x10u);
+    uint8_t flags = ((uint8_t)record->f02w);
+    record->f02w = (uint16_t)((record->f02w & 0xFF00u) | (uint8_t)((uint8_t)(flags & ~0x10u)));
     if (!(flags & 0x10)) return angle;
     /* C2D70C replaces the extracted angle with the record's previous roll
      * before settling it. The unrequested path retains the extracted angle. */
@@ -338,11 +338,11 @@ static int16_t abs_word(int16_t value) {
 }
 
 static void add_response_to_velocity(ControlRecord *record) {
-    uint8_t old = record->f03;
+    uint8_t old = ((uint8_t)record->f02w);
     int16_t *velocity;
     int16_t delta;
 
-    record->f03 = (uint8_t)(old | 0x04u);
+    record->f02w = (uint16_t)((record->f02w & 0xFF00u) | (uint8_t)((uint8_t)(old | 0x04u)));
     if (!(old & 0x04u) && !record->pitch_ramp) return;
     velocity = (old & 0x04u) ? &record->yaw_rate : (int16_t *)&record->pitch_rate;
     delta = native_game_image.matrix_side_zero_targets[6];
@@ -366,7 +366,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
 int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
     uint16_t old_first = record->angle_x;
     uint8_t state = record->kind;
-    uint8_t flags = record->f03;
+    uint8_t flags = ((uint8_t)record->f02w);
 
     angles[2] = settle_third_angle(record, angles[2]);
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
@@ -417,7 +417,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
                 return 0;
             }
         }
-        record->f03 = (uint8_t)(record->f03 & ~0x04u);
+        record->f02w = (uint16_t)((record->f02w & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)record->f02w) & ~0x04u)));
     }
 
 write_orientation:

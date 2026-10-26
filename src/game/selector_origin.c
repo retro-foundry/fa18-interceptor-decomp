@@ -254,10 +254,10 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
 
         if((record->object_type&0xf0u)!=0x10u) continue;
 
-        if(!(record->flags&0x40u)) continue;
+        if(!(((uint8_t)record->head)&0x40u)) continue;
         selected=offset; native_game_image.origin_selected_offset = selected;
 
-        if(!(record->flags&8u)) goto selected_record;
+        if(!(((uint8_t)record->head)&8u)) goto selected_record;
     }
 
     if(!selected) {

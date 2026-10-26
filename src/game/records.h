@@ -37,73 +37,14 @@ GAME_RECORD_SIZE(Matrix3, 0x12);
  * why one layout serves both there. Fields without a documented use keep
  * their offset as name. */
 typedef struct GAME_PACKED ControlRecord {
-    union GAME_PACKED {
-        uint32_t f00l;
-        struct GAME_PACKED {
+    /* The two words are the halves of one long (head high); the host keeps that long's value, so the words swap places there. */
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            union GAME_PACKED {
-                uint16_t f02w;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t f03;
-                    uint8_t f02b;
+    uint16_t f02w; /* state word (high byte, low byte) */
+    uint16_t head; /* the model index / flags word (high byte, low byte) */
 #else
-
-                    uint8_t f02b;
-                    uint8_t f03;
+    uint16_t head; /* +00: the model index / flags word (high byte, low byte) */
+    uint16_t f02w; /* +02: state word (high byte, low byte) */
 #endif
-};
-            };
-            union GAME_PACKED {
-                uint16_t head;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t flags;
-                    uint8_t f00b;
-#else
-
-                    uint8_t f00b;
-                    uint8_t flags;
-#endif
-};
-            };
-#else
-
-            union GAME_PACKED {
-                uint16_t head;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t flags;
-                    uint8_t f00b;
-#else
-
-                    uint8_t f00b;
-                    uint8_t flags;
-#endif
-};
-            };
-            union GAME_PACKED {
-                uint16_t f02w;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t f03;
-                    uint8_t f02b;
-#else
-
-                    uint8_t f02b;
-                    uint8_t f03;
-#endif
-};
-            };
-#endif
-
-        };
-    }; /* +00 */
     union GAME_PACKED {
         uint32_t f04l;
         struct GAME_PACKED {
@@ -222,13 +163,8 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t unknown_BA[326];
 } ControlRecord;
 GAME_RECORD_SIZE(ControlRecord, 0x200);
-GAME_FIELD_AT(ControlRecord, f00b, f00b, 0x00);
-GAME_FIELD_AT(ControlRecord, f00l, f00l, 0x00);
 GAME_FIELD_AT(ControlRecord, head, head, 0x00);
-GAME_FIELD_AT(ControlRecord, flags, flags, 0x01);
-GAME_FIELD_AT(ControlRecord, f02b, f02b, 0x02);
 GAME_FIELD_AT(ControlRecord, f02w, f02w, 0x02);
-GAME_FIELD_AT(ControlRecord, f03, f03, 0x03);
 GAME_FIELD_AT(ControlRecord, f04l, f04l, 0x04);
 GAME_FIELD_AT(ControlRecord, f04w, f04w, 0x04);
 GAME_FIELD_AT(ControlRecord, state, state, 0x04);

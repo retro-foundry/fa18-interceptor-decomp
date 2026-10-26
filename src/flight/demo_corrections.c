@@ -87,7 +87,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         ControlRecord *const r = control_record_at((int32_t)(512*slots[actor]));
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
            !(r->head&0x40) || r->object_type!=a->kind || (unsigned)damaged(r)!=a->damaged ||
-           ((r->f03&0x80)!=0)!=a->ground) {
+           ((((uint8_t)r->f02w)&0x80)!=0)!=a->ground) {
             s->pose_step[actor]=0;
             ++s->skipped;continue;
         }
@@ -96,7 +96,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(field<3) {
                 const int32_t difference=(int32_t)((uint32_t)b->position[field]-(uint32_t)a->position[field]);
                 pose[field]=(int32_t)((uint32_t)a->position[field]+(uint32_t)fraction(difference,alpha));
-                delta[field]=(int32_t)((uint32_t)pose[field]-(*(GameLong *)((uint8_t *)&r->f00l + (offsets[field]))));
+                delta[field]=(int32_t)((uint32_t)pose[field]-(*(GameLong *)((uint8_t *)r + (offsets[field]))));
             } else {
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);

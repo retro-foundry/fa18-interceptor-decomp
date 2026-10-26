@@ -137,7 +137,7 @@ int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
     if(native_game_image.stream_mode) {
         w.primary=low_byte(w.primary,(uint8_t)(w.primary|(native_game_image.context_aux)));
         if((uint8_t)w.primary) {
-            if(!((w.record->flags & (1u << 6)) != 0)) goto complete;
+            if(!((((uint8_t)w.record->head) & (1u << 6)) != 0)) goto complete;
             load_words(&w,(uint8_t *)w.record+102,0xe0,-1,h); saved_record=w.record; saved_root=w.root;
             DYNAMICS_WAIT(DY_CELL_MATRIX,DYNAMICS_AFTER_CELL);
 resume_cell:; w.record=saved_record; w.root=saved_root; w=restored(h,w);
@@ -156,17 +156,17 @@ resume_zone:;
         if((int16_t)timer>0) goto clear_expiry;
         w.record->head &= (uint16_t)(0xfbff); w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); if((uint8_t)w.x==21) goto expire;
         w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if(!(uint8_t)w.x) goto expire;
-        if((uint8_t)w.x==16 && !((w.record->flags & (1u << 3)) != 0) && !((w.record->f03 & (1u << 7)) != 0)) add_byte(h,&native_game_image.scene_dispatch_aux,1);
-        if((native_game_image.stream_mode != 0) && !((w.record->f03 & (1u << 7)) != 0) && !(w.record->f00b & (1u << 7))) goto clear_expiry;
+        if((uint8_t)w.x==16 && !((((uint8_t)w.record->head) & (1u << 3)) != 0) && !((((uint8_t)w.record->f02w) & (1u << 7)) != 0)) add_byte(h,&native_game_image.scene_dispatch_aux,1);
+        if((native_game_image.stream_mode != 0) && !((((uint8_t)w.record->f02w) & (1u << 7)) != 0) && !(((uint8_t)(w.record->head >> 8)) & (1u << 7))) goto clear_expiry;
 expire:
-        w.record->head &= (uint16_t)(0xffbf); w.record->maneuver_timer = 20; w.record->f00b &= (uint8_t)~(1u << 6); w.record->head &= (uint16_t)(0xdfff); goto record_timer;
+        w.record->head &= (uint16_t)(0xffbf); w.record->maneuver_timer = 20; w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 6)) << 8)); w.record->head &= (uint16_t)(0xdfff); goto record_timer;
 clear_expiry:
         w.record->head &= (uint16_t)(0xdfff);
     }
     w.primary=low_word(w.primary,(uint16_t)(w.detail)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(0x1000))); if((uint16_t)w.detail) goto control_gates;
     w.primary=low_word(w.primary,(uint16_t)(w.primary&(0x100))); if(!(uint16_t)w.primary) goto zero_rates;
 control_gates:
-    if(((w.record->f02b & (1u << 0)) != 0) && !(w.record->kind != 0)) { w.record->f03 |= (uint8_t)(1u << 4); goto record_controls; }
+    if(((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0) && !(w.record->kind != 0)) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); goto record_controls; }
     w.primary=low_word(w.primary,(uint16_t)(native_game_image.cockpit_flags)); w.primary=low_word(w.primary,(uint16_t)(w.primary&(64))); if(!(uint16_t)w.primary) goto matrix;
     if(native_game_image.stream_mode) { DYNAMICS_WAIT(DY_RECORD_ACTION,DYNAMICS_AFTER_ACTION); }
 resume_action:
@@ -180,7 +180,7 @@ resume_controls: if(native_game_image.stream_mode) goto record_warning;
         if(((int16_t)w.record->angle_x)<0x1e0) goto height_warning;
         w.primary<<=(4); if((int32_t)w.primary<w.record->position[1]) goto height_warning;
 warning_nine:
-        if(((w.record->f03 & (1u << 7)) != 0)) goto record_warning;
+        if(((((uint8_t)w.record->f02w) & (1u << 7)) != 0)) goto record_warning;
         if(native_game_image.message_code==0x9c06) goto record_warning;
         or_long(h,&native_game_image.event_bits,128); w.primary=low_word(w.primary,(uint16_t)(0x9c06)); goto descent_alert;
     }
@@ -199,14 +199,14 @@ descent_alert:
 resume_descent: goto matrix;
 record_warning:
     w.primary=low_word(w.primary,(uint16_t)(native_game_image.stream_mode)); 
-    if((uint16_t)w.primary==native_game_image.target_record && !native_game_image.context_select && ((w.record->f03 & (1u << 0)) != 0)) {
+    if((uint16_t)w.primary==native_game_image.target_record && !native_game_image.context_select && ((((uint8_t)w.record->f02w) & (1u << 0)) != 0)) {
         
         if(native_game_image.message_code!=0xd00a) { w.primary=low_word(w.primary,(uint16_t)(0xd00a)); DYNAMICS_WAIT(DY_RECORD_ALERT,DYNAMICS_AFTER_ALERT);
 resume_alert: or_long(h,&native_game_image.event_bits,128); }
     }
     if(!((w.record->status & (1u << 1)) != 0)) {
         w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); 
-        if((uint8_t)w.primary==16 && (w.record->f00b & (1u << 4))) {
+        if((uint8_t)w.primary==16 && (((uint8_t)(w.record->head >> 8)) & (1u << 4))) {
             saved_record=w.record; DYNAMICS_WAIT(DY_RECORD_SELECTOR,DYNAMICS_AFTER_SELECTOR);
 resume_selector:
             ((void)0); w.record=saved_record; w=restored(h,w);
@@ -214,7 +214,7 @@ resume_selector:
     }
 matrix:
     w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); 
-    if((uint8_t)w.primary==48 || !(w.record->f00b & (1u << 7))) {
+    if((uint8_t)w.primary==48 || !(((uint8_t)(w.record->head >> 8)) & (1u << 7))) {
         saved_record=w.record; DYNAMICS_WAIT(DY_RECORD_MATRIX,DYNAMICS_AFTER_MATRIX);
 resume_matrix:
         ((void)0); w.record=saved_record; w=restored(h,w);
@@ -226,8 +226,8 @@ resume_matrix:
     w.z=(uint32_t)((uint32_t)w.record->position[1]);
     const int32_t vertical=native_simulation_delta((uint8_t *)(w.record)+24,((int32_t)w.record->velocity[1]));
     signed_value=native_add_sign32((int32_t)w.z,vertical); w.z+=(uint32_t)((uint32_t)vertical);
-    if(signed_value<=0 || !w.z) { w.record->f00b |= (uint8_t)(1u << 7); w.z=0; }
-    w.record->position[1] = w.z; load_longs(&w,(uint8_t *)w.record+62,0xe0,h); if((w.record->f00b & (1u << 7))) goto record_timer; goto integrate;
+    if(signed_value<=0 || !w.z) { w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 7)) << 8); w.z=0; }
+    w.record->position[1] = w.z; load_longs(&w,(uint8_t *)w.record+62,0xe0,h); if((((uint8_t)(w.record->head >> 8)) & (1u << 7))) goto record_timer; goto integrate;
 zero_rates:
     w.rate_x=0; w.rate_y=0; w.rate_z=0; goto publish;
 root_flight:
@@ -248,7 +248,7 @@ resume_root:
         }
     }
 integrate:
-    if(!(w.record->f00b & (1u << 4))) { saved=w; goto action_decay; }
+    if(!(((uint8_t)(w.record->head >> 8)) & (1u << 4))) { saved=w; goto action_decay; }
     w.primary=(uint32_t)(0x1fffffffu); w.x=(uint32_t)(w.record->position[0]); w.z=(uint32_t)(w.record->position[2]);
     const int32_t motion_x=native_simulation_delta((uint8_t *)(w.record)+20,(int32_t)w.rate_x);
     const int32_t motion_z=native_simulation_delta((uint8_t *)(w.record)+28,(int32_t)w.rate_z);
@@ -278,7 +278,7 @@ action_decay:
         
         if((int8_t)w.primary>6) { w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); if((int8_t)w.primary>6) goto store_action; w.primary=0; }
         w.primary=low_byte(w.primary,(uint8_t)(w.primary+1)); 
-        if((int8_t)w.primary>6) { if(!((w.record->f03 & (1u << 5)) != 0)) w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); else { w.primary=low_byte(w.primary,0); (w.record->f02w &= 0xffdf); } }
+        if((int8_t)w.primary>6) { if(!((((uint8_t)w.record->f02w) & (1u << 5)) != 0)) w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); else { w.primary=low_byte(w.primary,0); (w.record->f02w &= 0xffdf); } }
 store_action:
         w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.detail))); w.record->command_flags = (uint8_t)w.primary;
     }
@@ -300,7 +300,7 @@ view_decay:
         native_game_image.script_count = (uint8_t)((uint8_t)w.detail);
     }
 candidate:
-    if((w.record->f00b & (1u << 2))) { w=restore_rates(w,saved,h); goto record_timer; }
+    if((((uint8_t)(w.record->head >> 8)) & (1u << 2))) { w=restore_rates(w,saved,h); goto record_timer; }
     load_longs(&w,(uint8_t *)w.record+20,0x1c,h); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w=restored(h,w);
     /* C26322/C26EBE receives a point, rather than two segment endpoints.
      * C149BE can clamp Y and clear its stored rate after scaling an attempted
@@ -317,21 +317,21 @@ resume_candidate: w=restore_rates(w,saved,h);
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if(!(uint8_t)w.x) goto collision_position;
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); 
     if(!(uint8_t)w.x) { w.x=(uint32_t)(w.rate_x); w.y=(uint32_t)(w.rate_y); w.z=(uint32_t)(w.rate_z); w.x=asr_long(w.x,2); w.y=asr_long(w.y,2); w.z=asr_long(w.z,2); w.rate_x-=(uint32_t)(w.x); w.rate_y-=(uint32_t)(w.y); w.rate_z-=(uint32_t)(w.z); }
-    if(!((w.record->f03 & (1u << 7)) != 0)) undo_record_motion(h,(uint32_t *)((uint8_t *)w.record+24),w.rate_y);
+    if(!((((uint8_t)w.record->f02w) & (1u << 7)) != 0)) undo_record_motion(h,(uint32_t *)((uint8_t *)w.record+24),w.rate_y);
     undo_record_motion(h,(uint32_t *)((uint8_t *)w.record+20),w.rate_x); undo_record_motion(h,(uint32_t *)((uint8_t *)w.record+28),w.rate_z);
 collision_position:
     load_longs(&w,(uint8_t *)w.record+20,0x1c,h); w.x&=(0x3fffff); w.z&=(0x3fffff); w=publish_record_coordinates(w,h); w.x=low_word(w.x,(uint16_t)(w.record->speed));
 if((uint16_t)w.detail) goto collision_class;
     w.y=low_byte(w.y,(uint8_t)(w.record->command_flags)); w.y=low_byte(w.y,(uint8_t)(w.y&(15))); if((uint8_t)w.y) goto collision_status;
-if(w.primary&16) { w.record->f03 |= (uint8_t)(1u << 7); goto collision_speed; }
+if(w.primary&16) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 7)); goto collision_speed; }
     if(!test_byte(h,&native_game_image.menu_context_flag)) goto record_timer; if((int16_t)w.primary>32) goto collision_speed;
-    if(change_bit(h,&w.record->f00b,7,1)) goto collision_speed; if((int16_t)w.x>960) goto collision_speed;
+    if(((w.record->head & 0x8000u) != 0 ? 1 : (w.record->head |= 0x8000u, 0))) goto collision_speed; if((int16_t)w.x>960) goto collision_speed;
 if(!(w.primary&32)) goto collision_speed;
     saved_record=w.record; 
     DYNAMICS_WAIT(DY_COLLISION_SOUND,DYNAMICS_AFTER_SOUND);
 resume_sound:; w.record=saved_record; w=restored(h,w);
 collision_speed:
-    w.record->f00b |= (uint8_t)(1u << 7); if((int16_t)w.x<=960 || (native_game_image.player_flags_b != 0)) goto record_timer;
+    w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 7)) << 8); if((int16_t)w.x<=960 || (native_game_image.player_flags_b != 0)) goto record_timer;
 if(!(w.primary&64)) goto collision_damage;
     if(!((uint8_t)native_game_image.stream_skip & 1u)) {
         w.detail=low_byte(w.detail,(uint8_t)(native_game_image.command_flare_timer)); w.detail=low_byte(w.detail,(uint8_t)(w.detail|(native_game_image.command_chaff_timer))); if((int8_t)w.detail>0) goto record_timer;
@@ -344,18 +344,18 @@ collision_damage:
     if(!(w.primary&64)) { w.root=native_game_image.mode_table; add_word(h,(uint16_t *)(w.root+70),1); native_game_image.mode_table_changed = 1; native_game_image.player_phase = 4; }
     if(!native_game_image.context_select) goto record_timer;
 collision_class:
-    if((uint16_t)w.primary!=64) w.record->f00b |= (uint8_t)(1u << 7);
+    if((uint16_t)w.primary!=64) w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 7)) << 8);
 collision_status:
-    if((w.record->f00b & (1u << 2))) { if(((int16_t)w.record->maneuver_timer)<=15) goto record_timer; native_game_image.error_code = 58; DYNAMICS_WAIT(DY_COLLISION_FAULT,DYNAMICS_AFTER_FAULT);
+    if((((uint8_t)(w.record->head >> 8)) & (1u << 2))) { if(((int16_t)w.record->maneuver_timer)<=15) goto record_timer; native_game_image.error_code = 58; DYNAMICS_WAIT(DY_COLLISION_FAULT,DYNAMICS_AFTER_FAULT);
 resume_fault: goto record_timer; }
-    w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==48 && !(w.record->f00b & (1u << 1))) goto record_timer;
+    w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==48 && !(((uint8_t)(w.record->head >> 8)) & (1u << 1))) goto record_timer;
     w.record->status |= (uint8_t)(1u << 1); if((uint16_t)w.primary!=64) w.record->head &= (uint16_t)(0xefff);
     if(!(uint8_t)w.x) goto ground_collision;
     if(w.record->object_type==21) goto mark_expiry;
     if((int16_t)w.primary<64) goto mark_expiry;
-    native_game_image.history_record = (uint16_t)(native_game_image.script_record); w.record->f02b |= (uint8_t)(1u << 4); w.record->status |= (uint8_t)(1u << 1); w.record->kind = 1;
+    native_game_image.history_record = (uint16_t)(native_game_image.script_record); w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 4)) << 8); w.record->status |= (uint8_t)(1u << 1); w.record->kind = 1;
 ground_collision:
-    if((uint16_t)w.primary==64) { w.record->flags &= (uint8_t)~(1u << 6); native_game_image.update_mask = 12; goto complete; }
+    if((uint16_t)w.primary==64) { w.record->head &= (uint16_t)(0xFF00u | (uint8_t)((uint8_t)~(1u << 6))); native_game_image.update_mask = 12; goto complete; }
 choose_slot:
     w.detail=17; if((int16_t)w.primary>=32) goto motion_slot;
     DYNAMICS_WAIT(DY_GROUND_PROJECTION,DYNAMICS_AFTER_PROJECTION);
@@ -366,16 +366,16 @@ motion_slot:
     DYNAMICS_WAIT(DY_MOTION_SLOT,DYNAMICS_AFTER_SLOT);
 resume_slot:
 mark_expiry:
-    w.record->head |= 0x400; w.record->maneuver_timer = 15; w.record->f00b |= (uint8_t)(1u << 1); if(native_game_image.stream_mode) w.record->f00b &= (uint8_t)~(1u << 1); goto record_timer;
+    w.record->head |= 0x400; w.record->maneuver_timer = 15; w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 1)) << 8); if(native_game_image.stream_mode) w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 1)) << 8)); goto record_timer;
 no_collision:
-    if(((w.record->status & (1u << 1)) != 0) && ((w.record->f03 & (1u << 7)) != 0) && !(w.record->f00b & (1u << 2))) { w.record->head &= (uint16_t)(0xefff); goto mark_expiry; }
+    if(((w.record->status & (1u << 1)) != 0) && ((((uint8_t)w.record->f02w) & (1u << 7)) != 0) && !(((uint8_t)(w.record->head >> 8)) & (1u << 2))) { w.record->head &= (uint16_t)(0xefff); goto mark_expiry; }
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==48) goto record_timer;
-    w.record->f00b &= (uint8_t)~(1u << 7); 
-    if(!(uint8_t)w.x) { w.primary=0; if((w.record->f00b & (1u << 2))) goto request_flag; if(((w.record->f03 & (1u << 7)) != 0)) goto choose_slot; }
-    if((w.record->f00b & (1u << 1))) goto mark_expiry;
+    w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 7)) << 8)); 
+    if(!(uint8_t)w.x) { w.primary=0; if((((uint8_t)(w.record->head >> 8)) & (1u << 2))) goto request_flag; if(((((uint8_t)w.record->f02w) & (1u << 7)) != 0)) goto choose_slot; }
+    if((((uint8_t)(w.record->head >> 8)) & (1u << 1))) goto mark_expiry;
 request_flag:
-    if(native_game_image.display_selection_flag_01) { w.record->f03 |= (uint8_t)(1u << 1); goto record_timer; }
-    if(!change_bit(h,&w.record->f03,1,0)) goto record_timer;
+    if(native_game_image.display_selection_flag_01) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 1)); goto record_timer; }
+    if(!((w.record->f02w & 2u) != 0 ? (w.record->f02w &= (uint16_t)~2u, 1) : 0)) goto record_timer;
     w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); 
     if(!(uint8_t)w.primary) { w.record->status |= (uint8_t)(1u << 5); native_game_image.shoot_cue = 0; }
 record_timer:
@@ -463,9 +463,9 @@ map_descriptor:
     if((int16_t)w.rate_x>=10) goto next_descriptor; w.rate_x=low_word(w.rate_x,(uint16_t)(w.rate_x+1));
     w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.descriptor_pointers))); w.record=(ControlRecord *)(uintptr_t)(native_game_image.descriptor_packets); w.primary=low_word(w.primary,(uint16_t)(w.rate_x)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(2))); w.detail=(uint32_t)(descriptor_pointer_at(w.primary)); if((int32_t)w.detail<0) goto next_descriptor;
     w.root=((uint8_t *)(uintptr_t)(w.detail)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(6))); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.record=(ControlRecord *)((uint8_t *)w.record+2); w.primary=0; w.primary=low_word(w.primary,(uint16_t)(scene->cell_x));
-    w.x=low_byte(w.x,(uint8_t)(w.record->f00b)); w.record=(ControlRecord *)((uint8_t *)w.record+(1)); w.x=low_word(w.x,(uint16_t)(int16_t)(int8_t)w.x); w.primary=low_word(w.primary,(uint16_t)(w.primary-(uint16_t)(w.x))); w.x=low_word(w.x,(uint16_t)(w.primary)); if((int16_t)w.x<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));
+    w.x=low_byte(w.x,(uint8_t)(((uint8_t)(w.record->head >> 8)))); w.record=(ControlRecord *)((uint8_t *)w.record+(1)); w.x=low_word(w.x,(uint16_t)(int16_t)(int8_t)w.x); w.primary=low_word(w.primary,(uint16_t)(w.primary-(uint16_t)(w.x))); w.x=low_word(w.x,(uint16_t)(w.primary)); if((int16_t)w.x<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));
     if((int16_t)w.x>1) goto next_descriptor;
-    w.detail=low_word(w.detail,(uint16_t)(scene->cell_z)); w.x=low_byte(w.x,(uint8_t)(w.record->f00b)); w.record=(ControlRecord *)((uint8_t *)w.record+(1)); w.x=low_word(w.x,(uint16_t)(int16_t)(int8_t)w.x); w.detail=low_word(w.detail,(uint16_t)(w.detail-(uint16_t)(w.x))); w.x=low_word(w.x,(uint16_t)(w.detail)); if((int16_t)w.x<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));
+    w.detail=low_word(w.detail,(uint16_t)(scene->cell_z)); w.x=low_byte(w.x,(uint8_t)(((uint8_t)(w.record->head >> 8)))); w.record=(ControlRecord *)((uint8_t *)w.record+(1)); w.x=low_word(w.x,(uint16_t)(int16_t)(int8_t)w.x); w.detail=low_word(w.detail,(uint16_t)(w.detail-(uint16_t)(w.x))); w.x=low_word(w.x,(uint16_t)(w.detail)); if((int16_t)w.x<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));
     if((int16_t)w.x>1) goto next_descriptor;
     w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=swapped(w.primary); w.primary=asr_long(w.primary,2); w.detail=low_word(w.detail,(uint16_t)(int16_t)(int8_t)w.detail); w.detail=swapped(w.detail); w.detail=asr_long(w.detail,2);
     frame_ref->shift_x=w.primary; frame_ref->shift_z=w.detail; load_longs(&w,w.scene,7,h); w.detail=asr_long(w.detail,8); if((int32_t)w.detail>0x7fff) goto next_descriptor;
@@ -527,7 +527,7 @@ component_hit:
     if((int8_t)w.rate_z<3) { w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.rate_z))); w.record->f3C = (uint8_t)w.primary; goto hit; }
     w.record->head |= 0x200; w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); if((uint8_t)w.primary==21) goto hit;
     w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); if(!(uint8_t)w.primary) goto hit;
-    w.record->status |= (uint8_t)(1u << 1); w.rate_z=swapped(w.rate_z); native_game_image.history_record = (uint16_t)((uint16_t)w.rate_z); w.rate_z=swapped(w.rate_z); w.record->f02b |= (uint8_t)(1u << 4); w.record->kind = 1; goto hit;
+    w.record->status |= (uint8_t)(1u << 1); w.rate_z=swapped(w.rate_z); native_game_image.history_record = (uint16_t)((uint16_t)w.rate_z); w.rate_z=swapped(w.rate_z); w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 4)) << 8); w.record->kind = 1; goto hit;
 convex_mesh:
     frame_ref->mesh_retries=8; w.geometry=w.root; w.table=(uint8_t *)w.record;
 mesh_retry:
@@ -648,18 +648,18 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.y=low_word(w.y,(uint16_t)(w.detail)); w.y=low_word(w.y,(uint16_t)(w.y<<(8))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.root=indexed(w.root,w.y);
         w.y=low_byte(w.y,(uint8_t)(native_game_image.scene_dispatch_admitted)); if((int8_t)w.y<=((int8_t)native_game_image.scene_dispatch_created)) goto skipped;
         if(((ControlRecord *)w.root)->object_type==21 && ((ControlRecord *)w.root)->cell_x!=0) goto skipped;
-        if((((ControlRecord *)w.root)->flags&(1u<<6))) goto skipped;
+        if((((uint8_t)((ControlRecord *)w.root)->head)&(1u<<6))) goto skipped;
         w.root=w.table; w.y=40; w.record=(ControlRecord *)w.root;
-        do { w.record->f00l = 0; w.record=(ControlRecord *)((uint8_t *)w.record+(4)); } while(decrement(&w.y,DY_Y,h));
+        do { w.record->head = 0; w.record->f02w = 0; w.record=(ControlRecord *)((uint8_t *)w.record+(4)); } while(decrement(&w.y,DY_Y,h));
         w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->detail_shift)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); w.x=low_byte(w.x,(uint8_t)(w.x|(w.z))); ((ControlRecord *)w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
         ((ControlRecord *)w.root)->object_type=(uint8_t)((uint8_t)w.primary); w.primary=swapped(w.primary); ((ControlRecord *)w.root)->record_index=(uint8_t)((uint8_t)w.detail);
         w.detail=low_word(w.detail,(uint16_t)(e->slot_link)); w.geometry+=2; w.x=low_word(w.x,(uint16_t)(w.detail)); w.x=low_word(w.x,(uint16_t)(w.x&(0x7f00))); w.x=low_word(w.x,(uint16_t)w.x>>(8)); ((ControlRecord *)w.root)->view_entry=(uint8_t)((uint8_t)w.x);
         w.x=low_word(w.x,(uint16_t)(e->view_offset)); w.geometry+=2; w=geometry_table(w,w.x,h);
         w.x=low_word(w.x,(uint16_t)(e->flags)); w.geometry+=2; w.y=low_word(w.y,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x8000)));
-        if((uint16_t)w.x) ((ControlRecord *)w.root)->flags|=(uint8_t)(1u<<3);
-        else { ((ControlRecord *)w.root)->flags&=(uint8_t)~(1u<<3); w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==16) add_byte(h,&native_game_image.scene_dispatch_created,1); }
+        if((uint16_t)w.x) ((ControlRecord *)w.root)->head |= (uint8_t)((uint8_t)(1u<<3));
+        else { ((ControlRecord *)w.root)->head &= (uint16_t)(0xFF00u | (uint8_t)((uint8_t)~(1u<<3))); w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==16) add_byte(h,&native_game_image.scene_dispatch_created,1); }
         w.x=low_word(w.x,(uint16_t)(w.y)); w.y=low_word(w.y,(uint16_t)(w.y&(0x4000))); if((uint16_t)w.y) ((ControlRecord *)w.root)->kind=8;
-        w.detail=swapped(w.detail); w.detail=low_word(w.detail,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x2000))); if((uint16_t)w.x) ((ControlRecord *)w.root)->flags|=(uint8_t)(1u<<0);
+        w.detail=swapped(w.detail); w.detail=low_word(w.detail,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x2000))); if((uint16_t)w.x) ((ControlRecord *)w.root)->head |= (uint8_t)((uint8_t)(1u<<0));
         load_words(&w,((uint8_t *)w.table),0x7c,4,h); w.primary=swapped(w.primary); w.primary=low_word(w.primary,(uint16_t)(w.detail)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(0x1000)));
         if((uint16_t)w.detail) {
             if(native_game_image.sequence_flag) {
@@ -763,7 +763,7 @@ redispatch:
     w.primary=low_byte(w.primary,(uint8_t)(w.record->kind)); if(!(uint8_t)w.primary) goto active_guidance;
     if(w.record->kind==8) goto dispatch;
     if(w.record->kind==1) goto dispatch;
-    if(((w.record->status & (1u << 1)) != 0) || ((w.record->f02b & (1u << 0)) != 0)) goto dispatch;
+    if(((w.record->status & (1u << 1)) != 0) || ((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0)) goto dispatch;
     w.z=low_word(w.z,(uint16_t)(w.record->target_speed)); w.z=sign_word(w.z); w.z<<=(6);
     if(((int32_t)w.record->velocity[1])<0) {
 
@@ -776,7 +776,7 @@ redispatch:
 dispatch:
     if((uint8_t)w.primary==8) goto action_index;
     if(native_game_image.mode_select!=5) goto action_index;
-    if(!((w.record->flags & (1u << 3)) != 0)) goto action_index;
+    if(!((((uint8_t)w.record->head) & (1u << 3)) != 0)) goto action_index;
 if(((int16_t)w.record->maneuver_timer)>0) goto action_index;
     w.record->kind = 8; w.primary=0; w.primary=low_byte(w.primary,(uint8_t)(w.record->view_entry)); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     w=geometry_table(w,w.primary,h);
@@ -842,11 +842,11 @@ active_guidance:
         goto set_countdown_phase;
     }
     if(w.record->kind!=8) {
-        if(((w.record->f02b & (1u << 0)) != 0)) goto aim_target;
+        if(((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0)) goto aim_target;
 
         if(((int16_t)w.record->maneuver_timer)<0) goto reset_guidance; goto aim_target;
     }
-    if(((w.record->f02b & (1u << 0)) != 0)) {
+    if(((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0)) {
 if(((int8_t)native_game_image.command_status_byte)>=0) goto finished;
 
         if(((int16_t)w.record->maneuver_timer)<0) { w.record->maneuver_timer = 11; goto set_countdown_phase; }
@@ -1074,7 +1074,7 @@ level_roll:
     w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_LEVEL_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z==0x3840) { w.record->kind = 15; w.record->maneuver_timer = 2; goto pitch_arc_countdown; }
-    if((int16_t)w.z>=0x35c0) { w.record->f03 |= (uint8_t)(1u << 4); w.y=0; } AP_WAIT(AP_AFTER_LEVEL_ROLL);
+    if((int16_t)w.z>=0x35c0) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); w.y=0; } AP_WAIT(AP_AFTER_LEVEL_ROLL);
 begin_reverse_pitch: w.record->status &= (uint8_t)~(1u << 3); w.record->kind = 21; w.record->maneuver_timer = 15;
 reverse_pitch_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 22;
 reverse_pitch:
@@ -1096,7 +1096,7 @@ reverse_roll:
     w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_REVERSE_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z==0x3840) goto begin_dive;
-    if((int16_t)w.z>=0x35c0) { w.record->f03 |= (uint8_t)(1u << 4); w.y=0; } AP_WAIT(AP_AFTER_REVERSE_ROLL);
+    if((int16_t)w.z>=0x35c0) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); w.y=0; } AP_WAIT(AP_AFTER_REVERSE_ROLL);
 begin_dive: w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 30; w.record->maneuver_timer = 10;
 dive_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 31;
 dive:
@@ -1140,9 +1140,9 @@ if(((int16_t)w.record->maneuver_timer)<0) goto release_guidance;
     difference=(int16_t)w.z-(int16_t)w.primary; w.z=low_word(w.z,(uint16_t)(w.z-(uint16_t)(w.primary))); if(difference<0) w.z=low_word(w.z,(uint16_t)(0u-w.z));
     w.primary=low_word(w.primary,0x1000); if((int16_t)w.z<(int16_t)w.rate_x) AP_WAIT(AP_AFTER_RATE_NEUTRAL);
 if((uint16_t)w.x) w.y=low_word(w.y,(uint16_t)(0u-w.y)); AP_WAIT(AP_AFTER_RATE_ROLL);
-hold_maneuver: w.record->f03 |= (uint8_t)(1u << 4); goto toggle_phase;
+hold_maneuver: w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); goto toggle_phase;
 reset_guidance:
-    if(((w.record->f02b & (1u << 0)) != 0)) { if(((int8_t)native_game_image.command_status_byte)>=0) goto begin_level_countdown; goto default_countdown; }
+    if(((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0)) { if(((int8_t)native_game_image.command_status_byte)>=0) goto begin_level_countdown; goto default_countdown; }
 if(((int8_t)w.record->view_link)>=0) goto default_countdown;
     if(w.record->view_link==255) goto default_countdown;
     if(((int8_t)native_game_image.scene_dispatch_limit)>2) { w.primary=low_byte(w.primary,(uint8_t)(w.record->control_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(96))); if((uint8_t)w.primary!=96) goto default_countdown; }
@@ -1155,7 +1155,7 @@ default_countdown: w.record->maneuver_timer = 10;
 set_countdown_phase: w.record->kind = 6;
 countdown_guidance:
     if(((w.record->status & (1u << 1)) != 0)) goto finished;
-    if(((w.record->f02b & (1u << 0)) != 0)) {
+    if(((((uint8_t)(w.record->f02w >> 8)) & (1u << 0)) != 0)) {
 if(((int8_t)native_game_image.command_status_byte)<0) goto finished;
 if(((int16_t)w.record->maneuver_timer)<0) goto start_bank; goto finished;
     }

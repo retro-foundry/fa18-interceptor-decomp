@@ -58,7 +58,7 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
  const ControlRecord *r=(const ControlRecord *)w.workspaces;
  const uint16_t projection_x=native_game_image.projection_words[0],projection_z=native_game_image.projection_words[2];
  const int32_t bias=(int32_t)native_game_image.target_point.l[1],height=(int32_t)r->f04l;
- int32_t fraction_x=(int32_t)r->f00l>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
+ int32_t fraction_x=(int32_t)(((uint32_t)r->head << 16) | r->f02w)>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
  uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_c-native_game_image.grid_origin_x)<<14);
  uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_d-native_game_image.grid_origin_z)<<14);
  (void)h;
@@ -76,7 +76,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
   int16_t cx=(int16_t)((uint16_t)(layer->view_c-native_game_image.grid_origin_x)<<14);
   int16_t cz=(int16_t)((uint16_t)(layer->view_d-native_game_image.grid_origin_z)<<14);
-  uint32_t x=(uint32_t)(((int32_t)layer->f00l)>>8)+(uint32_t)(int32_t)cx;
+  uint32_t x=(uint32_t)(((int32_t)(((uint32_t)layer->head << 16) | layer->f02w))>>8)+(uint32_t)(int32_t)cx;
   uint32_t y=(uint32_t)(((int32_t)layer->f04l)>>8)+((uint32_t)native_game_image.projection_y);
   uint32_t z=(uint32_t)(((int32_t)((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->l8)>>8)+(uint32_t)(int32_t)cz;
   native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;

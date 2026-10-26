@@ -78,7 +78,7 @@ static ControlRecord *followed_record(void) {
     int16_t offset = native_game_image.view_record;
     if (offset) return control_record_at((int32_t)offset);
     offset = ((int16_t)native_game_image.context_record);
-    if ((control_record_at((int32_t)offset)->flags & 0x40)
+    if ((((uint8_t)control_record_at((int32_t)offset)->head) & 0x40)
         && control_record_at((int32_t)offset)->object_type == 0x30)
         return control_record_at((int32_t)offset);
     return player_record();

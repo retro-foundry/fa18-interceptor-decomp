@@ -41,7 +41,7 @@ void release_lost_selection(void) {
 
     if (selected < 0) return;
     record = control_record_at((int32_t)selected);
-    if ((record->flags & 0x40) && !(record->status & 0x02)) return;
+    if ((((uint8_t)record->head) & 0x40) && !(record->status & 0x02)) return;
     native_game_image.selected_record = 0xFFFF;
     native_game_image.selection_active = 0;
     native_game_image.selection_marker.x = 0xFFFF;
@@ -133,11 +133,11 @@ void flag_all_records(void) {
     int i;
     for (i = 0; i < 16; i++) {
         ControlRecord *r = control_record_at((int32_t)(i * CONTROL_RECORD_BYTES));
-        r->flags = (uint8_t)(r->flags | 0x10);
+        r->head = (uint16_t)((r->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)r->head) | 0x10)));
     }
     for (i = 0; i < 16; i++) {
         ControlRecord *w = (ControlRecord *)((uint8_t *)native_game_image.workspace_bytes + i * WORKSPACE_RECORD_BYTES);
-        w->flags = (uint8_t)(w->flags | 0x10);
+        w->head = (uint16_t)((w->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)w->head) | 0x10)));
     }
 }
 
@@ -284,16 +284,16 @@ int paired_record_ready(ControlRecord *record) {
     if (record->head & 0x8700) return 0;
     if (record->status & 0x02) return 0;
     if (native_game_image.pair_override) goto ready;
-    if (!(record->flags & 0x40)) return 0;
+    if (!(((uint8_t)record->head) & 0x40)) return 0;
     partner = (int8_t)record->view_link;
     if (partner < 0) {
         ControlRecord *other = control_record_at((int32_t)((int32_t)(int16_t)((partner & 0x7F) << 9)));
-        if (!(other->flags & 0x40)) return 0;
+        if (!(((uint8_t)other->head) & 0x40)) return 0;
         if (other->status & 0x02) return 0;
-        if (other->flags & 0x01) return 0;
+        if (((uint8_t)other->head) & 0x01) return 0;
     }
     if ((record->control_flags & 0x60) != 0x60) return 0;
-    if (!(record->flags & 0x01)) return 0;
+    if (!(((uint8_t)record->head) & 0x01)) return 0;
     cls = (uint8_t)(record->weapon_state & 0xF0);
     if (cls != 0x20 && cls != 0x30) return 0;
 ready:
@@ -343,7 +343,7 @@ void record_position_history(void) {
     if ((int8_t)native_game_image.history_next > 5) native_game_image.history_next = 0;
     if ((int8_t)native_game_image.history_count < 6) native_game_image.history_count = (uint8_t)(native_game_image.history_count + 1);
 
-    if (record->speed && (record->f02b & 0x10)) {
+    if (record->speed && (((uint8_t)(record->f02w >> 8)) & 0x10)) {
         length = (int8_t)(native_game_image.history_count - 1);
         if (length >= 5) length = 4;
     } else {
@@ -361,10 +361,10 @@ static uint8_t *collect_in(uint8_t *base, int stride, uint8_t kind, int16_t colu
     int i;
     for (i = 0; i < 16; i++) {
         ControlRecord *r = (ControlRecord *)(base + i * stride);
-        uint8_t flags = r->flags;
+        uint8_t flags = ((uint8_t)r->head);
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->cell_x) == column && ((int16_t)r->cell_z) == row &&
             (int8_t)r->cell_square == level) {
-            r->flags = (uint8_t)(flags & ~0x10);
+            r->head = (uint16_t)((r->head & 0xFF00u) | (uint8_t)((uint8_t)(flags & ~0x10)));
             events[0] = kind;
             events[1] = (uint8_t)i;
             events[2] = 0xFF;
@@ -418,7 +418,7 @@ void update_record_76_78(void) {
     limit = (int16_t)(((int32_t)limit * cosine_term) >> 3);
 
     current = ((int16_t)r->speed_offset);
-    if (r->f03 & 0x80) {
+    if (((uint8_t)r->f02w) & 0x80) {
         next = 0;
     } else {
         if ((int8_t)r->command_flags >= 0) limit = (int16_t)(limit - (int16_t)(limit >> 2));
@@ -463,7 +463,7 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
     s->level = -1;
     for (s->index = 0; s->index < 16; s->index++) {
         ControlRecord *r = (ControlRecord *)((uint8_t *)base + s->index * stride);
-        uint8_t flags = r->flags;
+        uint8_t flags = ((uint8_t)r->head);
         int8_t level;
         if (!(flags & 0x40) || !(flags & 0x10) || ((int16_t)r->cell_x) != column || ((int16_t)r->cell_z) != row) continue;
         level = (int8_t)r->cell_square;
@@ -484,7 +484,7 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
                 s->cursor += (b & 0x50) ? 2 : 4;
             }
         }
-        r->flags = (uint8_t)(r->flags & ~0x10);
+        r->head = (uint16_t)((r->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)r->head) & ~0x10)));
         s->cursor[0] = kind;
         s->cursor[1] = (uint8_t)s->index;
         s->cursor[2] = 0xFF;
@@ -765,7 +765,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
     uint16_t flags;
 
     if (native_game_image.post_input_event || record->kind != 8 ||
-        (record->f02b & 1u) || record->range > 0x480)
+        (((uint8_t)(record->f02w >> 8)) & 1u) || record->range > 0x480)
         return;
 
     entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->view_entry]))));
@@ -785,7 +785,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
         return;
     }
     flags = record->head;
-    record->flags = (uint8_t)(record->flags & ~0x80u);
+    record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)record->head) & ~0x80u)));
     if ((flags & 0x80u) && record->object_type == 0x15)
         record->head = record->head | 0x0200u;
 }
@@ -795,7 +795,7 @@ void update_linked_record_view(ControlRecord *record) {
     uint16_t angle;
 
     record->head = record->head & 0xFFFEu;
-    if (record->flags & 0x08u) {
+    if (((uint8_t)record->head) & 0x08u) {
         if (selected == -1 || selected == ((int16_t)native_game_image.script_record)) goto ease_angle;
         {
             ControlRecord *source = control_record_at((int32_t)selected);
@@ -824,7 +824,7 @@ void resolve_record_zone_view(ControlRecord *record) {
     ZoneEntry *list;
     uint8_t zone;
 
-    if (!(record->f00b & 0x10u)) goto done;
+    if (!(((uint8_t)(record->head >> 8)) & 0x10u)) goto done;
     list = ((ZoneEntry *)native_game_image.post_input_record_list);
     for (;;) {
         while (list->f00 >= 0) {
@@ -833,7 +833,7 @@ void resolve_record_zone_view(ControlRecord *record) {
                              (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
                 set_record_view(record, view->cell_x, view->cell_z, view->x_fraction, view->z_fraction, (uint32_t)(int32_t)view->height);
                 record->view_link = 0xFF;
-                record->flags = (uint8_t)(record->flags & ~1u);
+                record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)record->head) & ~1u)));
                 goto done;
             }
             ++list;
@@ -898,8 +898,8 @@ select_row:
     table += (int32_t)(int16_t)(row * 4);
     record->maneuver_timer = ((StatusRow *)table)->word;
     kind = (uint8_t)((StatusRow *)table)->kind_word;
-    if (record->kind == 8 && (record->flags & 8u)) {
-        record->flags = (uint8_t)(record->flags & ~8u);
+    if (record->kind == 8 && (((uint8_t)record->head) & 8u)) {
+        record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)record->head) & ~8u)));
         native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1u);
         native_game_image.scene_dispatch_admitted = (uint8_t)(native_game_image.scene_dispatch_admitted + 1u);
     }
@@ -913,7 +913,7 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
     int i;
 
     if (record->region_state == 5) record->region_state = 3;
-    if (!(viewer->flags & 0x40u)) return 0;
+    if (!(((uint8_t)viewer->head) & 0x40u)) return 0;
     record->head = record->head | 1u;
     if (viewer == player_record() || record->kind == 8) return 1;
 
@@ -934,7 +934,7 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
 }
 
 void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint32_t d4_state, RecordViewPointWork *work) {
-    if (record->f02b & 1u) {
+    if (((uint8_t)(record->f02w >> 8)) & 1u) {
         uint8_t control = record->control_flags;
         if (control & 1u) {
             work->local[0] = 0;

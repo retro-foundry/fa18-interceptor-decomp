@@ -10,15 +10,7 @@
  * descriptor pointer is 24-bit, so the ordering pass keeps its relation to
  * the reference in the top two bits of the descriptor's high word. */
 typedef struct GAME_PACKED PlacementEntry {
-    union GAME_PACKED {
-        uint16_t head; /* +00: the model index in the high byte, the flags in the low */
-        /* The byte views of the word, in the order of its value (the 68000 stores the high byte first). */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-        struct GAME_PACKED { uint8_t flags; uint8_t index; };
-#else
-        struct GAME_PACKED { uint8_t index; uint8_t flags; };
-#endif
-    };
+    uint16_t head; /* +00: the model index in the high byte, the flags in the low */
     union GAME_PACKED {
         uint32_t descriptor;   /* the model descriptor's address; the ordering pass keeps relation flags in the top bits */
         /* The halves of that long: `relation` is the high half. */

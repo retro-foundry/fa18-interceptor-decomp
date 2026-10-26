@@ -50,7 +50,7 @@ static void clear_root_flags(void) {
     player_record()->head = (uint16_t)(player_record()->head & 0xF9FF);
     player_record()->f02w = (uint16_t)(player_record()->f02w & 0xDEFF);
     player_record()->f02w = (uint16_t)(player_record()->f02w & 0x7FF7);
-    player_record()->f02b = (uint8_t)(player_record()->f02b & (uint8_t)~0x10u);
+    player_record()->f02w = (uint16_t)((player_record()->f02w & 0x00FFu) | ((uint16_t)(uint8_t)((uint8_t)(((uint8_t)(player_record()->f02w >> 8)) & (uint8_t)~0x10u)) << 8));
     player_record()->f02w = (uint16_t)(player_record()->f02w | 0x80);
     player_record()->state = (uint8_t)(player_record()->state & 0x3F);
     player_record()->state = (uint8_t)(player_record()->state & (uint8_t)~0x02u);
@@ -187,7 +187,7 @@ void place_scene_root(void) {
         }
         index = (int16_t)(v[0] & 0x7FFF);
         record = (ControlRecord *)((uint8_t *)record + (int32_t)(int16_t)((int16_t)(index << 8) * 2));
-        if (!(record->flags & 0x40)) {
+        if (!(((uint8_t)record->head) & 0x40)) {
             native_game_image.scene_pose_entry = 0;
             continue;
         }

@@ -293,7 +293,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     int16_t d4, d1, scale;
     Fixed14 sine, cosine;
 
-    if (record->f00b & 0x80) {
+    if (((uint8_t)(record->head >> 8)) & 0x80) {
         out->d3 = d3 & 0xFFFF0000u;
         out->d5 = d5 & 0xFFFF0000u;
         out->d6 = d6;
