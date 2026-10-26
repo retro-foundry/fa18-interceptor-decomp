@@ -143,7 +143,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         record->marker_heading = heading;
         record->marker_position = (uint8_t)(((x & 15) << 4) | (y & 15));
         if (!V.context_smooth) return;
-        if (!(V.display_force & 1)) return;
+        if (!(((uint8_t)V.stream_skip) & 1)) return;
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};

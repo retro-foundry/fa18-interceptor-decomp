@@ -333,10 +333,10 @@ resume_sound:; w.record=saved_record; w=restored(h,w);
 collision_speed:
     w.record->f00b |= (uint8_t)(1u << 7); if((int16_t)w.x<=960 || (native_game_image.player_flags_b != 0)) goto record_timer;
 if(!(w.primary&64)) goto collision_damage;
-    if(!bit(h,&native_game_image.display_force,0)) {
+    if(!((uint8_t)native_game_image.stream_skip & 1u)) {
         w.detail=low_byte(w.detail,(uint8_t)(native_game_image.command_flare_timer)); w.detail=low_byte(w.detail,(uint8_t)(w.detail|(native_game_image.command_chaff_timer))); if((int8_t)w.detail>0) goto record_timer;
         w.record->status |= (uint8_t)(1u << 1); w.detail=low_word(w.detail,(uint16_t)(0x9014)); or_word(h,&native_game_image.cockpit_flags,256);
-    } else { w.detail=low_word(w.detail,(uint16_t)(0xd00b)); if(bit(h,&native_game_image.display_force,1)) w.detail=low_word(w.detail,(uint16_t)(0xd00c)); }
+    } else { w.detail=low_word(w.detail,(uint16_t)(0xd00b)); if((((uint8_t)native_game_image.stream_skip >> 1) & 1u)) w.detail=low_word(w.detail,(uint16_t)(0xd00c)); }
     w.primary=swapped(w.primary); w.primary=low_word(w.primary,(uint16_t)(w.detail)); DYNAMICS_WAIT(DY_COLLISION_MESSAGE,DYNAMICS_AFTER_MESSAGE);
 resume_message: w.primary=swapped(w.primary); native_game_image.redraw_keep_state = 1; goto record_timer;
 collision_damage:

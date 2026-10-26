@@ -250,7 +250,7 @@ static void lose_lock(void) {
 }
 
 static int display_step_9(void) {
-    return (native_game_image.display_force & 0x1F) == 9;
+    return (((uint8_t)native_game_image.stream_skip) & 0x1F) == 9;
 }
 
 static int16_t distance(int16_t a, int16_t b) {

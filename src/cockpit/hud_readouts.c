@@ -151,7 +151,7 @@ TextDrawResult draw_altitude_readout(void) {
         altitude = ((int32_t)native_game_image.altitude_shown) & 0x7FFFFFFF;
         native_game_image.altitude_shown = (uint32_t)altitude;
     } else {
-        if (cached && (altitude == ((int32_t)native_game_image.altitude_shown) || (native_game_image.display_force & 1))) return (TextDrawResult){0};
+        if (cached && (altitude == ((int32_t)native_game_image.altitude_shown) || (((uint8_t)native_game_image.stream_skip) & 1))) return (TextDrawResult){0};
         native_game_image.altitude_shown = (uint32_t)altitude | 0x80000000u;
     }
     show(altitude);
@@ -346,7 +346,7 @@ void draw_threat_lights(void) {
     light_colour(events & 0x20, 2);
     plot_square(x, y);
     plot_square((int16_t)(x + 2), y);
-    light_colour((record->status & 4) && (native_game_image.display_force & 2), 1);
+    light_colour((record->status & 4) && (((uint8_t)native_game_image.stream_skip) & 2), 1);
     plot_square((int16_t)(x + 10), y);
     plot_square((int16_t)(x + 12), y);
 }

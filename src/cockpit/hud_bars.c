@@ -107,7 +107,7 @@ last:
 BarDrawResult draw_mode_bar(void) {
     ControlRecord *record = viewed_control_record();
 
-    BarDrawResult result=fill_bar_result((int8_t)native_game_image.bar_redraws_f > 0 && (native_game_image.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
+    BarDrawResult result=fill_bar_result((int8_t)native_game_image.bar_redraws_f > 0 && (((uint8_t)native_game_image.stream_skip) & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
              2, 0x202, 0x25, 0x3F, 0xFFFE);
     if (!counts_down(&native_game_image.bar_redraws_d)) return result;
     {
@@ -204,7 +204,7 @@ void draw_compass_tape(void) {
         tape = (int16_t)(((int16_t)native_game_image.tape_shown) & 0x7FFF);
         native_game_image.tape_shown = (uint16_t)tape;
     } else {
-        if (!refresh && (tape == ((int16_t)native_game_image.tape_shown) || (native_game_image.display_force & 1))) return;
+        if (!refresh && (tape == ((int16_t)native_game_image.tape_shown) || (((uint8_t)native_game_image.stream_skip) & 1))) return;
         native_game_image.tape_shown = (uint16_t)(tape | 0x8000);
     }
     cursor = (int32_t)(0x17B0 + native_game_image.redraw_state_long);

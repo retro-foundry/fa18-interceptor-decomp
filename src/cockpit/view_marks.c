@@ -30,7 +30,7 @@ void draw_gauge_bar(void) {
         native_game_image.gauge_shown = level;
     } else {
         if (level == native_game_image.gauge_shown) return;
-        if (native_game_image.display_force & 1) native_game_image.gauge_shown = level;
+        if (((uint8_t)native_game_image.stream_skip) & 1) native_game_image.gauge_shown = level;
     }
     x = (int16_t)(0x70 + native_game_image.span_origin_y);
     /* C30954: the original draws nothing once the bar is panned to the edge; only a widescreen canvas exposes part of it. */

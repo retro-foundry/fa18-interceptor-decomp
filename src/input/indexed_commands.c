@@ -119,7 +119,7 @@ store_mode:
     native_game_image.mode_select = (uint8_t)((uint8_t)index); return selection_result(h->mode_changed(h->context),index);
 
 select_pose:
-    value=native_game_image.cockpit_flags_byte;
+    value=(uint8_t)(native_game_image.cockpit_flags>>8);
     if(value&8) {
         value=native_game_image.recorder_mode;
         if(!value) goto increment_and_queue;

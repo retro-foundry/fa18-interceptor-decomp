@@ -3452,43 +3452,14 @@ typedef struct GAME_PACKED GameData {
     uint16_t command_word; /* +58C6: word: bit 3 cleared by $C08394 */
     uint16_t crash_flags; /* +58C8: word: bit 15 crash imminent */
     uint16_t status_ca; /* +58CA: word: bit 1 = exactly one angle past 90 degrees */
-    union GAME_PACKED {
-        uint16_t cockpit_flags; /* +58CC: word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
- /* +58CC: word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
-            uint8_t schedule_status;
-            uint8_t cockpit_flags_byte;
-#else
-
-            uint8_t cockpit_flags_byte; /* +58CC: word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
-            uint8_t schedule_status;
-#endif
- /* +58CD: byte: bit 6 enables C09E06 mode dispatch */
-        };
-    }; /* +58CC */
+    uint16_t cockpit_flags; /* +58CC: word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */ /* +58CC */
     uint16_t message_state; /* +58CE: word: bit 13 timing started, bit 5 flash in its second phase */
     uint16_t render_flags_58D0; /* +58D0: word: bit 4 set while the matrix side metric is below its limit */
     uint16_t update_display_flags; /* +58D2 */
     uint8_t at_C458D4[2]; /* +58D4 */
     uint16_t posted_flags; /* +58D6: word: bit 5 a message was posted with its own time */
     int16_t redraw_state_word; /* +58D8: word */
-    union GAME_PACKED {
-        uint16_t stream_skip; /* +58DA: word: low 4 bits = 52-byte records to skip */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t display_force;
-            uint8_t unknown_C458DA[1];
-#else
-
-            uint8_t unknown_C458DA[1];
-            uint8_t display_force;
-#endif
- /* +58DB: byte: bit 0 forces display updates */
-        };
-    }; /* +58DA */
+    uint16_t stream_skip; /* +58DA: word: low 4 bits = 52-byte records to skip */ /* +58DA */
     uint16_t target_record; /* +58DC: word: index of the targeted record, 0 = none */
     int16_t view_record; /* +58DE: word: offset of the viewed control record */
     uint16_t readout_maximum; /* +58E0: word */
@@ -4479,15 +4450,12 @@ GAME_FIELD_AT(GameData, command_word, command_word, 0x458C6);
 GAME_FIELD_AT(GameData, crash_flags, crash_flags, 0x458C8);
 GAME_FIELD_AT(GameData, status_ca, status_ca, 0x458CA);
 GAME_FIELD_AT(GameData, cockpit_flags, cockpit_flags, 0x458CC);
-GAME_FIELD_AT(GameData, cockpit_flags_byte, cockpit_flags_byte, 0x458CC);
-GAME_FIELD_AT(GameData, schedule_status, schedule_status, 0x458CD);
 GAME_FIELD_AT(GameData, message_state, message_state, 0x458CE);
 GAME_FIELD_AT(GameData, render_flags_58D0, render_flags_58D0, 0x458D0);
 GAME_FIELD_AT(GameData, update_display_flags, update_display_flags, 0x458D2);
 GAME_FIELD_AT(GameData, posted_flags, posted_flags, 0x458D6);
 GAME_FIELD_AT(GameData, redraw_state_word, redraw_state_word, 0x458D8);
 GAME_FIELD_AT(GameData, stream_skip, stream_skip, 0x458DA);
-GAME_FIELD_AT(GameData, display_force, display_force, 0x458DB);
 GAME_FIELD_AT(GameData, target_record, target_record, 0x458DC);
 GAME_FIELD_AT(GameData, view_record, view_record, 0x458DE);
 GAME_FIELD_AT(GameData, readout_maximum, readout_maximum, 0x458E0);

@@ -74,7 +74,7 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     }
     cached = ((int16_t)*cache);
     if (cached >= 0) {
-        if (cached == value || (native_game_image.display_force & 1)) return -1;
+        if (cached == value || (((uint8_t)native_game_image.stream_skip) & 1)) return -1;
         if (!native_game_image.post_input_event) {
             *cache = (uint16_t)(value | 0x8000);
             return value;
