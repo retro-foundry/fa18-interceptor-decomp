@@ -360,7 +360,7 @@ void transform_postflight_record(void) {
         int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[1]));
         int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[2]));
         if (project_view_point(px, py, depth)) {
-            native_game_image.postflight_mark.f00l = native_game_image.projected_pair.f00l;
+            native_game_image.postflight_mark = native_game_image.projected_pair;
         } else {
             /* The projector's leftovers: x 0, y as given or, when only the
              * row limit rejected it, the screen row. */
@@ -376,9 +376,9 @@ void transform_postflight_record(void) {
         }
     }
 
-    current[0] = ((int32_t)0x600 * ((int16_t)record->inverse.m01) + (int32_t)0x4000 * record->inverse.m02) >> 6;
-    current[1] = ((int32_t)0x600 * ((int16_t)record->inverse.m11) + (int32_t)0x4000 * record->inverse.m12) >> 6;
-    current[2] = ((int32_t)0x600 * ((int16_t)record->inverse.m21) + (int32_t)0x4000 * record->inverse.m22) >> 6;
+    current[0] = ((int32_t)0x600 * ((int16_t)record->inverse.m[0][1]) + (int32_t)0x4000 * record->inverse.m[0][2]) >> 6;
+    current[1] = ((int32_t)0x600 * ((int16_t)record->inverse.m[1][1]) + (int32_t)0x4000 * record->inverse.m[1][2]) >> 6;
+    current[2] = ((int32_t)0x600 * ((int16_t)record->inverse.m[2][1]) + (int32_t)0x4000 * record->inverse.m[2][2]) >> 6;
     current[0] = (int32_t)((uint32_t)current[0] + record->position_x);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
     current[2] = (int32_t)((uint32_t)current[2] + record->position_z);

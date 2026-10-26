@@ -110,7 +110,7 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
         uint16_t radius=(uint16_t)next_word(stream);
         if(radius&0x8000u) { frame_ref->l6E = 1; radius&=0x7fffu; }
         draw_scaled_view_circle((const Point3 *)point,frame_ref->l08,(int16_t)radius);
-        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.f00l!=0xffffffffu));
+        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.x!=-1 || native_game_image.projected_pair.y!=-1));
     }
     return frame_ref->l7E;
 }
@@ -190,11 +190,11 @@ static int selected_segment(StreamPtr *stream, int clipped) {
     uint16_t depth0, depth1;
     native_game_image.line_style = 0xFFFFFFFFu;
     Point3 *first_ref = workspace_point(next_word(stream));
-    native_game_image.segment_points.f00l = first_ref->f00l;
+    native_game_image.segment_points.x0 = first_ref->x; native_game_image.segment_points.y0 = first_ref->y;
     depth0 = ((uint16_t)first_ref->z);
     native_game_image.segment_points.z0 = depth0;
     Point3 *second_ref = workspace_point(next_word(stream));
-    native_game_image.segment_points.x1 = second_ref->f00l;
+    native_game_image.segment_points.x1 = second_ref->x; native_game_image.segment_points.y1 = second_ref->y;
     depth1 = ((uint16_t)second_ref->z);
     native_game_image.current_colour = (uint16_t)next_word(stream);
     if ((int16_t)(depth0 & depth1) < 0) return 0;
@@ -231,7 +231,7 @@ int draw_segment_pairs(StreamPtr *stream) {
         va = vertex_at(a);
         put((uint8_t *)&native_game_image.segment_points, get(va));
         Point3 *vb_ref = workspace_point(b);
-        native_game_image.segment_points.x1 = vb_ref->f00l;
+        native_game_image.segment_points.x1 = vb_ref->x; native_game_image.segment_points.y1 = vb_ref->y;
         if ((int16_t)(((uint16_t)workspace_point(a)->z) & ((uint16_t)vb_ref->z)) < 0) continue; /* both behind */
         native_game_image.segment_points.z1 = ((uint16_t)vb_ref->z);
         drawn |= draw_clipped_segment();
@@ -587,8 +587,8 @@ int draw_side_face(StreamPtr *stream) {
     ax = (int16_t)((uint16_t)ax << (grid & 15)) ;
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words.x);
-    az = (int16_t)(az + native_game_image.projection_words.z);
+    ax = (int16_t)(ax + native_game_image.projection_words[0]);
+    az = (int16_t)(az + native_game_image.projection_words[2]);
     side = native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
     first = next_word(stream);
     p0 = get(vertex_at(first));
@@ -859,8 +859,8 @@ int draw_split_square(StreamPtr *stream) {
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     /* The eye's offsets from the square's corner, with their true signs. */
-    sx = (int32_t)(int16_t)-native_game_image.projection_words.x - a;
-    sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words[0] - a;
+    sz = (int32_t)(int16_t)-native_game_image.projection_words[2] - b;
     dx = (int16_t)sx;
     dz = (int16_t)sz;
     same = (sx < 0) == (sz < 0);
@@ -892,8 +892,8 @@ static int eye_side(int16_t a, int16_t b) {
     ax = (int16_t)((uint16_t)ax << (grid & 15));
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words.x);
-    az = (int16_t)(az + native_game_image.projection_words.z);
+    ax = (int16_t)(ax + native_game_image.projection_words[0]);
+    az = (int16_t)(az + native_game_image.projection_words[2]);
     return native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0;
 }
 
@@ -944,8 +944,8 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
     a = (int16_t)((uint16_t)native_game_image.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
-    sx = (int32_t)(int16_t)-native_game_image.projection_words.x - a;
-    sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words[0] - a;
+    sz = (int32_t)(int16_t)-native_game_image.projection_words[2] - b;
     dx = (int16_t)(sx < 0 ? -(int16_t)sx : (int16_t)sx);
     dz = (int16_t)(sz < 0 ? -(int16_t)sz : (int16_t)sz);
     *colour = (uint16_t)(dz > dx ? colours : colours >> 16);
@@ -1049,12 +1049,12 @@ static Vertex shadow_vertex(const uint8_t *hull, int16_t offset, uint8_t *frame)
     int16_t z = (int16_t)((int16_t)((*(GameWord *)((hull + 4) + ((int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
     uint8_t *m = ((uint8_t *)&native_game_image.view_angle_matrix);
-    v.x = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m00 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m01 * y) +
-                              (uint32_t)((int32_t)((Matrix3 *)m)->m02 * z)) >> 8);
-    v.y = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m10 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m11 * y) +
-                              (uint32_t)((int32_t)((Matrix3 *)m)->m12 * z)) >> 8);
-    v.z = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m20 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m21 * y) +
-                              (uint32_t)((int32_t)((Matrix3 *)m)->m22 * z)) >> 8);
+    v.x = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m[0][0] * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m[0][1] * y) +
+                              (uint32_t)((int32_t)((Matrix3 *)m)->m[0][2] * z)) >> 8);
+    v.y = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m[1][0] * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m[1][1] * y) +
+                              (uint32_t)((int32_t)((Matrix3 *)m)->m[1][2] * z)) >> 8);
+    v.z = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m[2][0] * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m[2][1] * y) +
+                              (uint32_t)((int32_t)((Matrix3 *)m)->m[2][2] * z)) >> 8);
     return v;
 }
 

@@ -105,9 +105,9 @@ static FaceTestResult face_result(uint16_t kind, const uint8_t *points, StreamPt
     }
     shift = (kind >> 7) & 7;
     for (k = 0; k < 3; k++) {
-        p[k] = native_game_image.clip_input.vertex[0].w[k];
-        u[k] = (int16_t)((int16_t)(native_game_image.clip_input.vertex[1].w[k] - p[k]) << shift);
-        v[k] = (int16_t)((int16_t)(native_game_image.clip_input.vertex[2].w[k] - p[k]) << shift);
+        p[k] = ((int16_t *)&native_game_image.clip_input.vertex[0])[k];
+        u[k] = (int16_t)((int16_t)(((int16_t *)&native_game_image.clip_input.vertex[1])[k] - p[k]) << shift);
+        v[k] = (int16_t)((int16_t)(((int16_t *)&native_game_image.clip_input.vertex[2])[k] - p[k]) << shift);
     }
     n[0] = (int16_t)((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(v[1] * u[2])) >> 8);
     n[1] = (int16_t)((int32_t)((uint32_t)(v[0] * u[2]) - (uint32_t)(u[0] * v[2])) >> 8);
@@ -129,7 +129,7 @@ static int16_t abs_dot(const int16_t a[3], const int16_t b[3]) {
 static void horizontal_unit(int16_t x, int16_t z, int16_t out[3]) {
     int k;
     normalize_vector(0x100, x, 0, z);
-    for (k = 0; k < 3; k++) out[k] = (uint16_t)native_game_image.normalized.w[k];
+    for (k = 0; k < 3; k++) out[k] = (uint16_t)native_game_image.normalized[k];
 }
 
 int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t range) {

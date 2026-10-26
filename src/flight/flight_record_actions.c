@@ -204,7 +204,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     if((uint8_t)w.primary!=48) {
         initialized(h,w.record);return;
     }
-    w.z=word_half(w.z,(uint16_t)(w.source->inverse.m01)); w.product_a=word_half(w.product_a,(uint16_t)(w.source->inverse.m11)); w.product_b=word_half(w.product_b,(uint16_t)(w.source->inverse.m21)); w.z=word_half(w.z,(uint16_t)((int16_t)w.z>>(2))); w.product_a=word_half(w.product_a,(uint16_t)((int16_t)w.product_a>>(2))); w.product_b=word_half(w.product_b,(uint16_t)((int16_t)w.product_b>>(2)));
+    w.z=word_half(w.z,(uint16_t)(w.source->inverse.m[0][1])); w.product_a=word_half(w.product_a,(uint16_t)(w.source->inverse.m[1][1])); w.product_b=word_half(w.product_b,(uint16_t)(w.source->inverse.m[2][1])); w.z=word_half(w.z,(uint16_t)((int16_t)w.z>>(2))); w.product_a=word_half(w.product_a,(uint16_t)((int16_t)w.product_a>>(2))); w.product_b=word_half(w.product_b,(uint16_t)((int16_t)w.product_b>>(2)));
     
     if(w.record->object_type!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     w.primary=word_half(w.primary,960); w=consume_input(h,FA_ACTION_NORMALISE,w);
@@ -280,5 +280,5 @@ w.primary=frame->f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame
     w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)quotient); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)quotient); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)quotient); w.z=asr(w.z,shift); w.product_a=asr(w.product_a,shift); w.product_b=asr(w.product_b,shift);
 
     if(((int16_t)frame->f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
-    native_game_image.normalized.w[0] = (uint16_t)w.z; native_game_image.normalized.w[1] = (uint16_t)w.product_a; native_game_image.normalized.w[2] = (uint16_t)w.product_b;
+    native_game_image.normalized[0] = (uint16_t)w.z; native_game_image.normalized[1] = (uint16_t)w.product_a; native_game_image.normalized[2] = (uint16_t)w.product_b;
 }

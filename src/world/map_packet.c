@@ -56,7 +56,7 @@ static int display_packet(void *context,
     native_game_image.clip_input.count = count;
     for (i = 0; i < count; ++i)
         for (k = 0; k < 3; ++k)
-            native_game_image.clip_input.vertex[i].w[k] = records[i].value[k];
+            ((int16_t *)&native_game_image.clip_input.vertex[i])[k] = records[i].value[k];
     return runtime->hooks->draw_polygon(runtime->hooks->context, runtime->origin_x);
 }
 

@@ -676,15 +676,15 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             d[k] = (int32_t)((uint32_t)viewer->position[k] - (uint32_t)target->position[k]) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
-            n[k] = (uint16_t)native_game_image.normalized.w[k];
+            n[k] = (uint16_t)native_game_image.normalized[k];
             axis[k] = target->matrix[2 + 3 * k];
         }
         facing = column_dot(viewer, n);
-        if (true_sum_negative((int32_t)viewer->inverse.m22 * n[2], (int32_t)viewer->inverse.m02 * n[0],
-                              (int32_t)viewer->inverse.m12 * n[1]) && facing <= -0x2C0000) {
+        if (true_sum_negative((int32_t)viewer->inverse.m[2][2] * n[2], (int32_t)viewer->inverse.m[0][2] * n[0],
+                              (int32_t)viewer->inverse.m[1][2] * n[1]) && facing <= -0x2C0000) {
             along = column_dot(viewer, axis);
-            if (!true_sum_negative((int32_t)viewer->inverse.m22 * axis[2], (int32_t)viewer->inverse.m02 * axis[0],
-                                   (int32_t)viewer->inverse.m12 * axis[1]) && along >= 0xD000000) {
+            if (!true_sum_negative((int32_t)viewer->inverse.m[2][2] * axis[2], (int32_t)viewer->inverse.m[0][2] * axis[0],
+                                   (int32_t)viewer->inverse.m[1][2] * axis[1]) && along >= 0xD000000) {
                 target->state = (uint8_t)(target->state | 0x20);
                 return;
             }

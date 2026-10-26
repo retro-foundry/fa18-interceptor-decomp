@@ -7,23 +7,11 @@
 
 /* A signed 16-bit point; vertex tables are arrays of these. */
 typedef struct GAME_PACKED Point3 {
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            union GAME_PACKED {
-                uint32_t f00l;
-                struct GAME_PACKED {
-                    int16_t x;
-                    int16_t y;
-
-                };
-            }; /* +00 */
-            int16_t z; /* +04 */
-        };
-        int16_t w[3]; /* x, y, z by index */
-    };
+    int16_t x; /* +00 */
+    int16_t y; /* +02 */
+    int16_t z; /* +04 */
 } Point3;
 GAME_RECORD_SIZE(Point3, 0x06);
-GAME_FIELD_AT(Point3, f00l, f00l, 0x00);
 GAME_FIELD_AT(Point3, x, x, 0x00);
 GAME_FIELD_AT(Point3, y, y, 0x02);
 GAME_FIELD_AT(Point3, z, z, 0x04);
@@ -40,31 +28,9 @@ GAME_FIELD_AT(Point2, y, y, 0x02);
 /* A 3x3 word rotation matrix, row by row, 8 fraction bits (CAMERA_MATRIX,
  * VIEW_ANGLE_MATRIX). */
 typedef struct GAME_PACKED Matrix3 {
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            int16_t m00; /* +00 */
-            int16_t m01; /* +02 */
-            int16_t m02; /* +04 */
-            int16_t m10; /* +06 */
-            int16_t m11; /* +08 */
-            int16_t m12; /* +0A */
-            int16_t m20; /* +0C */
-            int16_t m21; /* +0E */
-            int16_t m22; /* +10 */
-        };
-        int16_t m[3][3]; /* the same words by row and column */
-    };
+    int16_t m[3][3]; /* row by row: m[0][0] +00, m[0][1] +02, m[0][2] +04, m[1][0] +06 ... m[2][2] +10 */
 } Matrix3;
 GAME_RECORD_SIZE(Matrix3, 0x12);
-GAME_FIELD_AT(Matrix3, m00, m00, 0x00);
-GAME_FIELD_AT(Matrix3, m01, m01, 0x02);
-GAME_FIELD_AT(Matrix3, m02, m02, 0x04);
-GAME_FIELD_AT(Matrix3, m10, m10, 0x06);
-GAME_FIELD_AT(Matrix3, m11, m11, 0x08);
-GAME_FIELD_AT(Matrix3, m12, m12, 0x0A);
-GAME_FIELD_AT(Matrix3, m20, m20, 0x0C);
-GAME_FIELD_AT(Matrix3, m21, m21, 0x0E);
-GAME_FIELD_AT(Matrix3, m22, m22, 0x10);
 
 /* A control record (CONTROL_RECORD_BYTES). The 32-byte workspace records
  * share its prefix up to +$10 (cell, fraction and height fields), which is
@@ -439,35 +405,21 @@ GAME_RECORD_SIZE(PlaneTable, 0x10);
 /* The header of the polygon clipper's input: a shift and a vertex count; the
  * vertices (Point3) follow. */
 typedef struct GAME_PACKED ClipInput {
-    union GAME_PACKED {
-        uint32_t f00l;
-        struct GAME_PACKED {
-            uint16_t shift;
-            uint16_t count;
-
-};
-    }; /* +00 */
+    uint16_t shift; /* +00 */
+    uint16_t count; /* +02 */
     Point3 vertex[255]; /* +04: the polygon's vertices follow the header */
 } ClipInput;
 GAME_RECORD_SIZE(ClipInput, 0x5FE);
-GAME_FIELD_AT(ClipInput, f00l, f00l, 0x00);
 GAME_FIELD_AT(ClipInput, shift, shift, 0x00);
 GAME_FIELD_AT(ClipInput, count, count, 0x02);
 
 /* A screen position as two words (PROJECTED_PAIR, SEEKER_MARK);
  * PROJECTED_PAIR holds -1 in both when off screen. */
 typedef struct GAME_PACKED ScreenPair {
-    union GAME_PACKED {
-        struct GAME_PACKED {   /* first: the pair is two words in memory order, so the original's bytes convert word by word */
-            int16_t x;
-            int16_t y;
-
-};
-        uint32_t f00l;
-    }; /* +00 */
+    int16_t x; /* +00 */
+    int16_t y; /* +02 */
 } ScreenPair;
 GAME_RECORD_SIZE(ScreenPair, 0x04);
-GAME_FIELD_AT(ScreenPair, f00l, f00l, 0x00);
 GAME_FIELD_AT(ScreenPair, x, x, 0x00);
 GAME_FIELD_AT(ScreenPair, y, y, 0x02);
 
@@ -515,31 +467,17 @@ GAME_FIELD_AT(Matrix3L, m22, m22, 0x20);
 
 /* The two view-space points of a segment (SEGMENT_POINTS). */
 typedef struct GAME_PACKED SegmentPoints {
-    union GAME_PACKED {
-        uint32_t f00l;
-        struct GAME_PACKED {
-            int16_t x0;
-            int16_t y0;
-
-};
-    }; /* +00 */
+    int16_t x0; /* +00 */
+    int16_t y0; /* +02 */
     uint16_t z0; /* +04 */
-    union GAME_PACKED {
-        uint32_t x1;
-        struct GAME_PACKED {
-            int16_t f06w;
-            int16_t y1;
-
-};
-    }; /* +06 */
+    int16_t x1; /* +06 */
+    int16_t y1; /* +08 */
     uint16_t z1; /* +0A */
 } SegmentPoints;
 GAME_RECORD_SIZE(SegmentPoints, 0x0C);
-GAME_FIELD_AT(SegmentPoints, f00l, f00l, 0x00);
 GAME_FIELD_AT(SegmentPoints, x0, x0, 0x00);
 GAME_FIELD_AT(SegmentPoints, y0, y0, 0x02);
 GAME_FIELD_AT(SegmentPoints, z0, z0, 0x04);
-GAME_FIELD_AT(SegmentPoints, f06w, f06w, 0x06);
 GAME_FIELD_AT(SegmentPoints, x1, x1, 0x06);
 GAME_FIELD_AT(SegmentPoints, y1, y1, 0x08);
 GAME_FIELD_AT(SegmentPoints, z1, z1, 0x0A);

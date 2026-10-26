@@ -339,10 +339,10 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
                 int16_t test_x = (int16_t)(px + ((int16_t)(px - rx) >> 1));
                 int16_t test_z = (int16_t)(pz + ((int16_t)(pz - rz) >> 1));
                 if (!edge_side_negative(probe, dx, dz, test_x, test_z)) {
-                    int32_t dot = (int32_t)((uint32_t)((int32_t)selected->inverse.m02 *
-                                                candidate->inverse.m02) +
-                                              (uint32_t)((int32_t)selected->inverse.m22 *
-                                                candidate->inverse.m22));
+                    int32_t dot = (int32_t)((uint32_t)((int32_t)selected->inverse.m[0][2] *
+                                                candidate->inverse.m[0][2]) +
+                                              (uint32_t)((int32_t)selected->inverse.m[2][2] *
+                                                candidate->inverse.m[2][2]));
                     accepted = dot >= 0x0E000000;
                 }
             }

@@ -40,17 +40,17 @@ static uint32_t project_component(int16_t value, int16_t scale, int16_t depth,
 static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
                                            int16_t x, int16_t y,int triangle) {
     GridProjectionPoint point = {0};
-    uint32_t horizontal_first = signed_product(native_game_image.view_angle_matrix.m00, x);
-    uint32_t horizontal_second = signed_product(native_game_image.view_angle_matrix.m02, y);
-    uint32_t vertical_second = signed_product(native_game_image.view_angle_matrix.m12, y);
-    uint32_t depth_second = signed_product(native_game_image.view_angle_matrix.m22, y);
+    uint32_t horizontal_first = signed_product(native_game_image.view_angle_matrix.m[0][0], x);
+    uint32_t horizontal_second = signed_product(native_game_image.view_angle_matrix.m[0][2], y);
+    uint32_t vertical_second = signed_product(native_game_image.view_angle_matrix.m[1][2], y);
+    uint32_t depth_second = signed_product(native_game_image.view_angle_matrix.m[2][2], y);
     int16_t depth, vertical;
     int32_t depth_sum;
     point.horizontal_component = add_word((int16_t)right_eight(horizontal_first + horizontal_second), setup->base[0]);
-    point.vertical_first_product = signed_product(native_game_image.view_angle_matrix.m10, x);
+    point.vertical_first_product = signed_product(native_game_image.view_angle_matrix.m[1][0], x);
     point.vertical = right_eight(point.vertical_first_product + vertical_second);
     point.vertical = low_word(point.vertical, add_word((int16_t)point.vertical, setup->base[1]));
-    point.depth_first_product = signed_product(native_game_image.view_angle_matrix.m20, x);
+    point.depth_first_product = signed_product(native_game_image.view_angle_matrix.m[2][0], x);
     point.depth = right_eight(point.depth_first_product + depth_second);
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
@@ -109,16 +109,16 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     native_game_image.keep_line_style = 1;
     GRID_FRAME_BEGIN();
     GRID_FRAME_W16(-0x22, negative_kind_flag);
-    GRID_FRAME_W16(-6, native_game_image.projection_words.x); GRID_FRAME_W16(-4, input);
-    GRID_FRAME_W16(-2, native_game_image.projection_words.z);
+    GRID_FRAME_W16(-6, native_game_image.projection_words[0]); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-2, native_game_image.projection_words[2]);
     setup.shift = input >= -128 ? 3 : 0;
     table = ((input >= -128) ? (uint8_t *)&native_game_image.grid_table_near : ((input >= -224) ? (uint8_t *)&native_game_image.grid_table_mid : (uint8_t *)&native_game_image.grid_table_far));
     setup.count = ((const GameWord *)table)[0]; setup.bounds_limit = ((const GameWord *)table)[1];
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
-    setup.component_x = align_component(native_game_image.projection_words.x);
-    setup.component_y = align_component(native_game_image.projection_words.z);
+    setup.component_x = align_component(native_game_image.projection_words[0]);
+    setup.component_y = align_component(native_game_image.projection_words[2]);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
     pair_table = (((uint8_t *)native_game_image.grid_pairs)+(setup.shift ? 0xc : 0));
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);

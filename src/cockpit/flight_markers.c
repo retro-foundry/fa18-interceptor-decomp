@@ -40,9 +40,9 @@ static int32_t dot3(int16_t a, int16_t x, int16_t b, int16_t y, int16_t c, int16
 static int32_t transform_point(uint32_t offset, uint16_t x, uint16_t y, uint16_t z, uint16_t out[3]) {
     const Matrix3 *m = &native_game_image.view_angle_matrix;
     const int16_t xs = (int16_t)(x + (uint16_t)(offset >> 16)), ys = (int16_t)y, zs = (int16_t)(z + (uint16_t)offset);
-    out[0] = (uint16_t)dot3(m->m00, xs, m->m01, ys, m->m02, zs);
-    out[1] = (uint16_t)dot3(m->m10, xs, m->m11, ys, m->m12, zs);
-    const int32_t depth = dot3(m->m20, xs, m->m21, ys, m->m22, zs);
+    out[0] = (uint16_t)dot3(m->m[0][0], xs, m->m[0][1], ys, m->m[0][2], zs);
+    out[1] = (uint16_t)dot3(m->m[1][0], xs, m->m[1][1], ys, m->m[1][2], zs);
+    const int32_t depth = dot3(m->m[2][0], xs, m->m[2][1], ys, m->m[2][2], zs);
     out[2] = (uint16_t)depth;
     return depth;
 }
@@ -301,11 +301,11 @@ SceneLabelResult draw_scene_position_labels(void) {
         const int32_t py = (int32_t)(0u - origin[1]) >> 14;
         const int32_t pz = (int32_t)(screen_y - origin[2]) >> 14;
         /* Rotate: the first two rows land in offset and screen_y, the third in x. */
-        offset = (uint32_t)dot3(m->m00, (int16_t)px, m->m01, (int16_t)py, m->m02, (int16_t)pz);
-        screen_y = (uint32_t)dot3(m->m10, (int16_t)px, m->m11, (int16_t)py, m->m12, (int16_t)pz);
-        const uint32_t third = (uint32_t)((int32_t)m->m22 * (int16_t)pz);
+        offset = (uint32_t)dot3(m->m[0][0], (int16_t)px, m->m[0][1], (int16_t)py, m->m[0][2], (int16_t)pz);
+        screen_y = (uint32_t)dot3(m->m[1][0], (int16_t)px, m->m[1][1], (int16_t)py, m->m[1][2], (int16_t)pz);
+        const uint32_t third = (uint32_t)((int32_t)m->m[2][2] * (int16_t)pz);
         result = (SceneLabelResult){SCENE_LABEL_MATRIX_Z, (int32_t)third, {0}};
-        x = (uint32_t)((int32_t)((uint32_t)((int32_t)m->m20 * (int16_t)px) + (uint32_t)((int32_t)m->m21 * (int16_t)py) + third) >> 8);
+        x = (uint32_t)((int32_t)((uint32_t)((int32_t)m->m[2][0] * (int16_t)px) + (uint32_t)((int32_t)m->m[2][1] * (int16_t)py) + third) >> 8);
 
         V.current_colour = 2;
         project_view_point_mode((int16_t)offset, (int16_t)screen_y, (int16_t)x, -1, 0, 0);

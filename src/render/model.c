@@ -222,7 +222,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
             if(kind==3) {
                 int32_t distance[3];int32_t maximum=0;
                 for(int k=0;k<3;++k) {
-                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)native_game_image.projection_words.w[k]);
+                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)native_game_image.projection_words[k]);
                     if(distance[k]<0) distance[k]=(int32_t)(0u-(uint32_t)distance[k]);
                     if(distance[k]>maximum) maximum=distance[k];
                 }
@@ -233,9 +233,9 @@ static void record_finish(ControlRecord *record, int16_t timer) {
                 if(radius>127) radius=127;
             }
             int16_t point[3];int shift=native_game_image.bound_shift;
-            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words.x);
+            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words[0]);
             world[1]=vertical;
-            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words.z);
+            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words[2]);
             for(int k=0;k<3;++k) point[k]=(int16_t)shift_long(world[k],shift);
             draw_shape(point[0],point[1],point[2],(uint16_t)scale,(int8_t)kind,radius,(int16_t)shift);
             if(kind>=3) {
@@ -369,7 +369,7 @@ static int ground_face(StreamPtr *stream, unsigned variant) {
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
         Point3 *point = workspace_point(variant==0x60?(int32_t)word(stream):input+6*i);
-        native_game_image.clip_input.vertex[i].f00l = point->f00l;native_game_image.clip_input.vertex[i].z = point->z;
+        native_game_image.clip_input.vertex[i].x = point->x; native_game_image.clip_input.vertex[i].y = point->y;native_game_image.clip_input.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
     if(variant!=0x68) native_game_image.current_colour = word(stream);
@@ -442,7 +442,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
             Point3 *point = workspace_point((int32_t)word(stream));
-            native_game_image.clip_input.vertex[i].f00l = point->f00l;
+            native_game_image.clip_input.vertex[i].x = point->x; native_game_image.clip_input.vertex[i].y = point->y;
             native_game_image.clip_input.vertex[i].z = point->z;
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
@@ -465,7 +465,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         draw_scaled_stream_circle(*stream,(int16_t)native_storage_load16(frame_bytes-8));*stream+=6;
         /* C2EC82 clears its result but sets N with the -1 pair store.
          * C1F944 consequently ends this command sequence on rejection. */
-        return native_game_image.projected_pair.f00l==0xffffffffu?-1:1;
+        return (native_game_image.projected_pair.x==-1 && native_game_image.projected_pair.y==-1)?-1:1;
     }
     case 0x0fc: derive_shown_parallelogram_vertices(); return 0;
     case 0x100: derive_shown_midpoint_vertices(); return 0;
@@ -537,7 +537,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        native_game_image.clip_input.vertex[i].w[k] = (int16_t)(*(uint16_t *)(native_game_image.view_vertex_bytes + (int32_t)offsets[i] + 2*k));
+                        ((int16_t *)&native_game_image.clip_input.vertex[i])[k] = (int16_t)(*(uint16_t *)(native_game_image.view_vertex_bytes + (int32_t)offsets[i] + 2*k));
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
@@ -711,8 +711,8 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     if(canvas && canvas->atmosphere.active) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
-    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words.x),shift),
-        (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words.z),shift)};
+    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words[0]),shift),
+        (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words[2]),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     native_game_image.clip_input.shift = 0;
     for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));

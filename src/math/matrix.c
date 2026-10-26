@@ -36,15 +36,15 @@ void rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out) {
     sb_sa = (int16_t)mul14(sb, sa);
     cb_sa = (int16_t)mul14(cb, sa);
 
-    out->m00 = (int16_t)(((int32_t)cb * cc + (int32_t)sb_sa * sc) >> 14);
-    out->m01 = (int16_t)-(int16_t)mul14(ca, sc);
-    out->m02 = (int16_t)(((int32_t)sb * cc - (int32_t)cb_sa * sc) >> 14);
-    out->m10 = (int16_t)(((int32_t)cb * sc - (int32_t)sb_sa * cc) >> 14);
-    out->m11 = (int16_t)mul14(ca, cc);
-    out->m12 = (int16_t)(((int32_t)sb * sc + (int32_t)cb_sa * cc) >> 14);
-    out->m20 = (int16_t)-(int16_t)mul14(sb, ca);
-    out->m21 = (int16_t)-sa;
-    out->m22 = (int16_t)mul14(cb, ca);
+    out->m[0][0] = (int16_t)(((int32_t)cb * cc + (int32_t)sb_sa * sc) >> 14);
+    out->m[0][1] = (int16_t)-(int16_t)mul14(ca, sc);
+    out->m[0][2] = (int16_t)(((int32_t)sb * cc - (int32_t)cb_sa * sc) >> 14);
+    out->m[1][0] = (int16_t)(((int32_t)cb * sc - (int32_t)sb_sa * cc) >> 14);
+    out->m[1][1] = (int16_t)mul14(ca, cc);
+    out->m[1][2] = (int16_t)(((int32_t)sb * sc + (int32_t)cb_sa * cc) >> 14);
+    out->m[2][0] = (int16_t)-(int16_t)mul14(sb, ca);
+    out->m[2][1] = (int16_t)-sa;
+    out->m[2][2] = (int16_t)mul14(cb, ca);
 }
 
 void rotation_matrix8(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out) {
@@ -57,15 +57,15 @@ void rotation_matrix8(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out) {
     sb_sa = (int16_t)mul14(sb, sa);
     cb_sa = (int16_t)mul14(cb, sa);
 
-    out->m00 = high8((int32_t)cb * cc + (int32_t)sb_sa * sc);
-    out->m01 = (int16_t)-mul8(ca, sc);
-    out->m02 = high8((int32_t)sb * cc - (int32_t)cb_sa * sc);
-    out->m10 = high8((int32_t)cb * sc - (int32_t)sb_sa * cc);
-    out->m11 = mul8(ca, cc);
-    out->m12 = high8((int32_t)sb * sc + (int32_t)cb_sa * cc);
-    out->m20 = (int16_t)-mul8(sb, ca);
-    out->m21 = (int16_t)-(int16_t)(sa >> 6);
-    out->m22 = mul8(cb, ca);
+    out->m[0][0] = high8((int32_t)cb * cc + (int32_t)sb_sa * sc);
+    out->m[0][1] = (int16_t)-mul8(ca, sc);
+    out->m[0][2] = high8((int32_t)sb * cc - (int32_t)cb_sa * sc);
+    out->m[1][0] = high8((int32_t)cb * sc - (int32_t)sb_sa * cc);
+    out->m[1][1] = mul8(ca, cc);
+    out->m[1][2] = high8((int32_t)sb * sc + (int32_t)cb_sa * cc);
+    out->m[2][0] = (int16_t)-mul8(sb, ca);
+    out->m[2][1] = (int16_t)-(int16_t)(sa >> 6);
+    out->m[2][2] = mul8(cb, ca);
 }
 
 void alternate_rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out) {
@@ -78,15 +78,15 @@ void alternate_rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out)
     sc_sa = (int16_t)mul14(sc, sa);
     cc_sa = (int16_t)mul14(cc, sa);
 
-    out->m00 = (int16_t)(((int32_t)cc * cb - (int32_t)sc_sa * sb) >> 14);
-    out->m01 = (int16_t)-(int16_t)(((int32_t)sc * cb + (int32_t)cc_sa * sb) >> 14);
-    out->m02 = (int16_t)mul14(ca, sb);
-    out->m10 = (int16_t)mul14(sc, ca);
-    out->m11 = (int16_t)mul14(cc, ca);
-    out->m12 = sa;
-    out->m20 = (int16_t)-(int16_t)(((int32_t)cc * sb + (int32_t)sc_sa * cb) >> 14);
-    out->m21 = (int16_t)(((int32_t)sc * sb - (int32_t)cc_sa * cb) >> 14);
-    out->m22 = (int16_t)mul14(ca, cb);
+    out->m[0][0] = (int16_t)(((int32_t)cc * cb - (int32_t)sc_sa * sb) >> 14);
+    out->m[0][1] = (int16_t)-(int16_t)(((int32_t)sc * cb + (int32_t)cc_sa * sb) >> 14);
+    out->m[0][2] = (int16_t)mul14(ca, sb);
+    out->m[1][0] = (int16_t)mul14(sc, ca);
+    out->m[1][1] = (int16_t)mul14(cc, ca);
+    out->m[1][2] = sa;
+    out->m[2][0] = (int16_t)-(int16_t)(((int32_t)cc * sb + (int32_t)sc_sa * cb) >> 14);
+    out->m[2][1] = (int16_t)(((int32_t)sc * sb - (int32_t)cc_sa * cb) >> 14);
+    out->m[2][2] = (int16_t)mul14(ca, cb);
 }
 
 void two_angle_matrix(uint16_t a, uint16_t b, Matrix3 *out) {
@@ -95,15 +95,15 @@ void two_angle_matrix(uint16_t a, uint16_t b, Matrix3 *out) {
     sin_cos((Angle)(a >> 3), &sa, &ca);
     sin_cos((Angle)(b >> 3), &sb, &cb);
 
-    out->m00 = (int16_t)(cb >> 6);
-    out->m01 = 0;
-    out->m02 = (int16_t)(sb >> 6);
-    out->m10 = (int16_t)-mul8(sb, sa);
-    out->m11 = (int16_t)(ca >> 6);
-    out->m12 = mul8(cb, sa);
-    out->m20 = (int16_t)-mul8(sb, ca);
-    out->m21 = (int16_t)((int16_t)-sa >> 6);
-    out->m22 = mul8(cb, ca);
+    out->m[0][0] = (int16_t)(cb >> 6);
+    out->m[0][1] = 0;
+    out->m[0][2] = (int16_t)(sb >> 6);
+    out->m[1][0] = (int16_t)-mul8(sb, sa);
+    out->m[1][1] = (int16_t)(ca >> 6);
+    out->m[1][2] = mul8(cb, sa);
+    out->m[2][0] = (int16_t)-mul8(sb, ca);
+    out->m[2][1] = (int16_t)((int16_t)-sa >> 6);
+    out->m[2][2] = mul8(cb, ca);
 }
 
 int32_t scale_matrix_rows(Matrix3 *matrix, const int16_t scales[3]) {

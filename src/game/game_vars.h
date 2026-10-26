@@ -3430,13 +3430,13 @@ typedef struct GAME_PACKED GameData {
     uint16_t matrix_row_scales_02; /* +5A40 */
     uint16_t zoom_scale; /* +5A42: word: $20 (wide) .. $80 */
     uint8_t unknown_C45A44[8];
-    Point3 normalized; /* merged */
+    int16_t normalized[3]; /* merged: the normalised vector, x y z */
     uint32_t control_vector[3]; /* +5A52 */
     uint16_t control_vector_0c; /* +5A5E */
     uint16_t tracked_view; /* +5A60: word: VIEW_RECORD | VIEW_SIDE last aimed at */
     Point3L target_point; /* merged */
     uint32_t position_bias_08; /* +5A6E */
-    Point3 projection_words; /* merged */
+    int16_t projection_words[3]; /* merged: x y z words */
     int32_t projection_y; /* +5A78: long: its y */
     Point3L projection_origin; /* merged */
     int32_t attitude[3]; /* +5A88: the three angles, 1/80 degree (>> 3 = tenths); the low words are the mode-zero fallback limit (+5A8A), the heading outside contexts (+5A8C) and the branch-five selector limit (+5A92) */

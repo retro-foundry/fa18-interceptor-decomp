@@ -81,7 +81,7 @@ int clip_to_view_plane(const Point3 *p, int16_t qx, int16_t qy, int16_t qz, int 
     for (k = 0; k < 3; k++) far[k] = ((const WordTable *)p)->w[k];
     outside = view_plane_crossing(far, qx, qy, qz, axis, side, rounded, out);
     if (outside < 0) return 1;
-    for (k = 0; k < 3; k++) native_game_image.clip_point.w[k] = out[k];
+    for (k = 0; k < 3; k++) ((int16_t *)&native_game_image.clip_point)[k] = out[k];
     return outside;
 }
 

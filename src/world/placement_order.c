@@ -170,8 +170,8 @@ static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsig
             other = record_point(record, next);
             nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
             nz = asr32(neg32((int32_t)sub16(other->x, vertex->x) * -256), 6);
-            x = neg16(add16(add16(asr16(vertex->x, shift), record->x_fraction), native_game_image.projection_words.x));
-            z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words.z));
+            x = neg16(add16(add16(asr16(vertex->x, shift), record->x_fraction), native_game_image.projection_words[0]));
+            z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words[2]));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
 
@@ -313,9 +313,9 @@ void order_placement_cache(void) {
     native_game_image.anchor_index = last;
     reference = entry;
     read_record_pair(reference, &column, &row);
-    view = (OrderPoint){add32(neg16(native_game_image.projection_words.x), cell_step(sub16(native_game_image.grid_origin_x & 255u, column))),
+    view = (OrderPoint){add32(neg16(native_game_image.projection_words[0]), cell_step(sub16(native_game_image.grid_origin_x & 255u, column))),
                         0,
-                       add32(neg16(native_game_image.projection_words.z), cell_step(sub16(native_game_image.grid_origin_z & 255u, row)))};
+                       add32(neg16(native_game_image.projection_words[2]), cell_step(sub16(native_game_image.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */
     if (reference->head & 0x10u) {
         read_record_fields(control_record(reference->head), &anchor.x, &anchor.y, &anchor.z);

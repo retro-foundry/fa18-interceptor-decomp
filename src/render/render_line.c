@@ -251,7 +251,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
             /* The other end next: the two points change places. */
             SegmentPoint first = p;
             native_game_image.segment_points.x0 = q.x; native_game_image.segment_points.y0 = q.y; native_game_image.segment_points.z0 = q.z;
-            native_game_image.segment_points.f06w = first.x; native_game_image.segment_points.y1 = first.y; native_game_image.segment_points.z1 = first.z;
+            native_game_image.segment_points.x1 = first.x; native_game_image.segment_points.y1 = first.y; native_game_image.segment_points.z1 = first.z;
         }
     }
     result.line=draw_line_to_row_result(((int16_t)native_game_image.poly_vertex_words[0]), native_game_image.poly_vertex_words[1],

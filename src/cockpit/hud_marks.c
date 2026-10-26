@@ -226,7 +226,7 @@ void draw_target_box(void) {
         box_side(i, x, y);
         native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.selection_marker.f00l = native_game_image.target_mark.f00l;
+    native_game_image.selection_marker = native_game_image.target_mark;
     native_game_image.target_mark.x = 0xFFFF;
 }
 
