@@ -790,9 +790,9 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const int16_t lifetime=((int16_t)record->maneuver_timer);
         const uint8_t *stream;
         if(lifetime>0) {
-            record->f7C = record->f7C|1;
+            record->command_flags = record->command_flags|1;
             stream=(MODEL_AT(0xC3C982)+(lifetime>=5?0x4:lifetime<=2?0x32:0x24));
-        } else stream=(MODEL_AT(0xC3C982)+(lifetime==0 && (record->f7C&15)?0:0x40));
+        } else stream=(MODEL_AT(0xC3C982)+(lifetime==0 && (record->command_flags&15)?0:0x40));
         native_game_image.control_stream = stream;native_game_image.aux = stream;
         return aircraft_descriptor(MODEL_AT(0xC3C986),MODEL_FRAME);
     }

@@ -153,7 +153,7 @@ void reset_throttle_input_state(void) {
 }
 
 uint8_t dispatch_space_command_effect(void) {
-    uint8_t command = (uint8_t)(player_record()->f7C & 15);
+    uint8_t command = (uint8_t)(player_record()->command_flags & 15);
     if (command) return command;
     if (native_game_image.mode_select == 0x7D) {
         if (((int8_t)native_game_image.command_status_byte) < 0)
@@ -161,7 +161,7 @@ uint8_t dispatch_space_command_effect(void) {
         return command;
     }
     native_game_image.u599A.event_flag_byte_byte = (uint8_t)(native_game_image.u599A.event_flag_byte_byte | 4);
-    command = (uint8_t)(native_game_image.control[0].f63 & 0xF0);
+    command = (uint8_t)(native_game_image.control[0].weapon_state & 0xF0);
     if (command == 0x10) native_game_image.command_word = (uint16_t)(native_game_image.command_word | 8);
     else if (command) native_game_image.space_command_latch = 1;
     return command;

@@ -396,7 +396,7 @@ void draw_postflight_variant(void) {
 
     if (((int16_t)native_game_image.zoom_scale) != 0x80) return;
     record = viewed_control_record();
-    if ((record->f63 & 0xF0) != 0x10) {
+    if ((record->weapon_state & 0xF0) != 0x10) {
         if (native_game_image.selected_record < 0) goto transform;
         if (native_game_image.selection_marker_word <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
         goto display;

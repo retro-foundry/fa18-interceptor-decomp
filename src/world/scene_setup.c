@@ -58,7 +58,7 @@ static void clear_root_flags(void) {
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x01u);
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x04u);
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x02u);
-    player_record()->f7C = 0;
+    player_record()->command_flags = 0;
 }
 
 /* The pose an entry whose first word is not negative gives: the first two

@@ -177,7 +177,7 @@ finish:
 
 int submit_postflight_variant_record(PostflightVariantWork *work) {
     ControlRecord *viewed = control_record_at((int32_t)native_game_image.view_record);
-    uint16_t viewed_shift = viewed->f63 & 15u;
+    uint16_t viewed_shift = viewed->weapon_state & 15u;
     int32_t x = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_x, viewed_shift));
     int32_t y = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_z, viewed_shift));
     uint16_t offset = (uint16_t)((work->record_word & 0xFF00u) << 1);

@@ -141,7 +141,7 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 }
 
 static void step_seeker(int16_t tx, int16_t ty) {
-    uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->f63 & 0xF0;
+    uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->weapon_state & 0xF0;
     int16_t sx = native_game_image.seeker_mark.x, sy = native_game_image.seeker_mark.y;
     int fast = (native_game_image.warning_causes & 0x4000) != 0;
 
@@ -260,7 +260,7 @@ static int16_t distance(int16_t a, int16_t b) {
 
 void update_missile_cue(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
-    uint8_t kind = record->f63 & 0xF0;
+    uint8_t kind = record->weapon_state & 0xF0;
     int16_t x = native_game_image.seeker_mark.x, y = native_game_image.seeker_mark.y, reach;
     int on_target = 0;
 

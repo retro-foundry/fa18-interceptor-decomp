@@ -60,7 +60,7 @@ void set_selected_record_request(uint8_t level,const ContextPublicationHooks *h)
     value=record->f03;
     if(value&0x80u) return;
 
-    value=record->f7C; record->f7C = level?value|0x80u:value&0x7fu;
+    value=record->command_flags; record->command_flags = level?value|0x80u:value&0x7fu;
 
 }
 void clear_matching_record_selection(const ContextPublicationHooks *h) {

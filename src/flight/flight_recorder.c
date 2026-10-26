@@ -110,7 +110,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
     }
 
     if (!native_game_image.script_record) {
-        if (player->f7C & 0x0F) return;
+        if (player->command_flags & 0x0F) return;
         if (!native_game_image.post_input_event) {
             int8_t function = ((int8_t)native_game_image.function_key_level);
             /* C1B35A tests the stored byte before C1B35E clamps negative

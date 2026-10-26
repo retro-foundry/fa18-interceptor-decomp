@@ -98,7 +98,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
     uint32_t flags=native_game_image.event_bits;
     int index=-1;
     if(flags&0x40) index=0;
-    else if(!(record->f7C&15)) {
+    else if(!(record->command_flags&15)) {
         if(flags&0x80) index=1;
         else if(flags&1) index=2;
         else if(flags&4) index=3;

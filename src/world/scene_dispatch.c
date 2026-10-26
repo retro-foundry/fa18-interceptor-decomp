@@ -112,7 +112,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     }
 
     if (height) {
-        record->f7C = (uint8_t)(record->f7C | 0xE0u);
+        record->command_flags = (uint8_t)(record->command_flags | 0xE0u);
         record->target_speed = 0x2000;
         record->speed = 0x2000;
     }
@@ -120,7 +120,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     record->stores = 0x44;
     record->gun_rounds = 0x1F4;
     record->fuel = 0x0061A800u;
-    record->f63 = 0x3D;
+    record->weapon_state = 0x3D;
     record->marker_heading = 0xFF;
     record->control_flags = 0x06;
     record->control_flags = 0x10;

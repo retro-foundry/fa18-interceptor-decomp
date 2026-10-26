@@ -18,5 +18,5 @@ void native_hud_draw_stores(void) {
      * at $24/$44 and only decrement: each stream's terminator leaves colour
      * zero, independently of inherited glyph/column values in that case. */
     uint32_t count=native_game_image.pixel_masks[(uint16_t)centre&15];
-    draw_stores_icons(count,(uint8_t)(record->f63&0xf0));
+    draw_stores_icons(count,(uint8_t)(record->weapon_state&0xf0));
 }

@@ -218,7 +218,7 @@ void begin_mission_reset(void) {
 void prepare_player_record(void) {
     ControlRecord *p = player_record();
     p->f21 = (uint8_t)(p->f21 & ~1);
-    p->f63 = 0x0D;
+    p->weapon_state = 0x0D;
     reset_mission_objects();
     p->head = 0x148;
     p->head = (uint16_t)(p->head | 0x1080);
@@ -292,7 +292,7 @@ int paired_record_ready(ControlRecord *record) {
     }
     if ((record->control_flags & 0x60) != 0x60) return 0;
     if (!(record->flags & 0x01)) return 0;
-    cls = (uint8_t)(record->f63 & 0xF0);
+    cls = (uint8_t)(record->weapon_state & 0xF0);
     if (cls != 0x20 && cls != 0x30) return 0;
 ready:
     native_game_image.pair_override = 0;
@@ -419,7 +419,7 @@ void update_record_76_78(void) {
     if (r->f03 & 0x80) {
         next = 0;
     } else {
-        if ((int8_t)r->f7C >= 0) limit = (int16_t)(limit - (int16_t)(limit >> 2));
+        if ((int8_t)r->command_flags >= 0) limit = (int16_t)(limit - (int16_t)(limit >> 2));
         if (current <= limit) {
             next = (int16_t)(current - (int16_t)((int16_t)(current - limit) >> 5));
         } else {

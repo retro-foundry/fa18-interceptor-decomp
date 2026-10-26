@@ -52,7 +52,7 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
     x = (int16_t)(0x44 + native_game_image.span_origin_y);
     if (x >= 0 && x <= 0x13F) {
         int16_t y = (int16_t)(0xA3 + native_game_image.redraw_state_word);
-        status = (uint8_t)(record->f63 & 0xF0);
+        status = (uint8_t)(record->weapon_state & 0xF0);
         native_game_image.current_colour = status == 0x10 ? 1 : 0;
         plot_pixel(x, y);
         if (status != 0x10) native_game_image.current_colour = 4;

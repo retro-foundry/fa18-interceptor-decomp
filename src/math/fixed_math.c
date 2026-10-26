@@ -455,14 +455,14 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     if (dy < 0) dy = -dy;
     if (dx > 0x7F00 || dy > 0x7F00 || dz > 0x7F00) {
         r->range = 0x7FFF;
-        if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
+        if (native_game_image.script_record) r->weapon_state = (uint8_t)(r->weapon_state | 0xF0);
         return;
     }
     distance = (int16_t)magnitude3((int16_t)dx, (int16_t)dy, (int16_t)dz);
     r->range = distance;
     r->state = (uint8_t)(r->state | 0x01);
     if (distance > 0x36C0) {
-        if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
+        if (native_game_image.script_record) r->weapon_state = (uint8_t)(r->weapon_state | 0xF0);
         return;
     }
     if (distance > 0x1E00) {
@@ -473,15 +473,15 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     if (!native_game_image.script_record) return;
     if (distance > 0x1800) {
         r->range = 0x7FFF;
-        r->f63 = (uint8_t)(r->f63 | 0xF0);
+        r->weapon_state = (uint8_t)(r->weapon_state | 0xF0);
         return;
     }
     if (distance > 0x300) {
         uint8_t band = distance > 0xC00 ? 0x30 : 0x20;
-        r->f63 = (uint8_t)((r->f63 & 0x0F) | band);
+        r->weapon_state = (uint8_t)((r->weapon_state & 0x0F) | band);
         return;
     }
-    r->f63 = (uint8_t)((r->f63 & 0x0F) | 0x10);
+    r->weapon_state = (uint8_t)((r->weapon_state & 0x0F) | 0x10);
 }
 
 void classify_record_range(ControlRecord *r) {
@@ -499,7 +499,7 @@ void classify_record_range(ControlRecord *r) {
 
 void classify_selected_record_range(ControlRecord *r) {
     int16_t selected;
-    if (((int16_t)r->target_speed) >= 0x1200 && !(r->f7C & 0x70)) {
+    if (((int16_t)r->target_speed) >= 0x1200 && !(r->command_flags & 0x70)) {
         if (!native_game_image.bar_redraws_f) {
             native_game_image.bar_redraws_f = 1;
             play_context_tone_4(4);

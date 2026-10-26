@@ -111,7 +111,7 @@ BarDrawResult draw_mode_bar(void) {
              2, 0x202, 0x25, 0x3F, 0xFFFE);
     if (!counts_down(&native_game_image.bar_redraws_d)) return result;
     {
-        int index = (int8_t)(record->f7C & 0x7F) >> 5;
+        int index = (int8_t)(record->command_flags & 0x7F) >> 5;
         uint32_t mask = native_game_image.mode_masks[index];
         int32_t cursor = (int32_t)(0x1D88 + native_game_image.redraw_state_long);
         int16_t position = 0, shown_right = bound_span(&position, 2, &cursor), cut;

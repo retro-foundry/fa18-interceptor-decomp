@@ -178,7 +178,7 @@ void update_menu_context(const MenuContextHooks *h) {
     uint8_t saved=phase;
     status=((uint16_t)native_game_image.control[0].head);
     if(status&0x200) {
-        value=((uint8_t)native_game_image.control[0].f7C); value&=15;
+        value=((uint8_t)native_game_image.control[0].command_flags); value&=15;
 
         if(!value) {
             if(test_byte(h,&native_game_image.menu_context_flag)) {

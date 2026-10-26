@@ -303,7 +303,7 @@ if(w.record->object_type!=20) goto default_heading;
         working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(w.record->f02w)); w.speed=narrow_word(w.speed,w.speed&0x80);
         if((uint16_t)w.speed) { working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(w.record->target_speed)); if((int16_t)w.speed<0x100) goto no_heading; w.speed=narrow_word(w.speed,(uint16_t)((int16_t)w.speed>>1)); goto blend_heading; }
         working_word(&w.speed,h,FC_SPEED_WORD,0x1680); if(w.record->height>0x6c0) goto minimum_heading;
-        code=w.record->f7C; if((int8_t)code<0) memory_bit(h, &w.record->f7C, 7, FC_MEMORY_BIT_CHANGE);
+        code=w.record->command_flags; if((int8_t)code<0) memory_bit(h, &w.record->command_flags, 7, FC_MEMORY_BIT_CHANGE);
         working_word(&w.speed,h,FC_SPEED_WORD,0x600); goto minimum_heading;
     }
     w.auxiliary=((uint8_t *)&native_game_image.control[0]); working_byte(&w.speed,h,FC_SPEED_BYTE,(uint8_t)(w.record->view_link));

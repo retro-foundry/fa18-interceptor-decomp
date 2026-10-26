@@ -41,7 +41,7 @@ static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
 int select_flight_record_action(FlightActionState w,int allow_release,const FlightActionHooks *h) {
     uint8_t code;
     if(native_game_image.context_record) goto no_action;
-    w.source=player_record(); w.primary=byte_half(w.primary,(uint8_t)(w.source->f7C));
+    w.source=player_record(); w.primary=byte_half(w.primary,(uint8_t)(w.source->command_flags));
     if(allow_release) w.selector=byte_half(w.selector,(uint8_t)(w.primary));
     w.primary=byte_half(w.primary,w.primary&15); code=(uint8_t)w.primary;
     if(allow_release) {
@@ -125,7 +125,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             if(native_game_image.command_status_byte!=255) { w.primary=byte_half(w.primary,(uint8_t)(w.primary+1)); if((int8_t)w.primary>7) w.primary=byte_half(w.primary,1); }
             native_game_image.player_phase_01 = (uint8_t)((uint8_t)w.primary); w.primary=byte_half(w.primary,(uint8_t)(w.primary+1)); if((int8_t)w.primary>7) w.primary=byte_half(w.primary,1);
             w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary<<(3))); w.copy=((uint8_t *)(uintptr_t)(native_game_image.at_C23622)); w.primary=word_half(w.primary,(uint16_t)(((uint16_t)*(GameWord *)(((uint8_t *)w.copy) + ((uint32_t)(int32_t)(int16_t)w.primary))))); w=consume_input(h,FA_CLONE_MESSAGE,w);
-            native_game_image.command_status_byte = (uint8_t)(0xfe); saved_class=w.record->f63; w.selector=byte_half(w.selector,(uint8_t)(saved_class)); copy_record(&w,h); w.record->f63 = saved_class;
+            native_game_image.command_status_byte = (uint8_t)(0xfe); saved_class=w.record->weapon_state; w.selector=byte_half(w.selector,(uint8_t)(saved_class)); copy_record(&w,h); w.record->weapon_state = saved_class;
             w.record->record_index = 0; w.record->object_type = 17; w.record->f02b &= (uint8_t)~(1u << 0); w.record->kind = 0; w.record->controls = 0;
             w.x=9; w.y=1; w.z=word_half(w.z,(uint16_t)(0xff9f)); w=consume_input(h,FA_CLONE_PROJECTION,w);
             w.record->position_x = w.primary; w.record->position_y = w.selector; w.record->position_z = w.detail;
@@ -173,7 +173,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.selector=byte_half(w.selector,(uint8_t)(w.record->object_type)); w.selector=byte_half(w.selector,w.selector&0xf0); 
     if((uint8_t)w.selector==48) { w.coefficients=((uint8_t *)(uintptr_t)(native_game_image.at_C23A26)); w.primary=0; if(w.record->object_type!=48) w.primary=1; }
     else {
-        w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.detail=byte_half(w.detail,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
+        w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.detail=byte_half(w.detail,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)(w.source->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); 
         if((uint8_t)w.primary!=48) {
             w.selector=byte_half(w.selector,w.selector&0xf0); w.detail=byte_half(w.detail,w.detail&15);
             w.selector=byte_half(w.selector,(uint8_t)(w.selector-16)); w.primary=byte_half(w.primary,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)w.primary>>4);
@@ -246,11 +246,11 @@ static void try_record_action(FlightActionState w,const FlightActionHooks *h,int
     if(native_game_image.player_flags_g) { w.selector=word_half(w.selector,(uint16_t)w.selector>>1); }
     w.primary=word_half(w.primary,(uint16_t)(native_game_image.stream_skip)); w.primary=word_half(w.primary,w.primary&w.selector); if((uint16_t)w.primary) goto inactive;
 source_stores:
-    w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
+    w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.primary=byte_half(w.primary,(uint8_t)(w.source->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); 
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
     w.primary=(uint32_t)((uint32_t)(uintptr_t)(w.source)); w.primary-=0xc46184u; 
     if((uint16_t)w.primary==((uint16_t)native_game_image.view_record)) { native_game_image.fire_alert_countdown = 8; native_game_image.fire_state = (uint8_t)(0xfb); }
-    copy_record(&w,h); w.record->kind = 0; w.stats=native_game_image.mode_table; w.primary=byte_half(w.primary,(uint8_t)(w.record->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; 
+    copy_record(&w,h); w.record->kind = 0; w.stats=native_game_image.mode_table; w.primary=byte_half(w.primary,(uint8_t)(w.record->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; 
     w.record->object_type = kind==48?1:0; w.primary=word_half(w.primary,(uint16_t)(kind==48?20:0));
     if(w.source==player_record()) { increment_word(h,(uint16_t *)(w.stats+(kind==48?62:66))); native_game_image.mode_table_changed = 1; }
     apply_flight_record_action_motion(w,h); return;

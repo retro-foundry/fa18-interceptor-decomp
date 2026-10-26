@@ -271,7 +271,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t stores; /* +5F: two four-bit store counts (the HUD shows the high and the low nibble) */
     uint16_t gun_rounds; /* +60: 500 at the start; the cannon takes 3 per burst */
     uint8_t object_type; /* +62 */
-    uint8_t f63; /* +63 */
+    uint8_t weapon_state; /* +63: weapon class (high nibble: 1 gun), display mode (low nibble) */
     uint8_t control_flags; /* +64 */
     uint8_t controls; /* +65 */
     union GAME_PACKED {
@@ -291,7 +291,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t f78; /* +78 */
     uint8_t region_state; /* +7A: 3 once its region has placed it, 4 or 5 as it is released */
     uint8_t f7B; /* +7B */
-    uint8_t f7C; /* +7C */
+    uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
     uint8_t detail_shift; /* +7D */
     int16_t f7E; /* +7E */
     union GAME_PACKED {
@@ -392,7 +392,7 @@ GAME_FIELD_AT(ControlRecord, record_index, record_index, 0x5E);
 GAME_FIELD_AT(ControlRecord, stores, stores, 0x5F);
 GAME_FIELD_AT(ControlRecord, gun_rounds, gun_rounds, 0x60);
 GAME_FIELD_AT(ControlRecord, object_type, object_type, 0x62);
-GAME_FIELD_AT(ControlRecord, f63, f63, 0x63);
+GAME_FIELD_AT(ControlRecord, weapon_state, weapon_state, 0x63);
 GAME_FIELD_AT(ControlRecord, control_flags, control_flags, 0x64);
 GAME_FIELD_AT(ControlRecord, controls, controls, 0x65);
 GAME_FIELD_AT(ControlRecord, f66l, f66l, 0x66);
@@ -408,7 +408,7 @@ GAME_FIELD_AT(ControlRecord, f76, f76, 0x76);
 GAME_FIELD_AT(ControlRecord, f78, f78, 0x78);
 GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
 GAME_FIELD_AT(ControlRecord, f7B, f7B, 0x7B);
-GAME_FIELD_AT(ControlRecord, f7C, f7C, 0x7C);
+GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
 GAME_FIELD_AT(ControlRecord, f7E, f7E, 0x7E);
 GAME_FIELD_AT(ControlRecord, f80, f80, 0x80);

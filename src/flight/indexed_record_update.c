@@ -171,7 +171,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
     record->fuel = record->fuel + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-0x600);
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
-    if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
+    if (!(record->command_flags & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
     if (record->head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
@@ -223,7 +223,7 @@ static int16_t toward_bound_without_flag(IndexedRecordWork *work, int16_t bound)
     if (bound > 0x1FEF) bound = 0x1FEF;
     bound = (int16_t)(bound - work->attitude_adjustment);
     if (record->head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
-    if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
+    if (!(record->command_flags & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
     if (current < bound) {
@@ -335,7 +335,7 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     if ((h & 0xC000u) == 0xC000u) decay_outside_limit(word_6c, 7, 3);
     else if ((h & 0x0080u) && (record->head & 0x0800u) && *word_6c > 0x40)
         decay_outside_limit(word_6c, 15, 4);
-    else if ((h & 0x0080u) && (record->f7C & 0x80u))
+    else if ((h & 0x0080u) && (record->command_flags & 0x80u))
         decay_outside_limit(word_6c, 31, 5);
     else if (record->status & 1u) decay_outside_limit(word_6c, 3, 2);
     else if (record->state & 0x08u) use_bounded_decay = 1;

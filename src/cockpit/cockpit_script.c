@@ -11,7 +11,7 @@
 static ControlRecord *script_record(void) { return control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record))); }
 
 StreamPtr skip_for_type_3_to_6(StreamPtr script) {
-    int8_t type = (int8_t)(script_record()->f7C & 0x0F);
+    int8_t type = (int8_t)(script_record()->command_flags & 0x0F);
     return script + (type >= 3 && type <= 6 ? 8 : 0);
 }
 
@@ -31,13 +31,13 @@ StreamPtr select_workspace_script_block(StreamPtr script) {
 }
 
 StreamPtr skip_for_low_class(StreamPtr script) {
-    int8_t cls = (int8_t)((int8_t)(script_record()->f7C & 0x7F) >> 4);
+    int8_t cls = (int8_t)((int8_t)(script_record()->command_flags & 0x7F) >> 4);
     return script + (cls < 6 ? 2 : 0);
 }
 
 StreamPtr skip_to_type_block(StreamPtr script) {
     static const uint16_t block[7] = {0x00, 0x14, 0x52, 0x7C, 0xA6, 0xD0, 0xFA};
-    int8_t type = (int8_t)(script_record()->f7C & 0x0F);
+    int8_t type = (int8_t)(script_record()->command_flags & 0x0F);
     return script + (type <= 6 ? block[type] : 0);
 }
 

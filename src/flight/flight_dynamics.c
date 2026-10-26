@@ -190,7 +190,7 @@ height_warning:
     else { if(((int16_t)w.record->angle_z)<0x4b0) goto record_warning; }
     if(w.record->position_y<=0x1800) goto warning_nine; goto record_warning;
 action_warning:
-    w.detail=low_byte(w.detail,(uint8_t)(w.record->f7C)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(15))); if((uint8_t)w.detail) goto record_warning;
+    w.detail=low_byte(w.detail,(uint8_t)(w.record->command_flags)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(15))); if((uint8_t)w.detail) goto record_warning;
     w.primary<<=(6); if((int32_t)w.primary<w.record->position_y) goto record_warning;
     if(native_game_image.message_code==0xd02a) goto record_warning;
     or_long(h,&native_game_image.event_bits,64); w.primary=low_word(w.primary,(uint16_t)(0xd02a));
@@ -273,14 +273,14 @@ if((uint8_t)w.rate_y) native_game_image.update_mask = (uint8_t)((uint8_t)w.rate_
     if((int16_t)w.primary>2) goto action_decay;
     native_game_image.update_mask = (uint8_t)(255); w.rate_x=low_word(w.rate_x,(uint16_t)w.rate_x>>(2)); w.rate_z=low_word(w.rate_z,(uint16_t)w.rate_z>>(2)); w.rate_x=low_word(w.rate_x,(uint16_t)(w.rate_x-3)); w.rate_x=low_word(w.rate_x,(uint16_t)(0u-w.rate_x)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z-3)); w.rate_z=low_word(w.rate_z,(uint16_t)(0u-w.rate_z)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_x))); w.record->region_square = (uint8_t)w.rate_z;
 action_decay:
-    w.primary=low_byte(w.primary,(uint8_t)(w.record->f7C)); w.detail=low_byte(w.detail,(uint8_t)(w.primary)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(15)));
+    w.primary=low_byte(w.primary,(uint8_t)(w.record->command_flags)); w.detail=low_byte(w.detail,(uint8_t)(w.primary)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(15)));
     if((uint8_t)w.primary) {
         
         if((int8_t)w.primary>6) { w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); if((int8_t)w.primary>6) goto store_action; w.primary=0; }
         w.primary=low_byte(w.primary,(uint8_t)(w.primary+1)); 
         if((int8_t)w.primary>6) { if(!((w.record->f03 & (1u << 5)) != 0)) w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); else { w.primary=low_byte(w.primary,0); (w.record->f02w &= 0xffdf); } }
 store_action:
-        w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.detail))); w.record->f7C = (uint8_t)w.primary;
+        w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.detail))); w.record->command_flags = (uint8_t)w.primary;
     }
     w.primary=low_byte(w.primary,(uint8_t)(w.detail)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(15)));
     if((int8_t)w.detail>0) w.detail=low_byte(w.detail,(uint8_t)(w.detail-16));
@@ -288,7 +288,7 @@ store_action:
         old_byte=(uint8_t)w.detail; w.detail&=~128u; if((int8_t)w.detail>=96) goto view_decay;
         w.detail=low_byte(w.detail,(uint8_t)(w.detail+16)); old_byte=(uint8_t)w.detail; w.detail|=128;
     } else goto view_decay;
-    w.detail=low_byte(w.detail,(uint8_t)(w.detail|(w.primary))); w.record->f7C = (uint8_t)w.detail; native_game_image.bar_redraws_d = 3;
+    w.detail=low_byte(w.detail,(uint8_t)(w.detail|(w.primary))); w.record->command_flags = (uint8_t)w.detail; native_game_image.bar_redraws_d = 3;
 view_decay:
     if(!native_game_image.script_record) {
         w.detail=low_byte(w.detail,(uint8_t)(native_game_image.script_count));
@@ -322,7 +322,7 @@ resume_candidate: w=restore_rates(w,saved,h);
 collision_position:
     load_longs(&w,(uint8_t *)w.record+20,0x1c,h); w.x&=(0x3fffff); w.z&=(0x3fffff); w=publish_record_coordinates(w,h); w.x=low_word(w.x,(uint16_t)(w.record->speed));
 if((uint16_t)w.detail) goto collision_class;
-    w.y=low_byte(w.y,(uint8_t)(w.record->f7C)); w.y=low_byte(w.y,(uint8_t)(w.y&(15))); if((uint8_t)w.y) goto collision_status;
+    w.y=low_byte(w.y,(uint8_t)(w.record->command_flags)); w.y=low_byte(w.y,(uint8_t)(w.y&(15))); if((uint8_t)w.y) goto collision_status;
 if(w.primary&16) { w.record->f03 |= (uint8_t)(1u << 7); goto collision_speed; }
     if(!test_byte(h,&native_game_image.menu_context_flag)) goto record_timer; if((int16_t)w.primary>32) goto collision_speed;
     if(change_bit(h,&w.record->f00b,7,1)) goto collision_speed; if((int16_t)w.x>960) goto collision_speed;
@@ -689,9 +689,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         ((ControlRecord *)w.root)->view_link=(uint8_t)((uint8_t)w.detail); ((ControlRecord *)w.root)->cell_x=(uint16_t)((uint16_t)w.x); ((ControlRecord *)w.root)->cell_z=(uint16_t)((uint16_t)w.y); ((ControlRecord *)w.root)->x_fraction=(uint16_t)((uint16_t)w.z); ((ControlRecord *)w.root)->z_fraction=(uint16_t)((uint16_t)w.rate_x); ((ControlRecord *)w.root)->height=(uint32_t)(w.rate_y);
         w.z=sign_word(w.z); w.rate_x=sign_word(w.rate_x); w.z<<=(8); w.rate_y<<=(8); w.rate_x<<=(8);
 
-        if(w.rate_y) { ((ControlRecord *)w.root)->f7C|=(uint8_t)(1u<<7); ((ControlRecord *)w.root)->f7C|=96; ((ControlRecord *)w.root)->target_speed=0x2000; ((ControlRecord *)w.root)->speed=0x2000; }
+        if(w.rate_y) { ((ControlRecord *)w.root)->command_flags|=(uint8_t)(1u<<7); ((ControlRecord *)w.root)->command_flags|=96; ((ControlRecord *)w.root)->target_speed=0x2000; ((ControlRecord *)w.root)->speed=0x2000; }
         ((ControlRecord *)w.root)->head|=0x140; ((ControlRecord *)w.root)->head&=0x7fff; ((ControlRecord *)w.root)->stores=68; ((ControlRecord *)w.root)->gun_rounds=500; ((ControlRecord *)w.root)->fuel=0x61a800;
-        ((ControlRecord *)w.root)->f63=61; ((ControlRecord *)w.root)->marker_heading=(uint8_t)(255); ((ControlRecord *)w.root)->control_flags=6; ((ControlRecord *)w.root)->control_flags=16;
+        ((ControlRecord *)w.root)->weapon_state=61; ((ControlRecord *)w.root)->marker_heading=(uint8_t)(255); ((ControlRecord *)w.root)->control_flags=6; ((ControlRecord *)w.root)->control_flags=16;
         w.x=sign_word(w.x); w.y=sign_word(w.y); w.x=swapped(w.x); w.y=swapped(w.y); w.x<<=(6); w.y<<=(6); w.x+=(uint32_t)(w.z); w.y+=(uint32_t)(w.rate_x);
         ((ControlRecord *)w.root)->position_x=(uint32_t)(w.x); ((ControlRecord *)w.root)->position_y=(uint32_t)(w.rate_y); ((ControlRecord *)w.root)->position_z=(uint32_t)(w.y);
         w.z=0; w.rate_x=0; w.rate_y=0; w.record=(ControlRecord *)w.root;

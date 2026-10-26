@@ -83,7 +83,7 @@ TextDrawResult draw_scale_readout(void) {
 
     if ((int8_t)native_game_image.scale_redraws <= 0) return (TextDrawResult){0};
     native_game_image.scale_redraws = (uint8_t)(native_game_image.scale_redraws - 1);
-    mode = viewed()->f63 & 15;
+    mode = viewed()->weapon_state & 15;
     show(mode == 9 ? 2 : mode == 0xB ? 10 : 40);
     return small_readout(3, native_game_image.text_line, native_game_image.text_line + 3, 3, 0, text_layout(native_game_image.layout_three), 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
 }
@@ -207,7 +207,7 @@ void draw_grid_x_readout(void) {
 
 void draw_weapon_readout(void) {
     ControlRecord *record = viewed_control_record();
-    uint8_t kind = record->f63 & 0xF0, stores = record->stores;
+    uint8_t kind = record->weapon_state & 0xF0, stores = record->stores;
     Text line;
 
     native_game_image.current_colour = 13;
@@ -271,7 +271,7 @@ void draw_load_readout(void) {
 }
 
 void draw_shoot_cue(void) {
-    int gun = (viewed()->f63 & 0xF0) == 0x10;
+    int gun = (viewed()->weapon_state & 0xF0) == 0x10;
     Text line = text_line(6, ((gun) ? (uint8_t *)&native_game_image.text_shoot[0] : (uint8_t *)&native_game_image.text_in_range[0]), text_layout(native_game_image.layout_eight), 0x1440, 0x18);
 
     native_game_image.current_colour = 13;
@@ -296,7 +296,7 @@ void draw_three_digits(const GameWord *layout, uint32_t rows) {
 
 void draw_weapon_status(void) {
     ControlRecord *record = viewed_control_record();
-    uint8_t kind = record->f63 & 0xF0, stores = record->stores;
+    uint8_t kind = record->weapon_state & 0xF0, stores = record->stores;
     SmallText top = small_text_line(3, native_game_image.text_line, text_layout(native_game_image.layout_status), 0x1CC6, 6, 4, SMALL_DRAW, 1);
     SmallText bottom = small_text_line(3, native_game_image.text_line, text_layout(native_game_image.layout_status), 0x1B86, 6, 4, SMALL_DRAW, 1);
     int16_t left;
