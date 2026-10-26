@@ -65,7 +65,7 @@ static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, i
         p = (OrderPoint){out[0], out[1], out[2]};
 
         if (cells) {
-            uint16_t cell = entry->cell;
+            uint16_t cell = (uint16_t)entry->extra;
             p.x = add32(p.x, cell_step(sub16(cell >> 8, column)));
             p.z = add32(p.z, cell_step(sub16(cell & 255u, row)));
         }
@@ -357,7 +357,7 @@ void order_placement_cache(void) {
                 p = position(entry, column, row, 1);
                 if (outside(p, ref, 0xA00)) break;
             }
-            entry->relation = entry->relation | relation(reference, entry, column, row, view);
+            entry->descriptor |= (uint32_t)(uint16_t)relation(reference, entry, column, row, view) << 16;
         }
         classified = add16(classified, 1);
         native_game_image.classified_count = classified;
@@ -376,8 +376,8 @@ void order_placement_cache(void) {
         for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
         scratch = ((PlacementEntry *)native_game_image.view_vertex_bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
-            if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == BEHIND) {
-                scratch->relation = scratch->relation & 0x0FFFu;
+            if (((int16_t)scratch->head) >= 0 && ((scratch->descriptor >> 16) & 0xC000u) == BEHIND) {
+                scratch->descriptor &= 0x0FFFFFFFu;
                 copy_record(scratch, out); ++out;
                 scratch->head = -1;
             }
@@ -386,8 +386,8 @@ void order_placement_cache(void) {
         ++out;
         scratch = ((PlacementEntry *)native_game_image.view_vertex_bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
-            if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == FRONT) {
-                scratch->relation = scratch->relation & 0x0FFFu;
+            if (((int16_t)scratch->head) >= 0 && ((scratch->descriptor >> 16) & 0xC000u) == FRONT) {
+                scratch->descriptor &= 0x0FFFFFFFu;
                 copy_record(scratch, out); ++out;
             }
         }

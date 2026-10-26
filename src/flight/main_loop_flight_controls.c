@@ -361,8 +361,8 @@ if(w.record->range>0x480) goto select_record_reference;
     w.route=((uint8_t *)&native_game_image.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.value)));
     for(;;) {
         const Waypoint *row=((Waypoint *)w.route);
-        working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->cells));
-        if(w.value==(((uint32_t)w.record->view_a << 16) | w.record->view_b)) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->fractions)); if(w.value==(((uint32_t)w.record->view_c << 16) | w.record->view_d)) break; }
+        working_long(&w.value,h,FC_VALUE_LONG,(((uint32_t)(uint16_t)row->cell_x << 16) | (uint16_t)row->cell_z));
+        if(w.value==(((uint32_t)w.record->view_a << 16) | w.record->view_b)) { working_long(&w.value,h,FC_VALUE_LONG,(((uint32_t)(uint16_t)row->x_fraction << 16) | (uint16_t)row->z_fraction)); if(w.value==(((uint32_t)w.record->view_c << 16) | w.record->view_d)) break; }
         w.route+=10; value=row[1].cell_x;
         if((int16_t)value<0) { native_game_image.error_code = 0x35; w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }

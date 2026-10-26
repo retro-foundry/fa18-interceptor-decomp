@@ -9,28 +9,16 @@
  * (create_record) or is held (set_record_view copies it into +$2C..+$37) at that cell, fraction and height; a table of
  * them is a route, ended by a negative cell. */
 typedef struct GAME_PACKED Waypoint {
-    union GAME_PACKED {
-        uint32_t cells;
-        struct GAME_PACKED {
-            int16_t cell_x;
-            int16_t cell_z;
-        };
-    }; /* +00 */
-    union GAME_PACKED {
-        uint32_t fractions;
-        struct GAME_PACKED {
-            int16_t x_fraction;
-            int16_t z_fraction;
-        };
-    }; /* +04 */
+    int16_t cell_x; /* +00 */
+    int16_t cell_z; /* +02 */
+    int16_t x_fraction; /* +04 */
+    int16_t z_fraction; /* +06 */
     int16_t height; /* +08 */
 } Waypoint;
 GAME_RECORD_SIZE(Waypoint, 0x0A);
 GAME_FIELD_AT(Waypoint, cell_x, cell_x, 0x00);
-GAME_FIELD_AT(Waypoint, cells, cells, 0x00);
 GAME_FIELD_AT(Waypoint, cell_z, cell_z, 0x02);
 GAME_FIELD_AT(Waypoint, x_fraction, x_fraction, 0x04);
-GAME_FIELD_AT(Waypoint, fractions, fractions, 0x04);
 GAME_FIELD_AT(Waypoint, z_fraction, z_fraction, 0x06);
 GAME_FIELD_AT(Waypoint, height, height, 0x08);
 

@@ -25,23 +25,12 @@ typedef struct GAME_PACKED SceneMotionLocals {
         };
     };
     uint8_t unknown_12[8];
-    union GAME_PACKED {
-        uint32_t counters;              /* -0A: cleared as one long */
-        struct GAME_PACKED {
-            uint16_t records_seen;      /* -0A: record descriptors visited (at most 6) */
-            uint16_t visited;           /* -08: descriptors scanned */
-        };
-    };
+    uint16_t records_seen;              /* -0A: record descriptors visited (at most 6) */
+    uint16_t visited;                   /* -08: descriptors scanned */
     uint16_t limit;                     /* -06: the number of descriptors to scan (emitted count) */
     uint8_t model_flags;                /* -04: the model's flag byte (bit 4 the convex mesh test) */
     uint8_t unknown_03[1];
-    union GAME_PACKED {
-        uint16_t head;                  /* -02: the placement head word */
-        struct GAME_PACKED {
-            uint8_t head_index;         /* -02: its first byte, as the 68000 holds it */
-            uint8_t head_flags;         /* -01: its second byte (bit 4 a record, bit 6 skip) */
-        };
-    };
+    uint16_t head;                      /* -02: the placement head word: the model index in the high byte, the flags (bit 4 a record, bit 6 skip) in the low */
     uint8_t unknown_3C[8];
     uint32_t argument_index;            /* +08 from A6: the record index the routine was handed */
 } SceneMotionLocals;
@@ -58,8 +47,6 @@ GAME_FIELD_AT(SceneMotionLocals, visited, visited, 0x34);
 GAME_FIELD_AT(SceneMotionLocals, limit, limit, 0x36);
 GAME_FIELD_AT(SceneMotionLocals, model_flags, model_flags, 0x38);
 GAME_FIELD_AT(SceneMotionLocals, head, head, 0x3A);
-GAME_FIELD_AT(SceneMotionLocals, head_index, head_index, 0x3A);
-GAME_FIELD_AT(SceneMotionLocals, head_flags, head_flags, 0x3B);
 GAME_FIELD_AT(SceneMotionLocals, argument_index, argument_index, 0x44);
 
 /* The stack frame project_scene_motion works in

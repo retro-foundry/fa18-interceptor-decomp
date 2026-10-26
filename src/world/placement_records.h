@@ -11,54 +11,27 @@
  * the reference in the top two bits of the descriptor's high word. */
 typedef struct GAME_PACKED PlacementEntry {
     uint16_t head; /* +00: the model index in the high byte, the flags in the low */
-    union GAME_PACKED {
-        uint32_t descriptor;   /* the model descriptor's address; the ordering pass keeps relation flags in the top bits */
-        /* The halves of that long: `relation` is the high half. */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-            uint16_t descriptor_low; uint16_t relation;
-#else
-            uint16_t relation; uint16_t descriptor_low;
-#endif
-        };
-    }; /* +02 */
+    uint32_t descriptor; /* +02: the model descriptor's address; the ordering pass keeps relation flags in the top bits (the high half of the long is the relation) */
     int16_t x; /* +06 */
     int16_t y; /* +08 */
     int16_t z; /* +0A */
-    union GAME_PACKED {
-        uint32_t extra;
-        struct GAME_PACKED {   /* the halves of that long, in the order of its value */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-            uint16_t cell;
-            uint8_t unknown_0C[2];
-#else
-            uint8_t unknown_0C[2];
-            uint16_t cell;
-#endif
-        };
-    }; /* +0C */
+    uint32_t extra; /* +0C: the low half (+0E) is the cell */
     int16_t distance; /* +10 */
     uint8_t rate_countdown; /* +12 */
     uint8_t visit_counter; /* +13 */
-    union GAME_PACKED {
-        uint32_t l14; /* +14 */
-        /* The word at +14 is read and written in place (the previous result), so its member keeps memory order. */
-        struct GAME_PACKED { uint16_t previous_gate; uint8_t unknown_16[2]; };
-    };
+    uint16_t previous_gate; /* +14: read and written in place (the previous result) */
+    uint16_t unknown_16; /* +16 */
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
 GAME_FIELD_AT(PlacementEntry, head, head, 0x00);
 GAME_FIELD_AT(PlacementEntry, descriptor, descriptor, 0x02);
-GAME_FIELD_AT(PlacementEntry, relation, relation, 0x02);
 GAME_FIELD_AT(PlacementEntry, x, x, 0x06);
 GAME_FIELD_AT(PlacementEntry, y, y, 0x08);
 GAME_FIELD_AT(PlacementEntry, z, z, 0x0A);
 GAME_FIELD_AT(PlacementEntry, extra, extra, 0x0C);
-GAME_FIELD_AT(PlacementEntry, cell, cell, 0x0E);
 GAME_FIELD_AT(PlacementEntry, distance, distance, 0x10);
 GAME_FIELD_AT(PlacementEntry, rate_countdown, rate_countdown, 0x12);
 GAME_FIELD_AT(PlacementEntry, visit_counter, visit_counter, 0x13);
-GAME_FIELD_AT(PlacementEntry, previous_gate, previous_gate, 0x14);
 
 
 /* A plane of a plane-list model: a point (x, z) and its normal. */

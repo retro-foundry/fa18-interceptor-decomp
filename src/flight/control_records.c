@@ -144,7 +144,7 @@ void flag_all_records(void) {
 void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
     uint16_t head = entry->head;
     if (!(head & 0x10)) {
-        uint16_t pair = entry->cell;
+        uint16_t pair = (uint16_t)entry->extra;
         *low = (int16_t)(pair & 0xFF);
         *high = (int16_t)(pair >> 8);
     } else {
@@ -769,8 +769,8 @@ void refresh_record_view_from_table(ControlRecord *record) {
         return;
 
     entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->view_entry]))));
-    while (entry->cells != (((uint32_t)record->view_a << 16) | record->view_b) ||
-           entry->fractions != (((uint32_t)record->view_c << 16) | record->view_d)) {
+    while (entry->cell_x != (int16_t)record->view_a || entry->cell_z != (int16_t)record->view_b ||
+           entry->x_fraction != (int16_t)record->view_c || entry->z_fraction != (int16_t)record->view_d) {
         ++entry;
         if (entry->cell_x < 0) {
             native_game_image.error_code = 0x35;
