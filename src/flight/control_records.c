@@ -345,13 +345,13 @@ void record_position_history(void) {
         length = (int8_t)(native_game_image.history_count - 1);
         if (length >= 5) length = 4;
     } else {
-        length = (int8_t)record->f3D;
+        length = (int8_t)record->history_length;
         if (length == 0 || --length <= 0) {
             native_game_image.history_count = 0;
             native_game_image.history_next = 0;
         }
     }
-    record->f3D = (uint8_t)length;
+    record->history_length = (uint8_t)length;
 }
 
 static uint8_t *collect_in(uint8_t *base, int stride, uint8_t kind, int16_t column, int16_t row,
@@ -766,7 +766,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
         (record->f02b & 1u) || record->range > 0x480)
         return;
 
-    entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
+    entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->view_entry]))));
     while (entry->cells != record->view_pair_ab ||
            entry->fractions != record->view_pair_cd) {
         ++entry;

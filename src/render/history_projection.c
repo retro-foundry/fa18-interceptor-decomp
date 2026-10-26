@@ -27,7 +27,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
     record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     work->record = record;
     work->direction = -1;
-    work->remaining = ((int8_t)record->f3D);
+    work->remaining = ((int8_t)record->history_length);
     work->slot_index = ((int8_t)native_game_image.history_count) >= 6 ? ((int8_t)native_game_image.history_next) : 0;
     if (work->remaining <= 0) return 0;
     work->active = 1;
@@ -48,7 +48,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
         uint8_t slot = (uint8_t)(native_game_image.history_next - native_game_image.history_count);
         work->direction = 0;
         if (((int8_t)native_game_image.history_count) < 6) slot = (uint8_t)(slot - 1u);
-        slot = (uint8_t)(slot + record->f3D);
+        slot = (uint8_t)(slot + record->history_length);
         if ((int8_t)slot < 0) slot = (uint8_t)(slot + native_game_image.history_count);
         work->slot_index = (int8_t)slot;
     }
@@ -146,7 +146,7 @@ uint16_t draw_history_projection(HistoryProjectionWork *work) {
         if (radius > 0x7F) radius = 0x7F;
         radius_pack = (radius_pack & 0xFFFF0000u) | (uint16_t)radius;
         work->final_interpolated = work->previous_radius >= 0 &&
-                                   ((int8_t)work->record->f3D) > 1;
+                                   ((int8_t)work->record->history_length) > 1;
         for (i = 0; i < 3; ++i) work->final_prior[i] = work->previous[i];
         if (work->final_interpolated) {
             int shift = (work->previous_shift - work->shift) & 63;

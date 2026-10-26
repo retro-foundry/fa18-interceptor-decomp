@@ -270,7 +270,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
         return;
     case POSTFLIGHT_RESTORE_RECORD:
         ((void)0);
-        value=record->f3A;
+        value=record->view_entry;
         { const uint8_t *table=((uint8_t *)&native_game_image.view_parameter_table);
           unsigned i;
           int16_t words[5];

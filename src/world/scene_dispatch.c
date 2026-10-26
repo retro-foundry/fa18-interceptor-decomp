@@ -63,7 +63,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     record->detail_shift = kind;
     record->object_type = type;
     record->record_index = index;
-    record->f3A = (uint8_t)((source_word >> 8) & 0x7Fu);
+    record->view_entry = (uint8_t)((source_word >> 8) & 0x7Fu);
     if (flags & 0x8000u) record->flags = record->flags | 8u;
     else if ((type & 0xF0u) == 0x10u)
         native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1);

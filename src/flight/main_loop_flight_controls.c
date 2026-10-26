@@ -357,7 +357,7 @@ route_motion:
 if(w.record->kind!=8) goto select_record_reference;
     if(((w.record->f02b & (1u << 0)) != 0)) goto select_record_reference;
 if(w.record->range>0x480) goto select_record_reference;
-    working_long(&w.value,h,FC_VALUE_LONG,0); working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->f3A)); working_add_word(&w.value,h,FC_VALUE_ADD_WORD,(uint16_t)(w.value));
+    working_long(&w.value,h,FC_VALUE_LONG,0); working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->view_entry)); working_add_word(&w.value,h,FC_VALUE_ADD_WORD,(uint16_t)(w.value));
     w.route=((uint8_t *)&native_game_image.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.value)));
     for(;;) {
         const Waypoint *row=((Waypoint *)w.route);

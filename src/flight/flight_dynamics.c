@@ -653,7 +653,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         do { w.record->f00l = 0; w.record=(ControlRecord *)((uint8_t *)w.record+(4)); } while(decrement(&w.y,DY_Y,h));
         w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->detail_shift)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); w.x=low_byte(w.x,(uint8_t)(w.x|(w.z))); ((ControlRecord *)w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
         ((ControlRecord *)w.root)->object_type=(uint8_t)((uint8_t)w.primary); w.primary=swapped(w.primary); ((ControlRecord *)w.root)->record_index=(uint8_t)((uint8_t)w.detail);
-        w.detail=low_word(w.detail,(uint16_t)(e->slot_link)); w.geometry+=2; w.x=low_word(w.x,(uint16_t)(w.detail)); w.x=low_word(w.x,(uint16_t)(w.x&(0x7f00))); w.x=low_word(w.x,(uint16_t)w.x>>(8)); ((ControlRecord *)w.root)->f3A=(uint8_t)((uint8_t)w.x);
+        w.detail=low_word(w.detail,(uint16_t)(e->slot_link)); w.geometry+=2; w.x=low_word(w.x,(uint16_t)(w.detail)); w.x=low_word(w.x,(uint16_t)(w.x&(0x7f00))); w.x=low_word(w.x,(uint16_t)w.x>>(8)); ((ControlRecord *)w.root)->view_entry=(uint8_t)((uint8_t)w.x);
         w.x=low_word(w.x,(uint16_t)(e->view_offset)); w.geometry+=2; w=geometry_table(w,w.x,h);
         w.x=low_word(w.x,(uint16_t)(e->flags)); w.geometry+=2; w.y=low_word(w.y,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x8000)));
         if((uint16_t)w.x) ((ControlRecord *)w.root)->flags|=(uint8_t)(1u<<3);
@@ -778,7 +778,7 @@ dispatch:
     if(native_game_image.mode_select!=5) goto action_index;
     if(!((w.record->flags & (1u << 3)) != 0)) goto action_index;
 if(((int16_t)w.record->maneuver_timer)>0) goto action_index;
-    w.record->kind = 8; w.primary=0; w.primary=low_byte(w.primary,(uint8_t)(w.record->f3A)); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
+    w.record->kind = 8; w.primary=0; w.primary=low_byte(w.primary,(uint8_t)(w.record->view_entry)); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     w=geometry_table(w,w.primary,h);
     if(((int16_t)(*(uint16_t *)w.table))<0) goto action_index;
     load_words(&w,((uint8_t *)w.table),31,-1,h); store_values(w,(uint8_t *)w.record+44,15,0,h); w.z=sign_word(w.z); w.record->view_e = w.z; goto redispatch;

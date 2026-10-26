@@ -234,10 +234,10 @@ typedef struct GAME_PACKED ControlRecord {
     uint32_t view_e; /* +34 */
     uint8_t view_link; /* +38 */
     uint8_t f39; /* +39 */
-    uint8_t f3A; /* +3A */
+    uint8_t view_entry; /* +3A: index into the view parameter table */
     uint8_t unknown_3B[1];
     uint8_t f3C; /* +3C */
-    uint8_t f3D; /* +3D */
+    uint8_t history_length; /* +3D: samples in the position history */
     union GAME_PACKED {
         struct GAME_PACKED {
             int32_t direction_x; /* +3E: the direction it steers along (the matrix update tracks it, range $7D0) */
@@ -370,9 +370,9 @@ GAME_FIELD_AT(ControlRecord, view_d, view_d, 0x32);
 GAME_FIELD_AT(ControlRecord, view_e, view_e, 0x34);
 GAME_FIELD_AT(ControlRecord, view_link, view_link, 0x38);
 GAME_FIELD_AT(ControlRecord, f39, f39, 0x39);
-GAME_FIELD_AT(ControlRecord, f3A, f3A, 0x3A);
+GAME_FIELD_AT(ControlRecord, view_entry, view_entry, 0x3A);
 GAME_FIELD_AT(ControlRecord, f3C, f3C, 0x3C);
-GAME_FIELD_AT(ControlRecord, f3D, f3D, 0x3D);
+GAME_FIELD_AT(ControlRecord, history_length, history_length, 0x3D);
 GAME_FIELD_AT(ControlRecord, direction_x, direction_x, 0x3E);
 GAME_FIELD_AT(ControlRecord, direction_y, direction_y, 0x42);
 GAME_FIELD_AT(ControlRecord, direction_z, direction_z, 0x46);
