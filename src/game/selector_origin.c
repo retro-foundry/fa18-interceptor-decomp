@@ -233,7 +233,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     store_triple(((SelectorOriginTriple *)native_game_image.origin_candidate_triple),v);
 
     {
-        int16_t floor=(int16_t)(((record->state&0xc0u)?record->f4E:0)+7u);
+        int16_t floor=(int16_t)(((record->state&0xc0u)?record->ground_height:0)+7u);
         uint32_t minimum=(uint32_t)(int32_t)floor<<8;
         if((int32_t)v.component[1]<(int32_t)minimum) v.component[1]=minimum;
     }

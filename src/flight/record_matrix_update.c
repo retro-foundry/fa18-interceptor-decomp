@@ -343,7 +343,7 @@ static void add_response_to_velocity(ControlRecord *record) {
     int16_t delta;
 
     record->f03 = (uint8_t)(old | 0x04u);
-    if (!(old & 0x04u) && !record->f28) return;
+    if (!(old & 0x04u) && !record->pitch_ramp) return;
     velocity = (old & 0x04u) ? &record->f58 : (int16_t *)&record->f56w;
     delta = native_game_image.matrix_side_zero_targets[6];
     if (*velocity < 0) delta = (int16_t)-delta;

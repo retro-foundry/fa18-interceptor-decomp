@@ -355,7 +355,7 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
         selected->f02w = bits;
     }
     selected->state = selected->state | (pass ? 0x80u : 0x40u);
-    selected->f4E = (uint16_t)probe->first_height;
+    selected->ground_height = (uint16_t)probe->first_height;
 }
 
 int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) {

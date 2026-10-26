@@ -213,9 +213,9 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t f22; /* +22 */
     uint16_t f24; /* +24 */
     uint16_t f26; /* +26 */
-    uint8_t f28; /* +28 */
-    uint8_t f29; /* +29 */
-    uint8_t f2A; /* +2A */
+    uint8_t pitch_ramp; /* +28: stick Y response ramp, limit 20 */
+    uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
+    uint8_t roll_ramp; /* +2A: stick X response ramp, limit 60 */
     uint8_t phase_byte; /* +2B */
     union GAME_PACKED {
         uint32_t view_pair_ab;
@@ -248,7 +248,7 @@ typedef struct GAME_PACKED ControlRecord {
     };
     int16_t range; /* +4A */
     uint16_t maneuver_timer; /* +4C */
-    uint16_t f4E; /* +4E */
+    uint16_t ground_height; /* +4E: height of the ground under the record (first probe) */
     union GAME_PACKED {
         uint32_t pending_long;
         struct GAME_PACKED {
@@ -357,9 +357,9 @@ GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
 GAME_FIELD_AT(ControlRecord, f22, f22, 0x22);
 GAME_FIELD_AT(ControlRecord, f24, f24, 0x24);
 GAME_FIELD_AT(ControlRecord, f26, f26, 0x26);
-GAME_FIELD_AT(ControlRecord, f28, f28, 0x28);
-GAME_FIELD_AT(ControlRecord, f29, f29, 0x29);
-GAME_FIELD_AT(ControlRecord, f2A, f2A, 0x2A);
+GAME_FIELD_AT(ControlRecord, pitch_ramp, pitch_ramp, 0x28);
+GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
+GAME_FIELD_AT(ControlRecord, roll_ramp, roll_ramp, 0x2A);
 GAME_FIELD_AT(ControlRecord, phase_byte, phase_byte, 0x2B);
 GAME_FIELD_AT(ControlRecord, view_a, view_a, 0x2C);
 GAME_FIELD_AT(ControlRecord, view_pair_ab, view_pair_ab, 0x2C);
@@ -378,7 +378,7 @@ GAME_FIELD_AT(ControlRecord, direction_y, direction_y, 0x42);
 GAME_FIELD_AT(ControlRecord, direction_z, direction_z, 0x46);
 GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
 GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
-GAME_FIELD_AT(ControlRecord, f4E, f4E, 0x4E);
+GAME_FIELD_AT(ControlRecord, ground_height, ground_height, 0x4E);
 GAME_FIELD_AT(ControlRecord, pending, pending, 0x50);
 GAME_FIELD_AT(ControlRecord, pending_long, pending_long, 0x50);
 GAME_FIELD_AT(ControlRecord, f52, f52, 0x52);

@@ -557,9 +557,9 @@ void update_matrix_side_record(void) {
         }
     }
 
-    x = ((int8_t)record->f28);
-    y = ((int8_t)record->f29);
-    z = ((int8_t)record->f2A);
+    x = ((int8_t)record->pitch_ramp);
+    y = ((int8_t)record->yaw_ramp);
+    z = ((int8_t)record->roll_ramp);
     if (record->state & 0x08) y = z = 0;
 
     if (x != 0) {
@@ -944,14 +944,14 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
         work->local[2] = -0x30;
     } else {
         if (!(native_game_image.stream_skip & 0xFFu)) {
-            uint8_t first = viewer->f28;
+            uint8_t first = viewer->pitch_ramp;
             uint16_t d4_word;
             if ((int8_t)first < 0) first = (uint8_t)(0u - first);
             d4_word = (uint16_t)((d4_state & 0xFF00u) | first);
             if ((int16_t)d4_word > 0x14) {
                 native_game_image.record_view_flag = (uint8_t)(viewer->f16 & 4u);
             } else {
-                uint8_t second = viewer->f2A;
+                uint8_t second = viewer->roll_ramp;
                 if ((int8_t)second < 0) second = (uint8_t)(0u - second);
                 if ((int8_t)second > 0x14)
                     native_game_image.record_view_flag = (uint8_t)(viewer->f16 & 4u);

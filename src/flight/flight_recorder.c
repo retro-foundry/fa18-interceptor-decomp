@@ -137,9 +137,9 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
 
     if (player->state & 0x10) {
         if (((int16_t)player->maneuver_timer) >= 0) {
-            player->f28 = 0;
-            player->f29 = 0;
-            player->f2A = 0;
+            player->pitch_ramp = 0;
+            player->yaw_ramp = 0;
+            player->roll_ramp = 0;
             return;
         }
         player->state = player->state & (uint8_t)~0x10u;
@@ -151,7 +151,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
      * held response is integrated by the matrix owner at every 50/60 Hz step. */
     if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
-    uint8_t *const ramps[3]={&player->f28,&player->f29,&player->f2A};
+    uint8_t *const ramps[3]={&player->pitch_ramp,&player->yaw_ramp,&player->roll_ramp};
     for(unsigned i=0;i<3;++i)
         *ramps[i]=(uint8_t)ramp((int8_t)*ramps[i],stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
 }

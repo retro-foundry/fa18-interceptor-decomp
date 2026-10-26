@@ -1017,7 +1017,7 @@ static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height)
 
     if (kind != 0 && kind != 0xC0) return 0;
     if (record->state & 0x40) {
-        floor = (int32_t)(int16_t)-((int16_t)record->f4E) << 8;
+        floor = (int32_t)(int16_t)-((int16_t)record->ground_height) << 8;
         if (level >= floor) return 0;
         level = (level - floor) >> (native_game_image.bound_shift & 63);
         frame_store_l(frame, F_POINT + 4, (uint32_t)level);

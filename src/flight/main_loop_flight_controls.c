@@ -511,9 +511,9 @@ prepare_view_projection:
         working_word(&w.x,h,FC_X_WORD,(uint16_t)(native_game_image.stream_skip)); w.x=narrow_word(w.x,w.x&255);
         if(!(uint16_t)w.x) {
             const ControlRecord *viewer_record=((ControlRecord *)w.viewer);   /* w.viewer holds still through this arm */
-            working_byte(&w.x,h,FC_X_BYTE,20); working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->f28)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
+            working_byte(&w.x,h,FC_X_BYTE,20); working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->pitch_ramp)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 
-            if((int16_t)w.y<=(int16_t)w.x) { working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->f2A)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
+            if((int16_t)w.y<=(int16_t)w.x) { working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->roll_ramp)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 if((int8_t)w.y<=(int8_t)w.x) goto default_projection; }
             working_word(&w.y,h,FC_Y_WORD,(uint16_t)(viewer_record->f16)); w.y=narrow_word(w.y,w.y&4); native_game_image.record_view_flag = (uint8_t)((uint8_t)w.y);
         }
