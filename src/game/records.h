@@ -153,14 +153,7 @@ typedef struct GAME_PACKED ControlRecord {
     }; /* +0A */
     int16_t z_fraction; /* +0E */
     int32_t height; /* +10 */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            uint32_t position_x; /* +14 */
-            int32_t position_y; /* +18 */
-            uint32_t position_z; /* +1C */
-        };
-        int32_t position[3]; /* x, y, z by axis */
-    };
+    int32_t position[3]; /* +14: x, y and z (x +14, y +18, z +1C) */
     uint8_t status; /* +20 */
     uint8_t f21; /* +21 */
     int16_t depth_sin; /* +22 */
@@ -259,9 +252,6 @@ GAME_FIELD_AT(ControlRecord, region_square, region_square, 0x0B);
 GAME_FIELD_AT(ControlRecord, x_fraction, x_fraction, 0x0C);
 GAME_FIELD_AT(ControlRecord, z_fraction, z_fraction, 0x0E);
 GAME_FIELD_AT(ControlRecord, height, height, 0x10);
-GAME_FIELD_AT(ControlRecord, position_x, position_x, 0x14);
-GAME_FIELD_AT(ControlRecord, position_y, position_y, 0x18);
-GAME_FIELD_AT(ControlRecord, position_z, position_z, 0x1C);
 GAME_FIELD_AT(ControlRecord, status, status, 0x20);
 GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
 GAME_FIELD_AT(ControlRecord, depth_sin, depth_sin, 0x22);

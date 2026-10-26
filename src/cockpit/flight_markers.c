@@ -97,8 +97,8 @@ static int16_t nibble_step(uint8_t position, uint8_t stored) {
  * +$71), and draws the marker shape the heading selects. */
 static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawOutput *out) {
     uint16_t *points = segment_points();
-    output_depth(out, transform_point((uint32_t)(int32_t)(int16_t)points[0], (uint16_t)(record->position_x >> 16), drop,
-                                      (uint16_t)(record->position_z >> 16), points + 3));
+    output_depth(out, transform_point((uint32_t)(int32_t)(int16_t)points[0], (uint16_t)(record->position[0] >> 16), drop,
+                                      (uint16_t)(record->position[2] >> 16), points + 3));
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) {
         V.origin_auxiliary_flag = 0;
         return;
@@ -208,8 +208,8 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
         const uint16_t head = record->head;
         if (!(head & 64)) continue;
         if ((head & 8) && (record->f03 & 0x80)) continue;
-        output_depth(out, transform_point(origin_offset, (uint16_t)(record->position_x >> 16), drop,
-                                          (uint16_t)(record->position_z >> 16), points));
+        output_depth(out, transform_point(origin_offset, (uint16_t)(record->position[0] >> 16), drop,
+                                          (uint16_t)(record->position[2] >> 16), points));
         if (n && (record->object_type & 0xf0) == 0x20) {
             V.current_colour = 3;
             draw_class_twenty_marker(out);
@@ -268,8 +268,8 @@ SceneLabelResult draw_scene_position_labels(void) {
             const uint16_t index = (uint16_t)(((uint16_t)offset & 0x7fff) << 9);
             const ControlRecord *named = control_record_at((int32_t)(int16_t)index);
             if (!(named->flags & 0x40)) { ++V.hud_line_index; continue; }
-            offset = named->position_x;
-            screen_y = named->position_z;
+            offset = named->position[0];
+            screen_y = named->position[2];
         } else {
             /* The entry holds a position in the stream's own units. */
             offset = ((offset << 16) | (offset >> 16)) << 8;
@@ -295,7 +295,7 @@ SceneLabelResult draw_scene_position_labels(void) {
         }
         /* Position relative to the origin, scaled down 14 bits. */
         uint32_t origin[3];
-        if (view) { origin[0] = view->position_x; origin[1] = view->position_y; origin[2] = view->position_z; }
+        if (view) { origin[0] = view->position[0]; origin[1] = view->position[1]; origin[2] = view->position[2]; }
         else for (int i = 0; i < 3; ++i) origin[i] = V.observer.position[i];
         const int32_t px = (int32_t)(offset - origin[0]) >> 14;
         const int32_t py = (int32_t)(0u - origin[1]) >> 14;

@@ -128,7 +128,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             native_game_image.command_status_byte = (uint8_t)(0xfe); saved_class=w.record->weapon_state; w.selector=byte_half(w.selector,(uint8_t)(saved_class)); copy_record(&w,h); w.record->weapon_state = saved_class;
             w.record->record_index = 0; w.record->object_type = 17; w.record->f02b &= (uint8_t)~(1u << 0); w.record->kind = 0; w.record->controls = 0;
             w.x=9; w.y=1; w.z=word_half(w.z,(uint16_t)(0xff9f)); w=consume_input(h,FA_CLONE_PROJECTION,w);
-            w.record->position_x = w.primary; w.record->position_y = w.selector; w.record->position_z = w.detail;
+            w.record->position[0] = w.primary; w.record->position[1] = w.selector; w.record->position[2] = w.detail;
             w.x=(uint32_t)(w.primary); w.y=(uint32_t)(w.detail); w.x=asr(w.x,8); w.y=asr(w.y,8);
             w.x=word_half(w.x,w.x&0x3fff); w.y=word_half(w.y,w.y&0x3fff);
             w.primary=swapped(w.primary); w.detail=swapped(w.detail); w.primary=word_half(w.primary,(uint16_t)((int16_t)w.primary>>(6))); w.detail=word_half(w.detail,(uint16_t)((int16_t)w.detail>>(6)));
@@ -156,7 +156,7 @@ void select_next_flight_record_stream(FlightActionState w,const FlightActionHook
         if((int8_t)w.primary<=0) w.primary=(uint32_t)(0xffffffffu); native_game_image.context_select = (uint8_t)((uint8_t)w.primary);
     }
     native_game_image.update_mask = (uint8_t)(255); 
-    if((uint8_t)w.selector==4) { if(w.record->position_y<=0x100000) { w.primary=word_half(w.primary,53); goto message; } }
+    if((uint8_t)w.selector==4) { if(w.record->position[1]<=0x100000) { w.primary=word_half(w.primary,53); goto message; } }
     w.copy=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.at_C23622))); w.selector=word_half(w.selector,(uint16_t)(w.selector<<(3))); w.primary=word_half(w.primary,(uint16_t)(((uint16_t)*(GameWord *)((uint8_t *)&((Shape_w0_l0_w2_and_4_more_1cff93 *)w.copy)->w2 + ((uint32_t)(int32_t)(int16_t)w.selector)))));
 message:
     consume_input(h,FA_NEXT_MESSAGE,w);
@@ -193,9 +193,9 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.selector=word_half(w.selector,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((152)))); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((154)))); w.selector=(uint32_t)((int32_t)(int16_t)w.selector*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((156)))); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)operand); } w.selector+=(uint32_t)(w.product_a); w.selector+=(uint32_t)(w.product_b);
     w.detail=word_half(w.detail,(uint16_t)(w.y)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((158)))); w.x=(uint32_t)((int32_t)(int16_t)w.x*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((160)))); w.detail=(uint32_t)((int32_t)(int16_t)w.detail*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((162)))); w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)operand); } w.detail+=(uint32_t)(w.x); w.detail+=(uint32_t)(w.z);
     w.primary=asr(w.primary,6); w.selector=asr(w.selector,6); w.detail=asr(w.detail,6);
-    last=w.record->position_x; w.record->position_x = last+w.primary;
-    last=((uint32_t)w.record->position_y); w.record->position_y = last+w.selector;
-    last=w.record->position_z; w.record->position_z = last+w.detail;
+    last=w.record->position[0]; w.record->position[0] = last+w.primary;
+    last=((uint32_t)w.record->position[1]); w.record->position[1] = last+w.selector;
+    last=w.record->position[2]; w.record->position[2] = last+w.detail;
     w.primary=word_half(w.primary,150); if(w.record->object_type!=0) w.primary=word_half(w.primary,200); w.record->maneuver_timer = (uint16_t)w.primary; w.record->f26 = 20;
     w.record->head = (uint16_t)(w.record->head|0x10c0); w.record->head = (uint16_t)(w.record->head|0x100); w.record->head = (uint16_t)(w.record->head|2); w.record->speed_offset_target = 0;
     w.primary=word_half(w.primary,(uint16_t)(w.record->f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->direction_y = 0;

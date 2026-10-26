@@ -44,7 +44,7 @@ static uint32_t project(int resolved) {
     seed_projection();
     if (!context) {
         ControlRecord *const record = control_record_at((int32_t)native_game_image.view_record);
-        factor = record->position_z & 0x3fffffu; /* C1C5F0/C1C5F4. */
+        factor = record->position[2] & 0x3fffffu; /* C1C5F0/C1C5F4. */
     }
     update_view_octant();
     update_attitude_flags();
@@ -153,7 +153,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
             native_game_image.current_colour = 6;
             if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
-                        wide,game->ticks,player_record()->position_y,
+                        wide,game->ticks,player_record()->position[1],
                         depth.metric,((int8_t)native_game_image.view_octant),native_game_image.condition_byte_a); abort();
             }
         }

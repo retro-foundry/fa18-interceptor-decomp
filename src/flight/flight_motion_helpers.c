@@ -65,7 +65,7 @@ static MotionState divide_projection(MotionState w,unsigned first_site,const Mot
 MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     w.value=(uint32_t)(w.nx); w.selector=(uint32_t)(w.ny); w.x=(uint32_t)(w.nz); w.selector=asr_long(w.selector,8);
     if(!w.selector) return w;
-    w.y=(uint32_t)((uint32_t)w.record->position_y); w.y=asr_long(w.y,8); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.value<<=(4); w.x<<=(4);
+    w.y=(uint32_t)((uint32_t)w.record->position[1]); w.y=asr_long(w.y,8); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.value<<=(4); w.x<<=(4);
     w=divide_projection(w,0,h);
     add_projection(h,((uint32_t *)((uint8_t *)w.record+20)),w.value); store_long(h,((uint32_t *)((uint8_t *)w.record+24)),0); add_projection(h,((uint32_t *)((uint8_t *)w.record+28)),w.x);
     return w;

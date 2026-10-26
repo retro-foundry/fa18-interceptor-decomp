@@ -80,7 +80,7 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
 
     if (page == 1) {
         copy_string(label, TEXT_ALT);
-        format_decimal(native_game_image.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
+        format_decimal(native_game_image.message_line + 0x17, (uint32_t)(record->position[1] >> 10) * 5, 5, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
         copy_string(label, TEXT_HDG);

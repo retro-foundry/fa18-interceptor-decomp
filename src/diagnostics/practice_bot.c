@@ -47,7 +47,7 @@ void native_practice_bot_update(NativeFrontend *game) {
     if(game->update_iterations==bot.last_iteration) return;
     bot.last_iteration=game->update_iterations;
     const ControlRecord *me=&native_game_image.control[0],*lead=&native_game_image.control[LEAD_RECORD];
-    const int alt=(int)(me->position_y>>8),lead_alt=(int)(lead->position_y>>8);
+    const int alt=(int)(me->position[1]>>8),lead_alt=(int)(lead->position[1]>>8);
     ++bot.decisions;
     if(!bot.started) { bot.started=1;bot.my_ground=alt;bot.lead_ground=lead_alt; }
     if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->angle_x),me->speed,me->phase_byte,lead->phase_byte,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01);
@@ -57,9 +57,9 @@ void native_practice_bot_update(NativeFrontend *game) {
      * HISTORY iterations are kept, and the bot takes the one nearest to its own position (the newest on a tie), its pitch, roll and
      * heading corrected by the drift in altitude and heading. */
     Track *now=&bot.track[bot.decisions%HISTORY];
-    now->x=(int32_t)lead->position_x>>8;now->y=lead_alt;now->z=(int32_t)lead->position_z>>8;
+    now->x=(int32_t)lead->position[0]>>8;now->y=lead_alt;now->z=(int32_t)lead->position[2]>>8;
     now->throttle=lead->phase_byte;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
-    const int32_t mx=(int32_t)me->position_x>>8,mz=(int32_t)me->position_z>>8;
+    const int32_t mx=(int32_t)me->position[0]>>8,mz=(int32_t)me->position[2]>>8;
     const Track *copy=now;int64_t best=-1;
     for(unsigned age=bot.decisions<HISTORY?bot.decisions-1:HISTORY-1;;--age) {
         const Track *t=&bot.track[(bot.decisions-age)%HISTORY];
@@ -93,7 +93,7 @@ void native_practice_bot_update(NativeFrontend *game) {
     if(!bot.gear_up && lead_alt>bot.lead_ground+AIRBORNE_FT && alt>bot.my_ground+AIRBORNE_FT) { native_frontend_event(game,KEY_GEAR,1);native_frontend_event(game,KEY_GEAR,0);bot.gear_up=1; }
     /* The game prompts "TRIGGER FOR: <maneuver>" (messages $2E..$34, one per maneuver): the bot answers with the trigger, Space,
      * once it is flying with the lead. The trigger does not wait for the lead to be near. */
-    const int64_t dx=(int64_t)((int32_t)lead->position_x-(int32_t)me->position_x)>>8,dz=(int64_t)((int32_t)lead->position_z-(int32_t)me->position_z)>>8;
+    const int64_t dx=(int64_t)((int32_t)lead->position[0]-(int32_t)me->position[0])>>8,dz=(int64_t)((int32_t)lead->position[2]-(int32_t)me->position[2])>>8;
     const int near_lead=dx*dx+dz*dz<=(int64_t)OUT_OF_REACH*OUT_OF_REACH;
     const unsigned message=(uint8_t)native_game_image.message_shown;
     const int prompted=message>=MSG_TRIGGER_FIRST && message<=MSG_TRIGGER_LAST;

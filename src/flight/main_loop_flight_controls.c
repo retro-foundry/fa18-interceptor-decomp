@@ -212,7 +212,7 @@ check_ground_speed:
 airborne:
     pointer=f.p44; v=value_word(h,pointer);
     if(!bit(h,v,7)) {
-        n=((uint32_t)native_game_image.reference_18); record=native_game_image.current_record; m=((uint32_t)((ControlRecord *)record)->position_y); 
+        n=((uint32_t)native_game_image.reference_18); record=native_game_image.current_record; m=((uint32_t)((ControlRecord *)record)->position[1]); 
         if((int32_t)m>(int32_t)n) { record=native_game_image.current_record; longword(h,record+24,n); } return;
     }
 word(h,pointer,v&0xff7f); pointer=f.p48; code=value_byte(h,pointer);
@@ -411,7 +411,7 @@ if((int32_t)w.value<0xc0) { w.value+=12; }
 if(((int16_t)w.record->maneuver_timer)<5) goto reset_motion; goto decelerate_motion;
 check_motion_reset:
     working_word(&w.y,h,FC_Y_WORD,(uint16_t)(native_game_image.control[0].head)); w.y=narrow_word(w.y,w.y&0x600); if((uint16_t)w.y) goto reset_motion;
-if(w.record->position_y<0x2000) goto reset_motion;
+if(w.record->position[1]<0x2000) goto reset_motion;
 if(((int16_t)w.record->maneuver_timer)<20) goto decelerate_motion;
 reset_motion:
     saved_value=w.value; saved_speed=w.speed; saved_turn=w.turn;
@@ -491,8 +491,8 @@ check_reference:
     w.record->head = (uint16_t)(w.record->head|1); working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(0xc46184u)); if(w.value==native_address((uint32_t)(uintptr_t)(w.viewer))) goto prepare_view_projection;
 select_nearest_reference:
     ((void)0); if(w.record->kind==8) goto prepare_view_projection;
-    w.value=w.record->position_x; w.speed=((uint32_t)w.record->position_y); w.turn=w.record->position_z;
-    w.x=native_game_image.control[0].position_x; w.y=((uint32_t *)native_game_image.control[0].position)[1]; w.z=((uint32_t *)native_game_image.control[0].position)[2];
+    w.value=w.record->position[0]; w.speed=((uint32_t)w.record->position[1]); w.turn=w.record->position[2];
+    w.x=native_game_image.control[0].position[0]; w.y=((uint32_t *)native_game_image.control[0].position)[1]; w.z=((uint32_t *)native_game_image.control[0].position)[2];
 
     if(((int8_t)native_game_image.scene_dispatch_limit)>=3) working_long(&w.rate,h,FC_RATE_LONG,0x300000);
     else { working_long(&w.rate,h,FC_RATE_LONG,(uint32_t)(((int8_t)native_game_image.scene_dispatch_limit)>=2?0x240000:0x180000)); }
@@ -515,7 +515,7 @@ prepare_view_projection:
 
             if((int16_t)w.y<=(int16_t)w.x) { working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->roll_ramp)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 if((int8_t)w.y<=(int8_t)w.x) goto default_projection; }
-            working_word(&w.y,h,FC_Y_WORD,(uint16_t)(((uint16_t)viewer_record->position_x))); w.y=narrow_word(w.y,w.y&4); native_game_image.record_view_flag = (uint8_t)((uint8_t)w.y);
+            working_word(&w.y,h,FC_Y_WORD,(uint16_t)(((uint16_t)viewer_record->position[0]))); w.y=narrow_word(w.y,w.y&4); native_game_image.record_view_flag = (uint8_t)((uint8_t)w.y);
         }
 default_projection:
         (native_game_image.record_view_flag != 0); working_long(&w.x,h,FC_X_LONG,0); working_long(&w.y,h,FC_Y_LONG,0); working_word(&w.z,h,FC_Z_WORD,(uint16_t)(0xffdc));
@@ -601,11 +601,11 @@ selected_control_target:
     w.x+=w.value; w.z+=w.turn; working_long(&w.y,h,FC_Y_LONG,(uint32_t)(w.speed));
     w.value=shift_right(w.value,8); w.speed=shift_right(w.speed,8); w.turn=shift_right(w.turn,8);
     w.record->view_c = (uint16_t)w.value; w.record->view_d = (uint16_t)w.turn; w.record->view_e = w.speed; working_word(&w.value,h,FC_VALUE_WORD,0x4800);
-    negative=native_sub_sign32((int32_t)w.x,((int32_t)w.record->position_x))<0; operand=w.record->position_x; w.x-=operand; if(negative) { w.x=0u-w.x; }
+    negative=native_sub_sign32((int32_t)w.x,((int32_t)w.record->position[0]))<0; operand=w.record->position[0]; w.x-=operand; if(negative) { w.x=0u-w.x; }
 if((int32_t)w.x>(int32_t)w.value) goto distant_control_target;
-    negative=native_sub_sign32((int32_t)w.y,w.record->position_y)<0; operand=((uint32_t)w.record->position_y); w.y-=operand; if(negative) { w.y=0u-w.y; }
+    negative=native_sub_sign32((int32_t)w.y,w.record->position[1])<0; operand=((uint32_t)w.record->position[1]); w.y-=operand; if(negative) { w.y=0u-w.y; }
 if((int32_t)w.y>(int32_t)w.value) goto distant_control_target;
-    negative=native_sub_sign32((int32_t)w.z,((int32_t)w.record->position_z))<0; operand=w.record->position_z; w.z-=operand; if(negative) { w.z=0u-w.z; }
+    negative=native_sub_sign32((int32_t)w.z,((int32_t)w.record->position[2]))<0; operand=w.record->position[2]; w.z-=operand; if(negative) { w.z=0u-w.z; }
 if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
     memory_bit(h, &w.record->f03, 0, FC_MEMORY_BIT_SET); goto keep_record;
 distant_control_target:

@@ -173,7 +173,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(route==BLEND) blend(h);
     else if(route==PRESET) {
 
-        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.control[0].position_x);
+        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.control[0].position[0]);
     } else if(route==SMALL || route==ALTERNATE) small_candidate(h,route==ALTERNATE);
     if(route!=ADJUST) {
 
@@ -196,7 +196,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(!((int)native_game_image.context_select) || !((int)native_game_image.context_smooth) || ((int)native_game_image.post_input_event)) return;
     if(((int)native_game_image.pause_a) && !((int)native_game_image.context_state)) {
         record=control_record_at((int32_t)native_game_image.view_record);
-        v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)); v.component[0]=record->position_x; v.component[2]=record->position_z;
+        v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)); v.component[0]=record->position[0]; v.component[2]=record->position[2];
 
         store_triple(((SelectorOriginTriple *)native_game_image.observer.position),v); companion(h,v); return;
     }

@@ -63,9 +63,9 @@ if (index <= 0) return;
         native_game_image.stream_mode = index; native_game_image.script_record = (uint16_t)(index*512u);
         e.record= control_record_at((int32_t)(int16_t)(index*512u));
         raw_x=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_x-native_game_image.grid_origin_x)<<22),
-                    (int32_t)(e.record->position_x&0x3fffffu));
+                    (int32_t)(e.record->position[0]&0x3fffffu));
         raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_z-native_game_image.grid_origin_z)<<22),
-                    (int32_t)(e.record->position_z&0x3fffffu));
+                    (int32_t)(e.record->position[2]&0x3fffffu));
         mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words[0])))>>12;
         mz=absolute(add32(raw_z>>8,((int16_t)native_game_image.projection_words[2])))>>12;
         /* ADD/BGE uses the mathematical signed sum through N/V. The depth
@@ -84,10 +84,10 @@ if (index <= 0) return;
         e.header=half;
         e.shift=(uint16_t)(int16_t)native_game_image.shift_table[half];
         native_game_image.bound_shift = e.shift;
-        e.value=shifted(add32(e.record->position_y,((int32_t)native_game_image.target_point.y)),e.shift);
+        e.value=shifted(add32(e.record->position[1],((int32_t)native_game_image.target_point.y)),e.shift);
         native_game_image.position_level = e.value; native_game_image.position_valid = 1;
         e.prior_result=e.value; /* C1CDD0; distance leaves this value intact. */
-        e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position_y,e.shift);
+        e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position[1],e.shift);
         e.point[2]=shifted(raw_z,e.shift);
         for (i=0;i<3;++i) native_game_image.shadow_offset[i] = e.point[i];
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.bound_offset_x[i] = (int16_t)e.point[i]; }

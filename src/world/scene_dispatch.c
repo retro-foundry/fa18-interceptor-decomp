@@ -48,9 +48,9 @@ static void record_components(ControlRecord *record, int16_t x, int16_t z, int16
     record->x_fraction = dx;
     record->z_fraction = dz;
     record->height = height;
-    record->position_x = x_fixed;
-    record->position_y = (uint32_t)height << 8;
-    record->position_z = z_fixed;
+    record->position[0] = x_fixed;
+    record->position[1] = (uint32_t)height << 8;
+    record->position[2] = z_fixed;
 }
 
 static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, Waypoint *parameters, int8_t previous_status) {

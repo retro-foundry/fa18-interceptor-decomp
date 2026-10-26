@@ -324,7 +324,7 @@ void draw_postflight_tape(void) {
         altitude = native_game_image.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (record->position_y >> 10) * 5;
+        altitude = (record->position[1] >> 10) * 5;
     }
     if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)altitude;
@@ -353,9 +353,9 @@ void transform_postflight_record(void) {
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->position_x) >> 8);
-    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.y) - ((uint32_t)record->position_y)) >> 8);
-    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.z - record->position_z) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->position[0]) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.y) - ((uint32_t)record->position[1])) >> 8);
+    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.z - record->position[2]) >> 8);
     {
         int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[1]));
         int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[2]));
@@ -379,9 +379,9 @@ void transform_postflight_record(void) {
     current[0] = ((int32_t)0x600 * ((int16_t)record->inverse.m[0][1]) + (int32_t)0x4000 * record->inverse.m[0][2]) >> 6;
     current[1] = ((int32_t)0x600 * ((int16_t)record->inverse.m[1][1]) + (int32_t)0x4000 * record->inverse.m[1][2]) >> 6;
     current[2] = ((int32_t)0x600 * ((int16_t)record->inverse.m[2][1]) + (int32_t)0x4000 * record->inverse.m[2][2]) >> 6;
-    current[0] = (int32_t)((uint32_t)current[0] + record->position_x);
-    current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
-    current[2] = (int32_t)((uint32_t)current[2] + record->position_z);
+    current[0] = (int32_t)((uint32_t)current[0] + record->position[0]);
+    current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position[1]));
+    current[2] = (int32_t)((uint32_t)current[2] + record->position[2]);
     native_game_image.postflight_vector_previous.x = ((uint32_t)native_game_image.postflight_vector_current.x);
     native_game_image.postflight_vector_previous.y = ((uint32_t)native_game_image.postflight_vector_current.y);
     native_game_image.postflight_vector_previous.z = native_game_image.postflight_vector_current.z;

@@ -1069,7 +1069,7 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
     want = shadow_wanted(record, frame, &height);
     if (want <= 0) return want < 0 ? -1 : 1;
     top = (int32_t)next_word(stream) << 8;
-    if (top < record->position_y) return 1;
+    if (top < record->position[1]) return 1;
     shift = native_game_image.bound_shift;
     extra = (int16_t)((int16_t)((int32_t)(int16_t)((uint32_t)-top >> 16) >> 5) - shift);
     if (extra > 0) {

@@ -88,11 +88,11 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
     z += (int32_t)((uint32_t)(int32_t)((Shape_w0_w2 *)pair)->w2 << 10);
     dx = (int32_t)((uint32_t)(int32_t)v[3] << 10) + (int32_t)((uint32_t)(int32_t)tail[0] << 4);
     dz = (int32_t)((uint32_t)(int32_t)v[4] << 10) + (int32_t)((uint32_t)(int32_t)tail[1] << 4);
-    record->position_y = 0x708;
+    record->position[1] = 0x708;
     x += dx;
     z += dz;
-    record->position_x = (uint32_t)x;
-    record->position_z = (uint32_t)z;
+    record->position[0] = (uint32_t)x;
+    record->position[2] = (uint32_t)z;
     native_game_image.target_point.x = (uint32_t)-dx;
     native_game_image.target_point.z = (uint32_t)-dz;
     native_game_image.target_point.y = 0xFFFFF8F8u;
@@ -123,7 +123,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     }
     height &= 0x7FFFFFFF;
     player_record()->height = (uint32_t)(height + 7);
-    player_record()->position_y = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
+    player_record()->position[1] = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
     player_record()->state = (uint8_t)(player_record()->state | 0xC0);
     player_record()->state = (uint8_t)(player_record()->state | 0x08);
     player_record()->fB8 = 0;
@@ -131,8 +131,8 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->angle_z = selected->angle_z;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
-    player_record()->position_x = (uint32_t)out[0];
-    player_record()->position_z = (uint32_t)out[2];
+    player_record()->position[0] = (uint32_t)out[0];
+    player_record()->position[2] = (uint32_t)out[2];
     player_record()->x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
     player_record()->z_fraction = (int16_t)((out[2] & 0x3FFFFF) >> 8);
 

@@ -142,8 +142,8 @@ void native_model_prepare_ground_bounds(void) {
 static void missing(const char *part,uint32_t at) {
     fprintf(stderr,"native model missing %s at %06X\n",part,at);
     fprintf(stderr,"native model player position in source units x=%ld y=%ld z=%ld; pose_index=%u mode=%u stage=%06X\n",
-        (long)((int32_t)player_record()->position_x),(long)player_record()->position_y,
-        (long)((int32_t)player_record()->position_z),native_game_image.scene_pose_entry,native_game_image.mode_select,native_game_image.stage_callback);
+        (long)((int32_t)player_record()->position[0]),(long)player_record()->position[1],
+        (long)((int32_t)player_record()->position[2]),native_game_image.scene_pose_entry,native_game_image.mode_select,native_game_image.stage_callback);
     fflush(stderr);abort();
 }
 static int16_t word(StreamPtr *p) { int16_t n=*(const GameWord *)*p; *p+=2; return n; }

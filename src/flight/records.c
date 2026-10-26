@@ -34,7 +34,7 @@
 #include <stdlib.h>
 void native_record_pose_position(ControlRecord *r,int32_t x,int32_t y,int32_t z) {
     /* C22C80: full position, coarse cells and masked fractional companions. */
-    r->position_x = x;r->position_y = y;r->position_z = z;
+    r->position[0] = x;r->position[1] = y;r->position[2] = z;
     r->cell_x = (int16_t)(x>>22);r->cell_z = (int16_t)(z>>22);
     r->x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
     r->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);r->height = y>>8;

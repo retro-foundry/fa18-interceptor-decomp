@@ -189,9 +189,9 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     record = control_record_at((int32_t)(int16_t)offset);
 
     if(!bit(h,&record->f00b,7) || (int16_t)test_word(h,(const uint16_t *)((uint8_t *)record+0x4c))>0) return;
-    x=((uint32_t)native_game_image.control[11].position_x); z=((uint32_t)native_game_image.control[11].position_z);
+    x=((uint32_t)native_game_image.control[11].position[0]); z=((uint32_t)native_game_image.control[11].position[2]);
 
-    px=record->position_x; pz=record->position_z;
+    px=record->position[0]; pz=record->position[2];
     delta=x-px;
     if(native_sub_sign32((int32_t)x,(int32_t)px)<0) { delta=0u-delta; }
     x=delta;

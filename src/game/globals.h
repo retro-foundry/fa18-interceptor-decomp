@@ -623,7 +623,7 @@
 #define ORIGIN_MATRIX_CLASS_14      0xC28FC8u
 #define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.origin_matrix_class_30)
 #define ORIGIN_ROOT_PRESET          0xC46198u
-#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.control[4].position_x)
+#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.control[4].position[0])
 
 /* ---- complete update owner and pending input (C0EFD4/C0F3C4) ------------ */
 #define UPDATE_ACTIVE              POST_INPUT_AUX

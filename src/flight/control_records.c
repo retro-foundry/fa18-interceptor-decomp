@@ -315,7 +315,7 @@ int16_t attitude_term(void) {
     size_56 = ((int16_t)r->pitch_rate);
     if (size_56 < 0) size_56 = (int16_t)-size_56;
     sum = (int16_t)(size_56 * 2 + angle_6a - angle_66);
-    offset_18 = ((int32_t)native_game_image.reference_18) - r->position_y;
+    offset_18 = ((int32_t)native_game_image.reference_18) - r->position[1];
     offset_18 >>= (r->f02w & 0x08) ? 11 : 13;
     return (int16_t)(sum + offset_18);
 }
@@ -382,9 +382,9 @@ uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
-    int32_t level = record->position_y;
-    *x = (int32_t)(((uint32_t)*x << 8) + ((record->position_x & 0xFFFFF) >> shift));
-    *z = (int32_t)(((uint32_t)*z << 8) + ((record->position_z & 0xFFFFF) >> shift));
+    int32_t level = record->position[1];
+    *x = (int32_t)(((uint32_t)*x << 8) + ((record->position[0] & 0xFFFFF) >> shift));
+    *z = (int32_t)(((uint32_t)*z << 8) + ((record->position[2] & 0xFFFFF) >> shift));
     *y = level >> shift;
     native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.target_point.y) >> shift;
     native_game_image.position_valid = 1;
@@ -917,7 +917,7 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
     record->head = record->head | 1u;
     if (viewer == player_record() || record->kind == 8) return 1;
 
-    if (d4_state) *d4_state = ((uint32_t)player_record()->position_y);
+    if (d4_state) *d4_state = ((uint32_t)player_record()->position[1]);
 
     if (((int8_t)native_game_image.scene_dispatch_limit) >= 3) limit = 0x300000;
     else if (((int8_t)native_game_image.scene_dispatch_limit) >= 2) limit = 0x240000;
@@ -951,12 +951,12 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
             if ((int8_t)first < 0) first = (uint8_t)(0u - first);
             d4_word = (uint16_t)((d4_state & 0xFF00u) | first);
             if ((int16_t)d4_word > 0x14) {
-                native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position_x) & 4u);
+                native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position[0]) & 4u);
             } else {
                 uint8_t second = viewer->roll_ramp;
                 if ((int8_t)second < 0) second = (uint8_t)(0u - second);
                 if ((int8_t)second > 0x14)
-                    native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position_x) & 4u);
+                    native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position[0]) & 4u);
             }
         }
         work->local[0] = 0;
@@ -1039,11 +1039,11 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
         if (!(other->head & 0x40)) return;
         set_record_view(record, ((int16_t)other->cell_x), ((int16_t)other->cell_z), other->x_fraction, other->z_fraction, ((uint32_t)other->height));
         record->view_link = (uint8_t)((index >> 8) | 0x80);
-        x = ((int32_t)other->position_x);
-        z = ((int32_t)other->position_z);
+        x = ((int32_t)other->position[0]);
+        z = ((int32_t)other->position[2]);
     }
-    x -= ((int32_t)record->position_x);
-    z -= ((int32_t)record->position_z);
+    x -= ((int32_t)record->position[0]);
+    z -= ((int32_t)record->position[2]);
     track_direction(&elevation, &azimuth, x, 0, z, -1);
     set_record_orientation(record, 0, native_game_image.tracked_heading, 0);
 }

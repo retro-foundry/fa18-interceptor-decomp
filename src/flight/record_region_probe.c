@@ -48,7 +48,7 @@ static void set_record_bit(ControlRecord *record, unsigned bit, int enabled) {
  * adaptive DIVS scaling, endpoint exclusion and strict bound comparisons. */
 static RegionSegmentProbe probe_segment(ControlRecord *record, const Point2 *vertex, const Point2 *next, uint32_t point_y) {
     RegionSegmentProbe probe = {REGION_SEGMENT_NORMALIZED, 0, 0, 0, 0, 0, 0};
-    uint32_t point_x = record->position_x & 0x00ffffffu;
+    uint32_t point_x = record->position[0] & 0x00ffffffu;
     uint32_t start_x = (uint32_t)(int32_t)vertex->x << 12;
     uint32_t start_y = (uint32_t)(int32_t)vertex->y << 12;
     uint32_t end_x = (uint32_t)(int32_t)next->x << 12;
@@ -136,7 +136,7 @@ static RegionSegmentProbe probe_segment(ControlRecord *record, const Point2 *ver
 }
 
 static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
-    uint32_t x = record->position_x, y = record->position_z;
+    uint32_t x = record->position[0], y = record->position[2];
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
     int16_t offset = packet_word((uint8_t *)native_game_image.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index);
     const uint8_t *cursor = ((uint8_t *)&native_game_image.fa18_map_packet_packet_runtime_base_1c4);
@@ -204,10 +204,10 @@ static int polygon_contains_record(ControlRecord *record, const Point2 *vertices
         RegionShapeEdge result;
         result.relative_x = arithmetic_right(
             ((uint32_t)(int32_t)start->x << 8) + position->origin[0] -
-                record->position_x, 8);
+                record->position[0], 8);
         result.relative_y = arithmetic_right(
             ((uint32_t)(int32_t)start->y << 8) + position->origin[1] -
-                record->position_z, 8);
+                record->position[2], 8);
         result.x_product = signed_product(negative_dy, result.relative_x);
         result.cross_product = signed_product(dx, result.relative_y) + result.x_product;
         if (hooks && hooks->edge) hooks->edge(hooks->context, &result);
@@ -245,10 +245,10 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
                 position.adjustment[i] + position.offset[i];
         }
         if (hooks && hooks->position) hooks->position(hooks->context, &position);
-        magnitude = abs_long(position.origin[0] - record->position_x);
+        magnitude = abs_long(position.origin[0] - record->position[0]);
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
-        magnitude = abs_long(arithmetic_right(position.origin[1] - record->position_z, 8));
+        magnitude = abs_long(arithmetic_right(position.origin[1] - record->position[2], 8));
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
         selector = entry->w0;

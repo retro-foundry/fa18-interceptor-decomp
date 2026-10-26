@@ -143,7 +143,7 @@ TextDrawResult draw_altitude_readout(void) {
         altitude = native_game_image.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (int32_t)((uint32_t)(viewed()->position_y >> 10) * 5);
+        altitude = (int32_t)((uint32_t)(viewed()->position[1] >> 10) * 5);
     }
     if (context && !context_allows()) return (TextDrawResult){0};
     if (cached && ((int32_t)native_game_image.altitude_shown) < 0) {
@@ -196,12 +196,12 @@ static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, const
 }
 
 void draw_grid_z_readout(void) {
-    int32_t z = (int32_t)(viewed()->position_z - 0x10000000u) >> 8;
+    int32_t z = (int32_t)(viewed()->position[2] - 0x10000000u) >> 8;
     grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), &native_game_image.grid_z_shown, &native_game_image.grid_z_redraws, text_layout(((uint8_t *)native_game_image.layout_grid_z)), 0x1C44);
 }
 
 void draw_grid_x_readout(void) {
-    int32_t x = (int32_t)(viewed()->position_x - 0x0F000000u) >> 8;
+    int32_t x = (int32_t)(viewed()->position[0] - 0x0F000000u) >> 8;
     grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.grid_x_shown, &native_game_image.grid_x_redraws, text_layout(((uint8_t *)native_game_image.layout_grid_x)), 0x1D84);
 }
 
