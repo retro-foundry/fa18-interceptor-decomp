@@ -1494,7 +1494,7 @@ typedef struct GAME_PACKED GameData {
     int16_t at_C2366A_0364[29];
     uint8_t * at_C2366A_039E[1];
     int16_t at_C2366A_03A2[13];
-    int16_t spawn_points_type_3x[6]; /* $C23A26: x, y, z of the two spawn points of records of type $30 and $31 (the release path that does not use up a store: $30 at (0,3,20), $31 at (0,-3,0)) */
+    int16_t spawn_points_type_3x[6]; /* $C23A26: x, y, z of the spawn points of records of type $30 (made by command 3, speed 40: (0,3,20)) and $31 (command 14 and above, speed 220: (0,-3,0)); neither uses up a store */
     int16_t station_points_type_10[18]; /* $C23A32: x, y, z of the six wing stations of a type $10 aircraft */
     int16_t station_points_player[21]; /* $C23A56: the same six wing stations for any other source (the player); the last three words belong to the table after it */
     uint8_t * at_C23A56_002A[1];

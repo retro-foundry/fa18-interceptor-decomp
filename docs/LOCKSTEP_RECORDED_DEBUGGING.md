@@ -455,3 +455,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   records of type $30/$31 (made by initialise_flight_record_manoeuvre/_release; the path that does not use up a store, so called spawn_points_type_3x), $C23A32 and $C23A56 the six wing stations of a type $10 aircraft and of the player, ZoneEntry vs SceneStreamEntry). What keeps an offset
   name on purpose: the stack-frame types in render/frame_layouts.h and flight/frame_layouts.h (named by their offset from A6, which is how the original's locals are told apart),
   and fields no code reads (ControlRecord f21, fA4..fB8, the unknown_* filler, ChannelRecord f08/f0C/f16/f18).
+- Command nibble of the player's record (command_flags & 15), traced in the original ($C230E8/$C23116): 1 sets the gun timers (C45869/C4586A), 3 makes a type $30 record (C236AA: copy of
+  the source, rotation from C2DEE0, motion 40), 9 plays a programmed sound (C23186), 14 and above make a type $31 record (C23716: copy of the source, motion $DC). The eject
+  toggle sets the nibble to $0A, the modified FLARE key to $0F (so it ends in the $31 path). The two spawn points are in spawn_points_type_3x ($C23A26). Whether $30 and $31 are
+  what the game calls a flare or a missile is not settled by this; the fields are named by what the code does.

@@ -119,7 +119,7 @@ GAME_FIELD_AT(TestedFaceTailFrame, tested, tested, 0x02);
 /* The stack frame transform_bound_points works in (render/view_transform.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED TransformBoundPointsFrame {
-    uint8_t l7F; /* +00 */
+    uint8_t mode_bits; /* +00: bit 0 picks view_transform over the matrix rotation for the bound points */
     uint8_t unknown_01[6];
     int16_t view_offset_x; /* +07 */
     int16_t view_offset_y; /* +09 */
@@ -136,7 +136,7 @@ typedef struct GAME_PACKED TransformBoundPointsFrame {
 } TransformBoundPointsFrame;
 GAME_RECORD_SIZE(TransformBoundPointsFrame, 0x7B);
 /* The base address points 0x7F bytes into TransformBoundPointsFrame: locals lie below it. */
-GAME_FIELD_AT(TransformBoundPointsFrame, l7F, l7F, 0x00);
+GAME_FIELD_AT(TransformBoundPointsFrame, mode_bits, mode_bits, 0x00);
 GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_x, view_offset_x, 0x07);
 GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_y, view_offset_y, 0x09);
 GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_z, view_offset_z, 0x0B);

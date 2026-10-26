@@ -119,7 +119,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t speed_offset; /* +78: ramps to the target; speed = speed_offset + target_speed */
     uint8_t region_state; /* +7A: 3 once its region has placed it, 4 or 5 as it is released */
     uint8_t model_flags; /* +7B: the model frame flags (bit 7 clear and no low nibble: eligible) */
-    uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
+    uint8_t command_flags; /* +7C: command in the low nibble (the player's record; the update acts on it, $C230E8/$C23116: 1 sets the gun timers, 3 makes a type $30 record, 9 plays a programmed sound, 14 and above make a type $31 record; $0A is set by the eject toggle, $0F by the modified FLARE key), level in bits 4-6, bit 7 a flag */
     uint8_t detail_shift; /* +7D */
     int16_t turn_response_limit; /* +7E: the largest turn response the matrix update applies ($1400 at the start, halved for some types) */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
