@@ -452,6 +452,6 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   advance_record_zone_exit (the zone nodes hold a pointer there).
 - Field-name review (state): ControlRecord, the GameData tables and the record/audio types now carry names checked against the original where the code could be found
   (throttle_level, pitch/roll, pitch_advance, turn_response_limit, dma_on/dma_off, the stations and countermeasure release points: $C23A26 holds the (0,3,20) and (0,-3,0) points of
-  objects of type $30/$31 (flares and chaff), $C23A32 and $C23A56 the six wing stations of a type $10 aircraft and of the player, ZoneEntry vs SceneStreamEntry). What keeps an offset
+  records of type $30/$31 (made by initialise_flight_record_manoeuvre/_release; the path that does not use up a store, so called spawn_points_type_3x), $C23A32 and $C23A56 the six wing stations of a type $10 aircraft and of the player, ZoneEntry vs SceneStreamEntry). What keeps an offset
   name on purpose: the stack-frame types in render/frame_layouts.h and flight/frame_layouts.h (named by their offset from A6, which is how the original's locals are told apart),
   and fields no code reads (ControlRecord f21, fA4..fB8, the unknown_* filler, ChannelRecord f08/f0C/f16/f18).

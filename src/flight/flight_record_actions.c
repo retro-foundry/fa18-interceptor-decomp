@@ -171,7 +171,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     *(GameLong *)w.copy = w.detail; *(GameLong *)(w.copy + 4) = w.x; *(GameLong *)(w.copy + 8) = w.y; *(GameLong *)(w.copy + 12) = w.z; *(GameLong *)(w.copy + 16) = w.product_a;
     w.record->pitch_rate = 0; w.record->yaw_rate = 0; w.record->roll_rate = 0; w.record->control_flags = 0; w.record->f02w &= (uint16_t)(0xFF00u | (uint8_t)((uint8_t)~(1u << 2)));
     w.selector=byte_half(w.selector,(uint8_t)(w.record->object_type)); w.selector=byte_half(w.selector,w.selector&0xf0); 
-    if((uint8_t)w.selector==48) { w.coefficients=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.countermeasure_release_points))); w.primary=0; if(w.record->object_type!=48) w.primary=1; }
+    if((uint8_t)w.selector==48) { w.coefficients=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.spawn_points_type_3x))); w.primary=0; if(w.record->object_type!=48) w.primary=1; }
     else {
         w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.detail=byte_half(w.detail,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)(w.source->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); 
         if((uint8_t)w.primary!=48) {

@@ -33,7 +33,7 @@ typedef struct GAME_PACKED DrawRecordShadowFrame {
     uint8_t unknown_04[124];
     uint16_t screen_x; /* +80: the shadow's x in the projection's units */
     uint8_t unknown_82[4];
-    uint16_t l0E; /* +86 */
+    uint16_t faces_left; /* +86 */
     uint8_t unknown_88[10];
     uint16_t shift; /* +92: the bound shift plus extra */
     uint32_t f00l; /* +94 */
@@ -42,7 +42,7 @@ GAME_RECORD_SIZE(DrawRecordShadowFrame, 0x98);
 /* The base address points 0x94 bytes into DrawRecordShadowFrame: locals lie below it. */
 GAME_FIELD_AT(DrawRecordShadowFrame, scaled_x, scaled_x, 0x00);
 GAME_FIELD_AT(DrawRecordShadowFrame, screen_x, screen_x, 0x80);
-GAME_FIELD_AT(DrawRecordShadowFrame, l0E, l0E, 0x86);
+GAME_FIELD_AT(DrawRecordShadowFrame, faces_left, faces_left, 0x86);
 GAME_FIELD_AT(DrawRecordShadowFrame, shift, shift, 0x92);
 GAME_FIELD_AT(DrawRecordShadowFrame, f00l, f00l, 0x94);
 
@@ -67,43 +67,43 @@ typedef struct GAME_PACKED DrawTestedSegmentPairsFrame {
     uint16_t failed; /* +00 */
     uint16_t tested; /* +02 */
     uint8_t unknown_04[4];
-    uint32_t l2C; /* +08 */
+    uint32_t test_table; /* +08 */
     uint8_t unknown_0C[2];
-    int16_t l26; /* +0E */
+    int16_t eye; /* +0E */
     uint8_t unknown_10[26];
-    int16_t l0A; /* +2A */
+    int16_t pairs_left; /* +2A */
 } DrawTestedSegmentPairsFrame;
 GAME_RECORD_SIZE(DrawTestedSegmentPairsFrame, 0x2C);
 /* The base address points 0x34 bytes into DrawTestedSegmentPairsFrame: locals lie below it. */
 GAME_FIELD_AT(DrawTestedSegmentPairsFrame, failed, failed, 0x00);
 GAME_FIELD_AT(DrawTestedSegmentPairsFrame, tested, tested, 0x02);
-GAME_FIELD_AT(DrawTestedSegmentPairsFrame, l2C, l2C, 0x08);
-GAME_FIELD_AT(DrawTestedSegmentPairsFrame, l26, l26, 0x0E);
-GAME_FIELD_AT(DrawTestedSegmentPairsFrame, l0A, l0A, 0x2A);
+GAME_FIELD_AT(DrawTestedSegmentPairsFrame, test_table, test_table, 0x08);
+GAME_FIELD_AT(DrawTestedSegmentPairsFrame, eye, eye, 0x0E);
+GAME_FIELD_AT(DrawTestedSegmentPairsFrame, pairs_left, pairs_left, 0x2A);
 
 /* The stack frame face_colour works in (render/draw_stream.c): arguments
  * above the frame base, locals below it. */
 typedef struct GAME_PACKED FaceColourFrame {
-    uint32_t l2C; /* +00 */
+    uint32_t test_table; /* +00 */
     uint8_t unknown_04[2];
-    int16_t l26; /* +06 */
+    int16_t eye; /* +06 */
 } FaceColourFrame;
 GAME_RECORD_SIZE(FaceColourFrame, 0x08);
 /* The base address points 0x2C bytes into FaceColourFrame: locals lie below it. */
-GAME_FIELD_AT(FaceColourFrame, l2C, l2C, 0x00);
-GAME_FIELD_AT(FaceColourFrame, l26, l26, 0x06);
+GAME_FIELD_AT(FaceColourFrame, test_table, test_table, 0x00);
+GAME_FIELD_AT(FaceColourFrame, eye, eye, 0x06);
 
 /* The stack frame stream_face_result works in (render/draw_stream.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED StreamFaceResultFrame {
-    uint32_t l2C; /* +00 */
+    uint32_t test_table; /* +00 */
     uint8_t unknown_04[2];
-    int16_t l26; /* +06 */
+    int16_t eye; /* +06 */
 } StreamFaceResultFrame;
 GAME_RECORD_SIZE(StreamFaceResultFrame, 0x08);
 /* The base address points 0x2C bytes into StreamFaceResultFrame: locals lie below it. */
-GAME_FIELD_AT(StreamFaceResultFrame, l2C, l2C, 0x00);
-GAME_FIELD_AT(StreamFaceResultFrame, l26, l26, 0x06);
+GAME_FIELD_AT(StreamFaceResultFrame, test_table, test_table, 0x00);
+GAME_FIELD_AT(StreamFaceResultFrame, eye, eye, 0x06);
 
 /* The stack frame tested_face_tail works in (render/draw_stream.c):
  * arguments above the frame base, locals below it. */

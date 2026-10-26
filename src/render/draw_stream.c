@@ -161,15 +161,15 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
     const uint16_t kind=(uint16_t)((const GameWord *)*stream)[1];   /* the long's low word is the stream's second */
     *stream+=4;
     int16_t eye[3];
-    for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, l26) - 52 + 2*(int)axis);
-    if(!face_test_passes(kind,((uint8_t *)(uintptr_t)(frame_ref2->l2C)),stream,eye))
+    for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, eye) - 52 + 2*(int)axis);
+    if(!face_test_passes(kind,((uint8_t *)(uintptr_t)(frame_ref2->test_table)),stream,eye))
         frame_ref2->failed = (uint16_t)(frame_ref2->failed+1);
     native_game_image.current_colour = next_word(stream);
-    frame_ref2->l0A = next_word(stream);
+    frame_ref2->pairs_left = next_word(stream);
     uint8_t *pair_base=native_game_image.view_vertex_bytes;   /* a game address: a drawn segment's step replaces it below, as the register did */
     for(;;) {
-        const int16_t count=frame_ref2->l0A;
-        frame_ref2->l0A = (uint16_t)(count-1);
+        const int16_t count=frame_ref2->pairs_left;
+        frame_ref2->pairs_left = (uint16_t)(count-1);
         /* SUBQ/BLT uses signed overflow: 8000 -> 7FFF still exits. */
         if(count<=0) break;
         const Vertex first=get((pair_base+(int32_t)next_word(stream)));
@@ -1117,7 +1117,7 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
             do {
                 put(in, shadow_vertex(hull, next_word(stream), frame));
                 in += 6;
-                frame_ref->l0E = (uint16_t)--left;
+                frame_ref->faces_left = (uint16_t)--left;
             } while (left > 0);
             clip_and_draw_polygon();
         } else {
@@ -1142,8 +1142,8 @@ static FaceTestResult stream_face_result(StreamPtr *stream, uint8_t *frame) {
     for (k = 0; k < 3; k++) put(in + 6 * k, get(vertex_at(next_word(stream))));
     kind = (uint16_t)next_word(stream);
     faces = *stream;
-    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, l26) - 44 + 2 * k);
-    FaceTestResult result=face_test_result(kind,((uint8_t *)(uintptr_t)(((StreamFaceResultFrame *)((frame) - 44))->l2C)),&faces,eye);
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, eye) - 44 + 2 * k);
+    FaceTestResult result=face_test_result(kind,((uint8_t *)(uintptr_t)(((StreamFaceResultFrame *)((frame) - 44))->test_table)),&faces,eye);
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
@@ -1196,8 +1196,8 @@ static int face_colour(uint16_t kind, StreamPtr *face, StreamPtr *stream, uint8_
     *tested = 0;
     *colour = kind;
     if ((int16_t)kind < 0) return 1;
-    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, l26) - 44 + 2 * k);
-    *tested = face_test_passes(kind, ((uint8_t *)(uintptr_t)(((FaceColourFrame *)((frame) - 44))->l2C)), &faces, eye) ? 1 : -1;
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, eye) - 44 + 2 * k);
+    *tested = face_test_passes(kind, ((uint8_t *)(uintptr_t)(((FaceColourFrame *)((frame) - 44))->test_table)), &faces, eye) ? 1 : -1;
     *stream = faces - bias;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;

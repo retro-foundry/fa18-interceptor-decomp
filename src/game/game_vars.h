@@ -1494,7 +1494,7 @@ typedef struct GAME_PACKED GameData {
     int16_t at_C2366A_0364[29];
     uint8_t * at_C2366A_039E[1];
     int16_t at_C2366A_03A2[13];
-    int16_t countermeasure_release_points[6]; /* $C23A26: x, y, z of the release points of objects of type $30 and $31 (flares and chaff) */
+    int16_t spawn_points_type_3x[6]; /* $C23A26: x, y, z of the two spawn points of records of type $30 and $31 (the release path that does not use up a store: $30 at (0,3,20), $31 at (0,-3,0)) */
     int16_t station_points_type_10[18]; /* $C23A32: x, y, z of the six wing stations of a type $10 aircraft */
     int16_t station_points_player[21]; /* $C23A56: the same six wing stations for any other source (the player); the last three words belong to the table after it */
     uint8_t * at_C23A56_002A[1];
@@ -3628,7 +3628,7 @@ GAME_FIELD_AT(GameData, translation_pairs_b, translation_pairs_b, 0x1D876);
 GAME_FIELD_AT(GameData, template_pairs, template_pairs, 0x1D8B6);
 GAME_FIELD_AT(GameData, maneuver_messages, maneuver_messages, 0x23622);
 GAME_FIELD_AT(GameData, maneuver_streams, maneuver_streams, 0x2366A);
-GAME_FIELD_AT(GameData, countermeasure_release_points, countermeasure_release_points, 0x23A26);
+GAME_FIELD_AT(GameData, spawn_points_type_3x, spawn_points_type_3x, 0x23A26);
 GAME_FIELD_AT(GameData, station_points_type_10, station_points_type_10, 0x23A32);
 GAME_FIELD_AT(GameData, station_points_player, station_points_player, 0x23A56);
 GAME_FIELD_AT(GameData, month_names, month_names, 0x24E08);
