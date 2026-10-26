@@ -163,7 +163,7 @@ static void publish_control_record_direction(const AimDirection *aim,const Recor
     uint8_t *record; uint16_t value; uint32_t v; unsigned i; int32_t direction[3];
     NormaliseFlightRecordDirectionFrame frame;
     memset(&frame,0,sizeof frame);
-    frame.f08l=(uint32_t)aim->w2; frame.f0C=(uint32_t)aim->vector[0]; frame.f10=(uint32_t)aim->vector[1]; frame.f14=(uint32_t)aim->vector[2];
+    frame.length_word=(uint32_t)aim->w2; frame.vector_x=(uint32_t)aim->vector[0]; frame.vector_y=(uint32_t)aim->vector[1]; frame.vector_z=(uint32_t)aim->vector[2];
     { const FlightActionHooks hooks={.consume_values=direction_length}; normalise_flight_record_direction(&frame,&hooks); }
     for(i=0;i<3;++i) {
         value=(uint16_t)native_game_image.normalized[i];

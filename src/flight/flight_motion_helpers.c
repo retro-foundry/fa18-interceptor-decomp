@@ -71,7 +71,7 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     return w;
 }
 void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
-    w.value=(uint32_t)(frame->f08); w.value=low_word(w.value,(uint16_t)(w.value<<(6))); w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.slot_table))); w.scene+=(int32_t)sign_word(w.value);
+    w.value=(uint32_t)(frame->slot_index); w.value=low_word(w.value,(uint16_t)(w.value<<(6))); w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.slot_table))); w.scene+=(int32_t)sign_word(w.value);
     const uint8_t *scene_ref = w.scene;
     w.value=((uint32_t)long_ref(scene_ref + 12)); w.selector=((uint32_t)long_ref(scene_ref + 16)); w.x=((uint32_t)long_ref(scene_ref + 20));
 w.selector=asr_long(w.selector,8);

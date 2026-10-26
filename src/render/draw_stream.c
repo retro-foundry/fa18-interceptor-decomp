@@ -77,9 +77,9 @@ static void interpolate_segment_lane(uint8_t *first,uint8_t *last,uint32_t *outp
 int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
     uint32_t *const points=(uint32_t *)((uint8_t *)&native_game_image.strip_points);
     DrawInterpolatedSegmentsFrame *frame_ref = ((DrawInterpolatedSegmentsFrame *)((frame) - 126));
-    frame_ref->l7E = 0;
+    frame_ref->result = 0;
     const int16_t divisions=next_word(stream);
-    frame_ref->l30 = divisions;
+    frame_ref->segments_left = divisions;
     for(unsigned lane=0;lane<2;++lane) {
         uint8_t *first=vertex_at(next_word(stream));
         uint8_t *last=vertex_at(next_word(stream));
@@ -87,7 +87,7 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
     }
     native_game_image.current_colour = next_word(stream);
     const uint32_t *point=points;
-    frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
+    frame_ref->segments_left = (uint16_t)(frame_ref->segments_left-1);
     do {
         for(unsigned k=0;k<6;++k) {
             const int32_t value=(int32_t)point[k];
@@ -95,24 +95,24 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
             (*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
         }
         point+=6;
-        frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());
-        frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
-    } while(((int16_t)frame_ref->l30)>0);
-    return frame_ref->l7E;
+        frame_ref->result = (uint16_t)(frame_ref->result|draw_clipped_segment());
+        frame_ref->segments_left = (uint16_t)(frame_ref->segments_left-1);
+    } while(((int16_t)frame_ref->segments_left)>0);
+    return frame_ref->result;
 }
 
 int draw_stream_circles(StreamPtr *stream,uint8_t *frame) {
     DrawStreamCirclesFrame *frame_ref = ((DrawStreamCirclesFrame *)((frame) - 126));
-frame_ref->l7E = 0; frame_ref->l6E = 0;
-    while(!frame_ref->l6E) {
+frame_ref->result = 0; frame_ref->last_circle = 0;
+    while(!frame_ref->last_circle) {
         uint8_t *point=vertex_at(next_word(stream));
         native_game_image.current_colour = (uint16_t)next_word(stream);
         uint16_t radius=(uint16_t)next_word(stream);
-        if(radius&0x8000u) { frame_ref->l6E = 1; radius&=0x7fffu; }
-        draw_scaled_view_circle((const Point3 *)point,frame_ref->l08,(int16_t)radius);
-        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.x!=-1 || native_game_image.projected_pair.y!=-1));
+        if(radius&0x8000u) { frame_ref->last_circle = 1; radius&=0x7fffu; }
+        draw_scaled_view_circle((const Point3 *)point,frame_ref->scale,(int16_t)radius);
+        frame_ref->result = (uint16_t)(frame_ref->result|(native_game_image.projected_pair.x!=-1 || native_game_image.projected_pair.y!=-1));
     }
-    return frame_ref->l7E;
+    return frame_ref->result;
 }
 
 /* A vertex of the transformed workspace, the clipper input or a record's own bank: three words. */
@@ -157,13 +157,13 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
     DrawTestedSegmentPairsFrame *frame_ref2 = ((DrawTestedSegmentPairsFrame *)((frame) - 52));
     for(unsigned point=0;point<3;++point)
         put(clip_vertices()+6*point,get(vertex_at(next_word(stream))));
-        frame_ref2->l32 = (uint16_t)(frame_ref2->l32+1);
+        frame_ref2->tested = (uint16_t)(frame_ref2->tested+1);
     const uint16_t kind=(uint16_t)((const GameWord *)*stream)[1];   /* the long's low word is the stream's second */
     *stream+=4;
     int16_t eye[3];
     for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, l26) - 52 + 2*(int)axis);
     if(!face_test_passes(kind,((uint8_t *)(uintptr_t)(frame_ref2->l2C)),stream,eye))
-        frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
+        frame_ref2->failed = (uint16_t)(frame_ref2->failed+1);
     native_game_image.current_colour = next_word(stream);
     frame_ref2->l0A = next_word(stream);
     uint8_t *pair_base=native_game_image.view_vertex_bytes;   /* a game address: a drawn segment's step replaces it below, as the register did */
@@ -1212,8 +1212,8 @@ static int tested_face_tail(StreamPtr *stream, uint8_t *frame) {
     uint16_t kind = (uint16_t)next_word(stream), colour;
     int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested, 4);
 
-    if (tested) frame_ref->l32 = (uint16_t)(frame_ref->l32 + 1);
-    if (tested < 0) frame_ref->l34 = (uint16_t)(frame_ref->l34 + 1);
+    if (tested) frame_ref->tested = (uint16_t)(frame_ref->tested + 1);
+    if (tested < 0) frame_ref->failed = (uint16_t)(frame_ref->failed + 1);
     if (tested < 0) {
         if (kind & 0x4000) *stream += 2;
     }
@@ -1251,20 +1251,20 @@ int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
 
     *stream += 4;
     native_game_image.clip_input.shift = 0;
-    frame_ref3->l7E = 0;
+    frame_ref3->result = 0;
     for (;;) {
         int16_t at = next_word(stream);
         StreamPtr face;
         uint16_t kind, colour;
         int tested;
 
-        if (at < 0) return (int16_t)frame_ref3->l7E;
+        if (at < 0) return (int16_t)frame_ref3->result;
         face = base + (int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
         if (!face_colour(kind, &face, stream, frame, &colour, &tested, 0)) continue;
         native_game_image.current_colour = colour;
         DrawIndexedFaceListFrame *frame_ref2 = frame_ref3;
-        frame_ref2->l7E = (uint16_t)(frame_ref2->l7E | (uint16_t)clip_and_draw_polygon());
+        frame_ref2->result = (uint16_t)(frame_ref2->result | (uint16_t)clip_and_draw_polygon());
     }
 }

@@ -47,7 +47,7 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
     }
     case RA_CHECK_GROUND: {
         ProjectSceneMotionFrame ground={{0}};
-        ground.f08=(uint32_t)(int32_t)index;
+        ground.slot_index=(uint32_t)(int32_t)index;
         project_scene_motion((MotionState){0}, &ground, NULL);return 0;
     }
     case RA_DRAW_SPECIAL: draw_control_record(index,CONTROL_RECORD_PAIRS);break;

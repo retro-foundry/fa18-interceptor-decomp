@@ -261,7 +261,7 @@ void try_primary_flight_record_action(FlightActionState w,const FlightActionHook
 void try_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,0); }
 void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *frame, const FlightActionHooks *h) {
     FlightActionState w={0}; uint32_t factor,length,quotient; unsigned shift; uint16_t divisor;
-w.primary=frame->f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame->f14;
+w.primary=frame->length_word; w.z=frame->vector_x; w.product_a=frame->vector_y; w.product_b=frame->vector_z;
 
     if(!(uint16_t)w.primary) { for(;;) { native_game_image.error_code = 21; consume_input(h,FA_DIRECTION_FAULT,w); } }
     if((int16_t)w.primary<0) { w.primary=word_half(w.primary,(uint16_t)(0u-w.primary)); }
@@ -279,6 +279,6 @@ w.primary=frame->f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame
     else { quotient=factor/divisor; quotient=quotient>0xffff?factor:((factor%divisor)<<16)|quotient; }
     w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)quotient); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)quotient); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)quotient); w.z=asr(w.z,shift); w.product_a=asr(w.product_a,shift); w.product_b=asr(w.product_b,shift);
 
-    if(((int16_t)(uint16_t)frame->f08l)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
+    if(((int16_t)(uint16_t)frame->length_word)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     native_game_image.normalized[0] = (uint16_t)w.z; native_game_image.normalized[1] = (uint16_t)w.product_a; native_game_image.normalized[2] = (uint16_t)w.product_b;
 }

@@ -47,26 +47,26 @@ GAME_FIELD_AT(SceneMotionLocals, argument_index, argument_index, 0x44);
  * below it. */
 typedef struct GAME_PACKED ProjectSceneMotionFrame {
     uint8_t unknown_00[8];
-    uint32_t f08; /* +08 */
+    uint32_t slot_index; /* +08 */
 } ProjectSceneMotionFrame;
 GAME_RECORD_SIZE(ProjectSceneMotionFrame, 0x0C);
-GAME_FIELD_AT(ProjectSceneMotionFrame, f08, f08, 0x08);
+GAME_FIELD_AT(ProjectSceneMotionFrame, slot_index, slot_index, 0x08);
 
 /* The stack frame normalise_flight_record_direction works in
  * (flight/flight_record_actions.c): arguments above the frame base, locals
  * below it. */
 typedef struct GAME_PACKED NormaliseFlightRecordDirectionFrame {
     uint8_t unknown_00[8];
-    uint32_t f08l; /* +08 */
-    uint32_t f0C; /* +0C */
-    uint32_t f10; /* +10 */
-    uint32_t f14; /* +14 */
+    uint32_t length_word; /* +08 */
+    uint32_t vector_x; /* +0C */
+    uint32_t vector_y; /* +10 */
+    uint32_t vector_z; /* +14 */
 } NormaliseFlightRecordDirectionFrame;
 GAME_RECORD_SIZE(NormaliseFlightRecordDirectionFrame, 0x18);
-GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f08l, f08l, 0x08);
-GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
-GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
-GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);
+GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, length_word, length_word, 0x08);
+GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, vector_x, vector_x, 0x0C);
+GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, vector_y, vector_y, 0x10);
+GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, vector_z, vector_z, 0x14);
 
 /* The stack frame start_control_record_alert works in
  * (flight/record_control_actions.c): arguments above the frame base, locals
