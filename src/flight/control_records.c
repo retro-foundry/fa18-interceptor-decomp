@@ -82,7 +82,7 @@ void reset_player_record(void) {
     ControlRecord *p = player_record();
     p->target_speed = 0;
     p->speed = 0;
-    p->f78 = 0;
+    p->speed_offset = 0;
     p->direction_x = 0;
     p->direction_y = 0;
     p->direction_z = 0;
@@ -402,8 +402,8 @@ void update_record_76_78(void) {
     int16_t limit, angle, cosine_term, current, step, next;
 
     if (!native_game_image.record_updates_on) {
-        r->f76 = 0;
-        r->f78 = 0;
+        r->speed_offset_target = 0;
+        r->speed_offset = 0;
         return;
     }
     limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->target_speed));
@@ -415,7 +415,7 @@ void update_record_76_78(void) {
     }
     limit = (int16_t)(((int32_t)limit * cosine_term) >> 3);
 
-    current = ((int16_t)r->f78);
+    current = ((int16_t)r->speed_offset);
     if (r->f03 & 0x80) {
         next = 0;
     } else {
@@ -430,8 +430,8 @@ void update_record_76_78(void) {
             else next = (int16_t)(current - 1);
         }
     }
-    r->f78 = (int16_t)native_simulation_word((uint8_t *)(r)+0x78,(uint16_t)current,(uint16_t)next);
-    r->f76 = table_by_magnitude(((int16_t *)TABLE_76_TARGET), ((int16_t)r->speed));
+    r->speed_offset = (int16_t)native_simulation_word((uint8_t *)(r)+0x78,(uint16_t)current,(uint16_t)next);
+    r->speed_offset_target = table_by_magnitude(((int16_t *)TABLE_76_TARGET), ((int16_t)r->speed));
 }
 
 void update_record_56_from_66(ControlRecord *r) {

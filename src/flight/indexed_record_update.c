@@ -350,9 +350,9 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.control[0]) + (int32_t)((int16_t)native_game_image.script_record));
     work->helper_m6c = ((int16_t)work->helper_record->target_speed);
     work->helper_m6e = ((int16_t)work->helper_record->speed);
-    work->helper_old76 = ((int16_t)work->helper_record->f76);
+    work->helper_old76 = ((int16_t)work->helper_record->speed_offset_target);
     work->helper_enabled = native_game_image.record_updates_on != 0;
     update_record_76_78();
     record = ((ControlRecord *)native_game_image.current_record);
-    record->speed = (uint16_t)(record->f78 + record->target_speed);
+    record->speed = (uint16_t)(record->speed_offset + record->target_speed);
 }

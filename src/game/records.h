@@ -287,8 +287,8 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t marker_position; /* +70 */
     uint8_t marker_heading; /* +71 */
     uint32_t fuel; /* +72 */
-    uint16_t f76; /* +76 */
-    uint16_t f78; /* +78 */
+    uint16_t speed_offset_target; /* +76: looked up from the speed (TABLE_76_TARGET) */
+    uint16_t speed_offset; /* +78: ramps to the target; speed = speed_offset + target_speed */
     uint8_t region_state; /* +7A: 3 once its region has placed it, 4 or 5 as it is released */
     uint8_t f7B; /* +7B */
     uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
@@ -404,8 +404,8 @@ GAME_FIELD_AT(ControlRecord, speed, speed, 0x6E);
 GAME_FIELD_AT(ControlRecord, marker_position, marker_position, 0x70);
 GAME_FIELD_AT(ControlRecord, marker_heading, marker_heading, 0x71);
 GAME_FIELD_AT(ControlRecord, fuel, fuel, 0x72);
-GAME_FIELD_AT(ControlRecord, f76, f76, 0x76);
-GAME_FIELD_AT(ControlRecord, f78, f78, 0x78);
+GAME_FIELD_AT(ControlRecord, speed_offset_target, speed_offset_target, 0x76);
+GAME_FIELD_AT(ControlRecord, speed_offset, speed_offset, 0x78);
 GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
 GAME_FIELD_AT(ControlRecord, f7B, f7B, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);

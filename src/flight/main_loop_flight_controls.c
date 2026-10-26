@@ -94,7 +94,7 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     w.value=sign_word(v);w.speed=sign_word(m);
     if(quarter_attenuator(w.value,w.speed)) filtered|=2;
     w=consume_input(h,FC_ATTENUATE_Y,w); code=native_game_image.command_status_byte_05; f.w4=(uint16_t)w.value;
-    if(!bit(h,code,0)) { record=native_game_image.current_record; v=((ControlRecord *)record)->f76; f.w4=(uint16_t)(f.w4+v); }
+    if(!bit(h,code,0)) { record=native_game_image.current_record; v=((ControlRecord *)record)->speed_offset_target; f.w4=(uint16_t)(f.w4+v); }
     scale=2;
 publish_motion:
     n=sign_word(f.w2); n<<=scale;
