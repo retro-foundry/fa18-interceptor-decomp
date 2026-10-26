@@ -20,7 +20,7 @@
 VoiceOutput voice_output_levels(Voice *voice) {
     int16_t period = (int16_t)(voice->period >> 16);
     int16_t volume = (int16_t)((voice->volume >> 16) & 63);
-    int16_t master = native_game_image.master_volume_word;
+    int16_t master = (int16_t)(native_game_image.master_volume >> 16);
 
     if (period < PAULA_MIN_PERIOD) period = PAULA_MIN_PERIOD;
     if (volume > master) volume = master;

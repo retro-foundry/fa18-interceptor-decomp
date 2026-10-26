@@ -62,7 +62,7 @@ static int full_selection(int sky) {
     return finish_selection(sky);
 }
 int prepare_full_display_selection(void) {
-    return full_selection(((native_game_image.context_select) ? ((int16_t)native_game_image.view_pan) : ((int16_t)native_game_image.display_mode_zero_threshold))>0x3840);
+    return full_selection(((native_game_image.context_select) ? ((int16_t)native_game_image.view_pan) : ((int16_t)(uint16_t)native_game_image.attitude[0]))>0x3840);
 }
 
 /* Inverse-matrix row for world Y, without dividing. Side tiles shear view X;
@@ -155,7 +155,7 @@ static int select_pairs(const Matrix3 *matrix) {
     case 5:
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
-        if (((int16_t)native_game_image.v.display_selection_threshold) < 0x3840) {
+        if (((int16_t)(uint16_t)native_game_image.attitude[2]) < 0x3840) {
             at = (uint16_t *)(((uint8_t *)native_game_image.poly_vertex_words) + 10);
             output_pair(&at, 319, 179);
             output_pair(&at, 319, 0);

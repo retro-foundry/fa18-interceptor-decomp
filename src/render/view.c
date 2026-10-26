@@ -66,7 +66,7 @@ void pan_view_from_keys(void) {
 }
 
 void update_view_octant(void) {
-    int16_t angle = native_game_image.context_select ? ((int16_t)native_game_image.view_rotate) : (int16_t)native_game_image.v.heading_angle;
+    int16_t angle = native_game_image.context_select ? ((int16_t)native_game_image.view_rotate) : (int16_t)native_game_image.attitude[1];
     int8_t octant = 0;
     while (octant < 7 && angle >= (int16_t)((octant + 1) * 0xE10)) octant++;
     native_game_image.view_octant = (uint8_t)octant;

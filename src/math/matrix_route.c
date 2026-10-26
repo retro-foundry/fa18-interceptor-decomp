@@ -85,11 +85,11 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         build_transform_product(&record->orientation, tuple[0], tuple[1], tuple[2]);
         extract_transform_angles(result, 0);
         if (hooks && hooks->after_transform) hooks->after_transform(hooks->context);
-        native_game_image.attitude_a = result[0];
-        native_game_image.v.heading_angle = result[1];
-        native_game_image.v.attitude_b = result[2];
+        native_game_image.attitude[0] = result[0];
+        native_game_image.attitude[1] = result[1];
+        native_game_image.attitude[2] = result[2];
     }
-    rotation_matrix8(native_game_image.display_mode_zero_threshold, native_game_image.v.heading_angle_02, native_game_image.v.display_selection_threshold, (&native_game_image.view_angle_matrix));
+    rotation_matrix8((uint16_t)native_game_image.attitude[0], (uint16_t)native_game_image.attitude[1], (uint16_t)native_game_image.attitude[2], (&native_game_image.view_angle_matrix));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
     scale_matrix_rows(&native_game_image.view_angle_matrix, (const int16_t *)&native_game_image.matrix_row_scales);
 }

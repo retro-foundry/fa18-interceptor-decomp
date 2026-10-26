@@ -667,9 +667,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
                 if((uint16_t)w.z) { w.primary=low_word(w.primary,asr_word(w.primary,1)); w.detail=low_word(w.detail,asr_word(w.detail,1)); }
                 w.x=low_word(w.x,(uint16_t)(w.x+(uint16_t)(w.primary))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.detail))); w.z=swapped(w.z);
             } else {
-                w.detail=low_word(w.detail,(uint16_t)(native_game_image.u5AF8.scene_dispatch_bits)); w.detail=low_word(w.detail,(uint16_t)w.detail>>(1)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(3))); if(bit(h,((uint8_t *)&native_game_image.u5AF8.s5AF8.scene_dispatch_bits_01),4)) w.detail=low_word(w.detail,(uint16_t)(0u-w.detail));
+                w.detail=low_word(w.detail,(uint16_t)((uint16_t)native_game_image.sample_fraction)); w.detail=low_word(w.detail,(uint16_t)w.detail>>(1)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(3))); if((((uint8_t)native_game_image.sample_fraction >> 4) & 1u)) w.detail=low_word(w.detail,(uint16_t)(0u-w.detail));
                 native_game_image.scene_dispatch_shift_x = (int16_t)((uint16_t)w.detail); w.primary=low_word(w.primary,(uint16_t)(w.primary&(128))); if((uint16_t)w.primary) w.detail=low_word(w.detail,asr_word(w.detail,1)); w.x=low_word(w.x,(uint16_t)(w.x+(uint16_t)(w.detail)));
-                w.detail=low_word(w.detail,(uint16_t)(native_game_image.u5AF8.scene_dispatch_bits)); w.detail=low_word(w.detail,(uint16_t)w.detail>>(2)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(3))); if(bit(h,((uint8_t *)&native_game_image.u5AF8.s5AF8.scene_dispatch_bits_01),5)) w.detail=low_word(w.detail,(uint16_t)(0u-w.detail));
+                w.detail=low_word(w.detail,(uint16_t)((uint16_t)native_game_image.sample_fraction)); w.detail=low_word(w.detail,(uint16_t)w.detail>>(2)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(3))); if((((uint8_t)native_game_image.sample_fraction >> 5) & 1u)) w.detail=low_word(w.detail,(uint16_t)(0u-w.detail));
                 native_game_image.scene_dispatch_shift_z = (int16_t)((uint16_t)w.detail); if((uint16_t)w.primary) w.detail=low_word(w.detail,asr_word(w.detail,1)); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.detail)));
             }
         }

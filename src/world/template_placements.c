@@ -280,7 +280,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
         output_ref->visit_counter = 0; output_ref->l14 = 0;
-        native_game_image.cell_packet_word = (uint16_t)(tail >> 16);
+        native_game_image.cell_packet = (native_game_image.cell_packet & 0xFFFFu) | (tail & 0xFFFF0000u);
         native_game_image.cache_count = native_game_image.cache_count + 1;
         *output += PLACEMENT_BYTES;
 
@@ -332,7 +332,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
             const uint8_t *cell;
             if (selector > 15) fatal_error(0x12);
             selected = table_byte(c->group_helpers, selector);
-            native_game_image.cell_packet_word = selected;
+            native_game_image.cell_packet = (native_game_image.cell_packet & 0xFFFFu) | ((uint32_t)(uint16_t)selected << 16);
             for (k = 0; k < 2; ++k)
                 translation[k] = (int32_t)table_word(c->translation_pairs, word_add(selected * 4, k * 2)) * 4;
             cell = at_word(band, selected * CELL_BYTES);
