@@ -39,8 +39,8 @@ static void output_pair(uint16_t **at, int16_t x, int16_t y) {
 }
 
 static void relative_pairs(uint16_t **at, int16_t first, int16_t second) {
-    uint8_t *a = (native_game_image.corner_screen + (int32_t)(int16_t)(first * 8));
-    uint8_t *b = (native_game_image.corner_screen + (int32_t)(int16_t)(second * 8));
+    uint8_t *a = ((uint8_t *)native_game_image.corner_screen + (int32_t)(int16_t)(first * 8));
+    uint8_t *b = ((uint8_t *)native_game_image.corner_screen + (int32_t)(int16_t)(second * 8));
     output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)a)->w0), (int16_t)(179 - ((Shape_w0_w2 *)a)->w2));
     output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)b)->w0), (int16_t)(179 - ((Shape_w0_w2 *)b)->w2));
 }

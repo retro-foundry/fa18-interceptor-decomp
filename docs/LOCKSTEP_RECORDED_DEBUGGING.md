@@ -432,7 +432,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   recording from where it is (pitch/roll a few iterations ahead, corrected by the heading and altitude the lead had gained). The bot does not crash in 80000 frames (two cycles).
   How close the repeat gets (second cycle, end of each maneuver, against the recording): altitude -6, 456, 4850, 4476, 13, 424, 3259 ft off; pitch within about 600 of the lead's and
   roll within about 2600; the heading change is 3000-13000 (of a possible 28800) short or over, because the bank needed for a sustained turn is more than the clamp (2400) allows.
-- Flattening the word/long views of GameData tables (`union { int16_t X_w[n]; uint8_t X[2n]; }` and the `_l` long views, 22 of them have no reference to the typed
-  view by name): not possible. Dropping them and regenerating game_data.c compiles and keeps demo1 at 3001/3001, but option 4 falls from 3501 to 2660 of 3501: the typed view
-  is what the generated initialiser (and the host-endian conversion of the data) uses for bytes the code reads as words/longs through pointers into the table, which the read trap found. They stay.
-  What can be flattened are overlays whose every view is a named field the code uses (done for ControlRecord).
+- Flattening the word/long views of GameData tables (`union { int16_t X_w[n]; uint8_t X[2n]; }` and the `_l` long views): done for the 19 whose typed view is never named in the
+  code, as the typed member under the byte name (`int16_t X[n]`); every use takes the address (`&X`, same address) or got a `(uint8_t *)` cast (corner_screen, challenge_text_218,
+  at_C3F69D). Three keep their unions because the typed view is shorter than the bytes by an odd tail (challenge_text_218, at_C3F69D, unknown_C1AB8D).
+  The first attempt looked as if the typed views were load-bearing (option 4 fell from 3501 to 2660): that was the regeneration, not the flattening. regen_game_data.sh must be
+  given ../local/media/fa18-original.adf (the default fa18.adf is a different disk: its menu text differs and the replay diverges). With the original disk the result is
+  3501/3501 (k4), 3500 (k3), 3498 (k5), demo1 3001/3001 and identical RTG assembly.
