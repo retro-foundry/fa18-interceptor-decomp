@@ -18,8 +18,8 @@ typedef struct GAME_PACKED PlayerLog {
     uint16_t counter_10;              /* +10 (not byte-swapped by the file swap): counted up when a context ends (menu_context_finish) */
     uint8_t mode_attempts[12];        /* +12 (hex): per mode, the attempts so far (0 to 3; also the enabled flags the menu reads) */
     uint8_t callsign[24];             /* +1E: the pilot name */
-    uint16_t missions_completed;      /* +36: "MISSIONS SUCCESSFULLY COMPLETED" on the flight log screen */
-    uint16_t missions_started;        /* +38: "TOTAL MISSIONS STARTED" */
+    uint16_t missions_started;        /* +36: "TOTAL MISSIONS STARTED" (the original's log screen prints $36 there) */
+    uint16_t missions_completed;      /* +38: "MISSIONS SUCCESSFULLY COMPLETED" (printed from $38) */
     uint16_t cannon_fired;            /* +3A: M61 rounds fired (3 per burst) */
     uint16_t cannon_hits;             /* +3C: M61 hits */
     uint16_t amraams_fired;           /* +3E: AIM-120 fired (released weapon class 48) */
@@ -39,7 +39,7 @@ GAME_FIELD_AT(PlayerLog, flight_seconds, flight_seconds, 0x08);
 GAME_FIELD_AT(PlayerLog, counter_10, counter_10, 0x10);
 GAME_FIELD_AT(PlayerLog, mode_attempts, mode_attempts, 0x12);
 GAME_FIELD_AT(PlayerLog, callsign, callsign, 0x1E);
-GAME_FIELD_AT(PlayerLog, missions_completed, missions_completed, 0x36);
+GAME_FIELD_AT(PlayerLog, missions_started, missions_started, 0x36);
 GAME_FIELD_AT(PlayerLog, crashes, crashes, 0x46);
 GAME_FIELD_AT(PlayerLog, statistics_4A, statistics_4A, 0x4A);
 

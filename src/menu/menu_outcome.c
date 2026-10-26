@@ -71,9 +71,9 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 uint16_t count; uint8_t *table;
                 native_game_image.message_queue[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
-                count=native_game_image.player_log->missions_completed;
+                count=native_game_image.player_log->missions_started;
 
-                word(h,(uint8_t *)&native_game_image.player_log->missions_completed,(uint16_t)(count+1u)); native_game_image.mode_table_changed = (uint8_t)(1); return;
+                word(h,(uint8_t *)&native_game_image.player_log->missions_started,(uint16_t)(count+1u)); native_game_image.mode_table_changed = (uint8_t)(1); return;
             }
         }
         /* Read and search the original keys in reverse, as the source does.
