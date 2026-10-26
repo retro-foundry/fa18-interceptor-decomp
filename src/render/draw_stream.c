@@ -1074,22 +1074,22 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
     extra = (int16_t)((int16_t)((int32_t)(int16_t)((uint32_t)-top >> 16) >> 5) - shift);
     if (extra > 0) {
         shift = (int16_t)(shift + extra);
-        frame_ref->l94 = (uint32_t)(frame_l(frame, F_X) >> (extra & 63));
+        frame_ref->scaled_x = (uint32_t)(frame_l(frame, F_X) >> (extra & 63));
         frame_store_l(frame, F_POINT + 4, (uint32_t)(top >> (shift & 63)));
         frame_store_l(frame, F_POINT + 8, (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
     } else {
         extra = 0;
-        frame_ref->l94 = (uint32_t)frame_l(frame, F_X);
+        frame_ref->scaled_x = (uint32_t)frame_l(frame, F_X);
         frame_store_l(frame, F_POINT + 8, (uint32_t)frame_l(frame, F_Z));
     }
-    frame_ref->l02 = (uint16_t)shift;
+    frame_ref->shift = (uint16_t)shift;
     {
         int down = (8 - frame_w(frame, F_SCALE)) & 63;
         int by = extra > 0 ? shift & 63 : 0;
         int32_t x = frame_l(frame, F_POINT) + (((int32_t)native_game_image.shadow_offset[0]) >> by);
         int32_t z = frame_l(frame, F_POINT + 8) + (native_game_image.shadow_offset[2] >> by);
         scaled_y = frame_l(frame, F_POINT + 4);
-        frame_ref->l14 = (uint16_t)(x >> down);
+        frame_ref->screen_x = (uint16_t)(x >> down);
         frame_store_w(frame, F_ORIGIN + 2, (uint16_t)(scaled_y >> down));
         frame_store_w(frame, F_ORIGIN + 4, (uint16_t)(z >> down));
     }

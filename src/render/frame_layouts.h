@@ -29,21 +29,21 @@ GAME_FIELD_AT(DrawInterpolatedSegmentsFrame, l30, l30, 0x4E);
 /* The stack frame draw_record_shadow works in (render/draw_stream.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED DrawRecordShadowFrame {
-    uint32_t l94; /* +00 */
+    uint32_t scaled_x; /* +00: the point's x, shifted down by extra when the shadow is far */
     uint8_t unknown_04[124];
-    uint16_t l14; /* +80 */
+    uint16_t screen_x; /* +80: the shadow's x in the projection's units */
     uint8_t unknown_82[4];
     uint16_t l0E; /* +86 */
     uint8_t unknown_88[10];
-    uint16_t l02; /* +92 */
+    uint16_t shift; /* +92: the bound shift plus extra */
     uint32_t f00l; /* +94 */
 } DrawRecordShadowFrame;
 GAME_RECORD_SIZE(DrawRecordShadowFrame, 0x98);
 /* The base address points 0x94 bytes into DrawRecordShadowFrame: locals lie below it. */
-GAME_FIELD_AT(DrawRecordShadowFrame, l94, l94, 0x00);
-GAME_FIELD_AT(DrawRecordShadowFrame, l14, l14, 0x80);
+GAME_FIELD_AT(DrawRecordShadowFrame, scaled_x, scaled_x, 0x00);
+GAME_FIELD_AT(DrawRecordShadowFrame, screen_x, screen_x, 0x80);
 GAME_FIELD_AT(DrawRecordShadowFrame, l0E, l0E, 0x86);
-GAME_FIELD_AT(DrawRecordShadowFrame, l02, l02, 0x92);
+GAME_FIELD_AT(DrawRecordShadowFrame, shift, shift, 0x92);
 GAME_FIELD_AT(DrawRecordShadowFrame, f00l, f00l, 0x94);
 
 /* The stack frame draw_stream_circles works in (render/draw_stream.c):
