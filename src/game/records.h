@@ -284,13 +284,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
     uint8_t detail_shift; /* +7D */
     int16_t f7E; /* +7E */
-    union GAME_PACKED {
-        Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
-        struct GAME_PACKED {
-            int16_t f80; /* +80 */
-            uint8_t unknown_82[16];
-        };
-    };
+    Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     union GAME_PACKED {
         int16_t matrix[9]; /* the nine words, row by row */
         Matrix3 inverse; /* +92: the inverse orientation matrix */
@@ -388,7 +382,6 @@ GAME_FIELD_AT(ControlRecord, f7B, f7B, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
 GAME_FIELD_AT(ControlRecord, f7E, f7E, 0x7E);
-GAME_FIELD_AT(ControlRecord, f80, f80, 0x80);
 GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
 GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
 GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);

@@ -236,7 +236,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
         /* Extracting the quantized matrix is not an angular velocity. Remove
          * its identity round-trip error before integrating a source rotation. */
         for(unsigned at=0;at<9;++at)
-            (*(GameLong *)((uint8_t *)&(&native_game_image.matrix_transform_product)->m00 + (4*at)) = ((uint32_t)((int32_t)(*(GameWord *)((uint8_t *)&record->f80 + (2*at)))*16384)));
+            (*(GameLong *)((uint8_t *)&(&native_game_image.matrix_transform_product)->m00 + (4*at)) = ((uint32_t)((int32_t)(*(GameWord *)((uint8_t *)&record->orientation.m00 + (2*at)))*16384)));
         extract_transform_angles(baseline,NULL);
     }
     run->last_term = build_transform_product(&record->orientation, (uint16_t)d[0],
