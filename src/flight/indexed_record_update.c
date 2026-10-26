@@ -182,7 +182,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
                                         (current > 0x1D4C ? 0x2D : 0x36));
         } else {
             ease_record_26(-0x25);
-            work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
+            work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->pitch_advance));
         }
     } else if ((int32_t)current > (int32_t)bound + 0x3C) {
         work->neg_word_6c = (int16_t)(work->neg_word_6c + 0x3C);
@@ -255,7 +255,7 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
                                  ((flags & 0x08u) ? 0x42 : 0x16));
     } else if ((int32_t)current > (int32_t)bound + 15) delta = 15;
     ease_record_26(delta);
-    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
+    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->pitch_advance));
     return bound;
 }
 
@@ -299,7 +299,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
             work->comparison_bound = bound;
         }
         ease_record_26(delta);
-        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
+        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->pitch_advance));
     }
 }
 

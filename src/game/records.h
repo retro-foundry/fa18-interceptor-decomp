@@ -72,7 +72,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f21; /* +21 */
     int16_t depth_sin; /* +22 */
     uint16_t depth_cos; /* +24 */
-    uint16_t eased_rate; /* +26: eased toward a target by an eighth of the difference per step; the first angle advances by it, scaled */
+    uint16_t pitch_advance; /* +26: added to the first angle (pitch, +66) every update by the matrix update; eased toward $50 (one degree), cleared while the speed is below its threshold; starts at $14 */
     uint8_t pitch_ramp; /* +28: stick Y response ramp, limit 20 */
     uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
     uint8_t roll_ramp; /* +2A: stick X response ramp, limit 60 */
@@ -121,7 +121,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t model_flags; /* +7B: the model frame flags (bit 7 clear and no low nibble: eligible) */
     uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
     uint8_t detail_shift; /* +7D */
-    int16_t matrix_limit; /* +7E: clamp of the matrix update's term, $1400 at the start */
+    int16_t turn_response_limit; /* +7E: the largest turn response the matrix update applies ($1400 at the start, halved for some types) */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     Matrix3 inverse; /* +92: the inverse orientation matrix */
     uint16_t fA4; /* +A4 */
@@ -151,7 +151,7 @@ GAME_FIELD_AT(ControlRecord, status, status, 0x20);
 GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
 GAME_FIELD_AT(ControlRecord, depth_sin, depth_sin, 0x22);
 GAME_FIELD_AT(ControlRecord, depth_cos, depth_cos, 0x24);
-GAME_FIELD_AT(ControlRecord, eased_rate, eased_rate, 0x26);
+GAME_FIELD_AT(ControlRecord, pitch_advance, pitch_advance, 0x26);
 GAME_FIELD_AT(ControlRecord, pitch_ramp, pitch_ramp, 0x28);
 GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
 GAME_FIELD_AT(ControlRecord, roll_ramp, roll_ramp, 0x2A);
@@ -197,7 +197,7 @@ GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
 GAME_FIELD_AT(ControlRecord, model_flags, model_flags, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
-GAME_FIELD_AT(ControlRecord, matrix_limit, matrix_limit, 0x7E);
+GAME_FIELD_AT(ControlRecord, turn_response_limit, turn_response_limit, 0x7E);
 GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
 GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
 GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);

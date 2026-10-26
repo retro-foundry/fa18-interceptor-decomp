@@ -369,7 +369,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
         }
     }
 
-    if (d4 > record->matrix_limit) d4 = record->matrix_limit;
+    if (d4 > record->turn_response_limit) d4 = record->turn_response_limit;
     d4 = (int16_t)(d4 - (int16_t)(d4 >> 2));
     d3 = (uint32_t)((((-(int32_t)(int16_t)d3 * 128) >> 13) * d4) >> 13);
     d5 = (uint32_t)((((-(int32_t)(int16_t)d5 * 128) >> 13) * d4) >> 13);

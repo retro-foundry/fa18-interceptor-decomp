@@ -110,9 +110,9 @@ void update_roll_rate(ControlRecord *r) {
 
 void ease_record_26(int16_t target) {
     ControlRecord *r = ((ControlRecord *)native_game_image.current_record);
-    int16_t value = ((int16_t)r->eased_rate);
+    int16_t value = ((int16_t)r->pitch_advance);
     int16_t step = (int16_t)((int16_t)(value - target) >> 3);
-    r->eased_rate = (int16_t)(value+native_simulation_delta((uint8_t *)(r)+0x26,-step));
+    r->pitch_advance = (int16_t)(value+native_simulation_delta((uint8_t *)(r)+0x26,-step));
 }
 
 void mark_record_pending(ControlRecord *record) {
@@ -224,7 +224,7 @@ void prepare_player_record(void) {
     reset_mission_objects();
     p->head = 0x148;
     p->head = (uint16_t)(p->head | 0x1080);
-    p->matrix_limit = 0x1400;
+    p->turn_response_limit = 0x1400;
     native_game_image.player_flags_a = 0;
     native_game_image.player_flags_b = 0;
     native_game_image.player_flags_c = 0;
@@ -264,7 +264,7 @@ static void decay_control_response(ControlRecord *record,int16_t *field,int16_t 
 }
 
 int16_t steer_record_56(ControlRecord *r, int16_t target) {
-    if (!(r->f02w & 0x80) && r->eased_rate != 0 && target <= 0) return target;
+    if (!(r->f02w & 0x80) && r->pitch_advance != 0 && target <= 0) return target;
     if (r->status & 0x04) target = (int16_t)(target >> 1);
     ease_field(r, (int16_t *)&r->pitch_rate, target, 2);
     return target;
@@ -589,7 +589,7 @@ void update_matrix_side_record(void) {
         native_game_image.matrix_side_target_x = 0;
         if ((*header) & 0x80) {
             update_record_56_from_66(record);
-        } else if (((int16_t)record->pitch_rate) != 0 && ((int16_t)record->eased_rate) == 0) {
+        } else if (((int16_t)record->pitch_rate) != 0 && ((int16_t)record->pitch_advance) == 0) {
             decay_control_response(record,(int16_t *)&record->pitch_rate, index == 0 ? 2 : 1);
         }
     }

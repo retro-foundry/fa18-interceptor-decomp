@@ -189,7 +189,7 @@ void aim_control_record_action(const RecordActionHooks *h) {
         else { w4=mode?0xfff0:0; } }
     value=((uint16_t)native_game_image.script_record_02); a=(uint8_t *)control_record_at((int32_t)(int16_t)value<<9);
     heading=primary_word(h,a+108); heading=(uint16_t)(((int16_t)((ControlRecord *)a)->target_speed)>>6);
-    flags=native_game_image.selected_control; value=((ControlRecord *)flags)->eased_rate;
+    flags=native_game_image.selected_control; value=((ControlRecord *)flags)->pitch_advance;
     if(bit(h,value,12)) w2=13;
     else { flags=native_game_image.selected_control; value=primary_word(h,flags+38);
         if(bit(h,value,13)) w2=5;
