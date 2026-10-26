@@ -322,6 +322,9 @@ def main():
         if args.steps and index >= args.steps:
             break
     peer.stdin.close()
+    if os.environ.get('FA18_READ_TRAP'):   # let the peer exit normally so the read trap writes its log
+        try: peer.wait(timeout=60)
+        except subprocess.TimeoutExpired: pass
     peer.kill()
     print('%d of %d steps equal' % (equal, index))
 

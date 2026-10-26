@@ -466,3 +466,13 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   and mission (F1) entries driven through the lockstep peer with the FLARE (Shift+F), CHAFF, Space and Return keys also spawned none within 5,600 steps (the missions need the
   briefing and take-off first). The names stay `spawn_points_type_3x` and `command_flags` with the nibble map above, which comes from the original's code, not from a game
   observation. Field-name review: finished for what the code determines (see the state entry above).
+
+## Which filler bytes does a run touch (2026-10-26)
+
+`FA18_READ_TRAP=LOG` makes the peer log every access to untyped image bytes; `lockstep_replay.py` now lets the peer exit normally
+when the variable is set (it used to kill it, so no log was written). `tools/native/gap_report.py LOG` lists the `unknown_*`
+arrays of GameData those accesses overlap. Over demo1, 11 of the 197 image-level gaps were touched, and the code (not the names)
+reaches them through byte-wise access to neighbouring arrays: `unknown_C1AB8D` is the middle of the +AB84..+ABA0 request record
+(`menu_time_request_09`), `clip_flags` is eight bytes (the three gap bytes and `clip_flags_04` were its elements), and the byte
+at +5841 sits between the bar counters (`bar_redraws_41`). The remaining touched gaps (E71E/E746 tables, E98C, 25560, 3494A,
+40E6E) are parts of tables whose element types are still open. Menu and practice runs have not been traced.

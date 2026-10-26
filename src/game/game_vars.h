@@ -924,7 +924,7 @@ typedef struct GAME_PACKED GameData {
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t menu_time_request[8]; /* +AB84 */
     uint8_t menu_time_request_08; /* +AB8C */
-    uint8_t unknown_C1AB8D[19];
+    uint8_t menu_time_request_09[19]; /* +AB8D: the rest of the request record, up to +1C */
     uint16_t menu_time_request_1c; /* +ABA0 */
     uint8_t unknown_C1ABA2[2];
     uint32_t menu_time_request_20; /* +ABA4 */
@@ -3222,7 +3222,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t bar_redraws_a; /* +583E: byte: passes left to redraw the $C30B5C marker line */
     uint8_t bar_redraws_b; /* +583F: byte: ... its first bar (record word 0 bit 11) */
     uint8_t bar_redraws_c; /* +5840: byte: ... its second bar (PLAYER_FLAGS_G) */
-    uint8_t unknown_C45841[1];
+    uint8_t bar_redraws_41; /* +5841: byte: written with the neighbouring bar counters */
     uint8_t bar_redraws_e; /* +5842: byte: ... its third bar, flashing with BAR_E_FLAG */
     uint8_t stores_redraws; /* +5843: byte: stores mark draw count ($C30A00) */
     uint8_t weapon_redraws; /* +5844: byte: passes left to redraw the weapon status */
@@ -3549,10 +3549,8 @@ typedef struct GAME_PACKED GameData {
     int16_t depth_order[22]; /* +E828: output: values, far to near */
     int16_t crossing_counts[8]; /* +E854: word[4] crossings through y = z, x = z, y = -z, x = -z, then the corner of each plane's last crossing */
     uint8_t unknown_C4E864[16];
-    uint8_t clip_flags; /* +E874: byte[4] started, byte[4] passed, per stage */
-    uint8_t unknown_C4E875[3];
-    uint8_t clip_flags_04; /* +E878 */
-    uint8_t unknown_C4E879[151];
+    uint8_t clip_flags[8]; /* +E874: byte[4] started, byte[4] passed, per stage */
+    uint8_t unknown_C4E87C[148];
     int16_t unknown_C4E879_0097[60];
     uint16_t cache_count; /* +E988 */
     int16_t selected_list; /* +E98A */
@@ -3961,6 +3959,7 @@ GAME_FIELD_AT(GameData, menu_context_flag, menu_context_flag, 0x4578C);
 GAME_FIELD_AT(GameData, bar_redraws_a, bar_redraws_a, 0x4583E);
 GAME_FIELD_AT(GameData, bar_redraws_b, bar_redraws_b, 0x4583F);
 GAME_FIELD_AT(GameData, bar_redraws_c, bar_redraws_c, 0x45840);
+GAME_FIELD_AT(GameData, bar_redraws_41, bar_redraws_41, 0x45841);
 GAME_FIELD_AT(GameData, bar_redraws_e, bar_redraws_e, 0x45842);
 GAME_FIELD_AT(GameData, stores_redraws, stores_redraws, 0x45843);
 GAME_FIELD_AT(GameData, weapon_redraws, weapon_redraws, 0x45844);
@@ -4200,7 +4199,6 @@ GAME_FIELD_AT(GameData, depth_values, depth_values, 0x4E7D0);
 GAME_FIELD_AT(GameData, depth_order, depth_order, 0x4E828);
 GAME_FIELD_AT(GameData, crossing_counts, crossing_counts, 0x4E854);
 GAME_FIELD_AT(GameData, clip_flags, clip_flags, 0x4E874);
-GAME_FIELD_AT(GameData, clip_flags_04, clip_flags_04, 0x4E878);
 GAME_FIELD_AT(GameData, cache_count, cache_count, 0x4E988);
 GAME_FIELD_AT(GameData, selected_list, selected_list, 0x4E98A);
 GAME_FIELD_AT(GameData, alternate_list, alternate_list, 0x4F6CA);
