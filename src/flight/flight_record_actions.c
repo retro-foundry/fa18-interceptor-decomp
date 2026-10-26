@@ -157,7 +157,7 @@ void select_next_flight_record_stream(FlightActionState w,const FlightActionHook
     }
     native_game_image.update_mask = (uint8_t)(255); 
     if((uint8_t)w.selector==4) { if(w.record->position[1]<=0x100000) { w.primary=word_half(w.primary,53); goto message; } }
-    w.copy=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.at_C23622))); w.selector=word_half(w.selector,(uint16_t)(w.selector<<(3))); w.primary=word_half(w.primary,(uint16_t)(((uint16_t)*(GameWord *)((uint8_t *)&((Shape_w0_l0_w2_and_4_more_1cff93 *)w.copy)->w2 + ((uint32_t)(int32_t)(int16_t)w.selector)))));
+    w.copy=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.at_C23622))); w.selector=word_half(w.selector,(uint16_t)(w.selector<<(3))); w.primary=word_half(w.primary,(uint16_t)(((uint16_t)*(GameWord *)((uint8_t *)&(*(uint16_t *)((uint8_t *)&((Shape_w0_l0_w2_and_4_more_1cff93 *)w.copy)->l0 + 2)) + ((uint32_t)(int32_t)(int16_t)w.selector)))));
 message:
     consume_input(h,FA_NEXT_MESSAGE,w);
 }

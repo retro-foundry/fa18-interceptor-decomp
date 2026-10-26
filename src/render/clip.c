@@ -189,8 +189,8 @@ void project_corner_edges(void) {
             *n = (uint16_t)(*n + 1);
             native_game_image.crossing_counts[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
-            out->w0 = rounded_screen(x, z, 0xA0);
-            out->w2 = rounded_screen(y, z, 0x5A);
+            (*(int16_t *)((uint8_t *)&out->l0)) = rounded_screen(x, z, 0xA0);
+            (*(int16_t *)((uint8_t *)&out->l0 + 2)) = rounded_screen(y, z, 0x5A);
         }
     }
 }

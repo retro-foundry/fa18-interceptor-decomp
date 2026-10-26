@@ -21,9 +21,9 @@ static void callback(const PostflightMessageHooks *h,enum StageRoutine a,int lea
     native_game_image.stage_callback = (uint32_t)(a);
 }
 static void add_local(const PostflightMessageHooks *h, Shape_w0_l0 *a, uint32_t amount, unsigned width) {
-    uint32_t v=width==2?a->w0:a->l0;
+    uint32_t v=width==2?(*(uint16_t *)((uint8_t *)&a->l0)):a->l0;
 
-    if(width==2) a->w0 = (uint16_t)(v+amount); else a->l0 = v+amount;
+    if(width==2) (*(uint16_t *)((uint8_t *)&a->l0)) = (uint16_t)(v+amount); else a->l0 = v+amount;
 }
 static int expired(const PostflightMessageHooks *h) {
     uint16_t v=((uint16_t)native_game_image.post_input_countdown); return (int16_t)v<0;
