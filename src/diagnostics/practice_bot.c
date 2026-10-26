@@ -34,11 +34,11 @@ static void hold(NativeFrontend *game,int key,int want) {
 }
 /* The nose is up when the pitch is negative; DOWN pulls it up. */
 static void pitch_to(NativeFrontend *game,const ControlRecord *me,int target) {
-    const int err=angle(me->angle_x)-target;
+    const int err=angle(me->pitch)-target;
     hold(game,KEY_DOWN,err>100);hold(game,KEY_UP,err<-100);
 }
 static void roll_to(NativeFrontend *game,const ControlRecord *me,int target) {
-    const int err=angle(me->angle_z)-target;
+    const int err=angle(me->roll)-target;
     hold(game,KEY_RIGHT,err>300);hold(game,KEY_LEFT,err<-300);
 }
 
@@ -50,7 +50,7 @@ void native_practice_bot_update(NativeFrontend *game) {
     const int alt=(int)(me->position[1]>>8),lead_alt=(int)(lead->position[1]>>8);
     ++bot.decisions;
     if(!bot.started) { bot.started=1;bot.my_ground=alt;bot.lead_ground=lead_alt; }
-    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->angle_x),me->speed,me->throttle_level,lead->throttle_level,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01);
+    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->pitch),me->speed,me->throttle_level,lead->throttle_level,lead_alt,angle(lead->pitch),lead->speed,lead->heading,angle(lead->roll),native_game_image.command_status_byte,native_game_image.player_phase_01);
     /* thrust: F8 is level 80%; presses while the flight starts are lost, so repeat until the aircraft moves */
     if(me->speed<500 && bot.decisions%20==1) { native_frontend_event(game,KEY_F8,1);native_frontend_event(game,KEY_F8,0); }
     /* The bot is behind the lead, so it copies a move when it reaches the place where the lead made it: the lead's states of the last
@@ -58,7 +58,7 @@ void native_practice_bot_update(NativeFrontend *game) {
      * heading corrected by the drift in altitude and heading. */
     Track *now=&bot.track[bot.decisions%HISTORY];
     now->x=(int32_t)lead->position[0]>>8;now->y=lead_alt;now->z=(int32_t)lead->position[2]>>8;
-    now->throttle=lead->throttle_level;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
+    now->throttle=lead->throttle_level;now->pitch=angle(lead->pitch);now->roll=angle(lead->roll);now->heading=(uint16_t)lead->heading;
     const int32_t mx=(int32_t)me->position[0]>>8,mz=(int32_t)me->position[2]>>8;
     const Track *copy=now;int64_t best=-1;
     for(unsigned age=bot.decisions<HISTORY?bot.decisions-1:HISTORY-1;;--age) {
@@ -103,7 +103,7 @@ void native_practice_bot_update(NativeFrontend *game) {
         Move *m=&bot.moves[bot.maneuver][bot.step];
         const int finished=bot.step>5 && ((signalled) || (prompted && message!=bot.trigger_message));
         if(!finished && bot.step<MAX_MOVES-1) {
-            m->pitch=angle(lead->angle_x);m->roll=angle(lead->angle_z);m->heading=angle((uint16_t)(lead->heading-bot.lead_start_heading));m->altitude=lead_alt-bot.lead_start_alt;
+            m->pitch=angle(lead->pitch);m->roll=angle(lead->roll);m->heading=angle((uint16_t)(lead->heading-bot.lead_start_heading));m->altitude=lead_alt-bot.lead_start_alt;
             ++bot.step;
         } else if(finished) {
             bot.move_count[bot.maneuver]=bot.step;bot.mode=FOLLOW;
@@ -113,7 +113,7 @@ void native_practice_bot_update(NativeFrontend *game) {
         if(++bot.step>=bot.move_count[bot.maneuver]) {
             bot.mode=FOLLOW;
             { const Move *last=&bot.moves[bot.maneuver][bot.move_count[bot.maneuver]-1];
-              fprintf(stderr,"bot: repeated maneuver %u: ended %d ft off the recorded altitude, %d off the recorded heading change (%d), pitch %d vs %d, roll %d vs %d\n",bot.maneuver,alt-(bot.start_alt+last->altitude),angle((uint16_t)(me->heading-(bot.start_heading+last->heading))),last->heading,angle(me->angle_x),last->pitch,angle(me->angle_z),last->roll); }
+              fprintf(stderr,"bot: repeated maneuver %u: ended %d ft off the recorded altitude, %d off the recorded heading change (%d), pitch %d vs %d, roll %d vs %d\n",bot.maneuver,alt-(bot.start_alt+last->altitude),angle((uint16_t)(me->heading-(bot.start_heading+last->heading))),last->heading,angle(me->pitch),last->pitch,angle(me->roll),last->roll); }
         }
     } else if(bot.decisions-bot.last_trigger>TRIGGER_WAIT && lead->speed>0 && bot.gear_up && prompted) {
         /* The game prompts "TRIGGER FOR: <maneuver>": when the bot is with the lead, Space starts it; the lead flies it and the bot either

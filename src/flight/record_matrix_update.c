@@ -96,7 +96,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
         d[0] = low_byte(d[0], record->object_type & 0xF0u);
         if (((uint8_t)d[0]) != 0x10) {
             d[4] = low_word(d[4], 0xFC40u);
-            angle = ((int16_t)record->angle_z);
+            angle = ((int16_t)record->roll);
             d[3] = low_word(d[3], (uint16_t)angle);
             if (angle > 0x3840) {
                 d[4] = low_word(d[4], (uint16_t)-(int16_t)d[4]);
@@ -115,7 +115,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     record->head = record->head | 0x2000u;
     angle = ((int16_t)record->target_speed);
     d[4] = low_word(d[4], angle < 0x1000 ? 0xFD80u : angle < 0x2000 ? 0xFCE0u : 0xFBF0u);
-    angle = ((int16_t)record->angle_z);
+    angle = ((int16_t)record->roll);
     d[3] = low_word(d[3], (uint16_t)angle);
     if (angle > 0x3840) {
         d[4] = low_word(d[4], (uint16_t)-(int16_t)d[4]);
@@ -219,7 +219,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
             if ((uint8_t)d[3] == 0x10 && (native_game_image.stream_mode || native_game_image.menu_context_flag_03)) {
                 MatrixDepthAdjustment depth;
                 run->used_depth = 1;
-                d[7] = low_word(d[7], record->angle_z);
+                d[7] = low_word(d[7], record->roll);
                 adjust_matrix_record_depth(record, d[3], d[5], d[6], d[7], &depth);
                 d[0] = low_word(d[0], (uint16_t)((int16_t)d[0] + (int16_t)depth.d3));
                 d[2] = low_word(d[2], (uint16_t)((int16_t)d[2] + (int16_t)depth.d5));
@@ -245,7 +245,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
     for (i = 0; i < 3; i++) {
         int angle=run->transformed_angles[i];
         if(native_simulation_time_active()) {
-            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->angle_x + (2*i)))-baseline[i];
+            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->pitch + (2*i)))-baseline[i];
             if(angle<0) angle+=28800;
             if(angle>=28800) angle-=28800;
         }
@@ -255,12 +255,12 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
 }
 
 int update_record_class30_matrix(ControlRecord *record) {
-    uint16_t angle = record->angle_z;
+    uint16_t angle = record->roll;
     const uint16_t before=angle;
     int tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
 
     if (tracked) {
-        int32_t elevation = ((int16_t)record->angle_x);
+        int32_t elevation = ((int16_t)record->pitch);
         int32_t azimuth = ((int16_t)record->heading);
         if (!native_game_image.context_select) {
             if (sw(angle) <= 0x3840) {
@@ -274,12 +274,12 @@ int update_record_class30_matrix(ControlRecord *record) {
             angle = 0;
         }
         angle=native_simulation_angle((uint8_t *)(record)+0x6a,before,angle);
-        record->angle_z = angle;
+        record->roll = angle;
         track_direction(&elevation, &azimuth, record->velocity[0],
                         ((int32_t)record->velocity[1]), ((int32_t)record->velocity[2]), 0x7D0);
         set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
-        set_record_orientation(record, record->angle_x, record->heading, angle);
+        set_record_orientation(record, record->pitch, record->heading, angle);
     }
     return tracked;
 }
@@ -301,7 +301,7 @@ static uint16_t settle_third_angle(ControlRecord *record, uint16_t angle) {
     if (!(flags & 0x10)) return angle;
     /* C2D70C replaces the extracted angle with the record's previous roll
      * before settling it. The unrequested path retains the extracted angle. */
-    angle = record->angle_z;
+    angle = record->roll;
     if (angle == 0x3840) return angle;
 
     if (sw(angle) > 0x3840) {
@@ -364,7 +364,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
 }
 
 int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
-    uint16_t old_first = record->angle_x;
+    uint16_t old_first = record->pitch;
     uint8_t state = record->kind;
     uint8_t flags = ((uint8_t)record->f02w);
 
@@ -404,7 +404,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
         if (sw(old_first) > 0x1770 && sw(old_first) < 0x5910) {
             int16_t yaw_distance = abs_word((int16_t)(angles[1] - record->heading));
             int yaw_far = yaw_distance > 0x4B0 && yaw_distance < 0x6BD0;
-            int16_t roll_distance = abs_word((int16_t)(angles[2] - record->angle_z));
+            int16_t roll_distance = abs_word((int16_t)(angles[2] - record->roll));
             if (yaw_far) yaw_distance = abs_word((int16_t)(yaw_distance - 0x3840));
             if (roll_distance > 0x4B0 && roll_distance < 0x6BD0) {
                 roll_distance = abs_word((int16_t)(roll_distance - 0x3840));
@@ -422,7 +422,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
-        const uint16_t *angle=(const uint16_t *)&record->angle_x+i;   /* the three orientation words +66, +68, +6A */
+        const uint16_t *angle=(const uint16_t *)&record->pitch+i;   /* the three orientation words +66, +68, +6A */
         angles[i]=native_simulation_angle(angle,*angle,angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);

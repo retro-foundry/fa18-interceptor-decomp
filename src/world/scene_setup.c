@@ -127,8 +127,8 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->state = (uint8_t)(player_record()->state | 0xC0);
     player_record()->state = (uint8_t)(player_record()->state | 0x08);
     player_record()->fB8 = 0;
-    player_record()->angle_x = selected->angle_x; player_record()->heading = selected->heading;
-    player_record()->angle_z = selected->angle_z;
+    player_record()->pitch = selected->pitch; player_record()->heading = selected->heading;
+    player_record()->roll = selected->roll;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
     player_record()->position[0] = (uint32_t)out[0];
@@ -147,7 +147,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->cell_z = along;
     player_record()->region_square = quadrant(across, along);
 
-    set_record_orientation(player_record(), player_record()->angle_x, player_record()->heading, player_record()->angle_z);
+    set_record_orientation(player_record(), player_record()->pitch, player_record()->heading, player_record()->roll);
 }
 
 void place_scene_root(void) {

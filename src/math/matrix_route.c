@@ -14,9 +14,9 @@
 
 
 static void record_angles(ControlRecord *record, uint16_t tuple[3]) {
-    tuple[0] = record->angle_x;
+    tuple[0] = record->pitch;
     tuple[1] = record->heading;
-    tuple[2] = record->angle_z;
+    tuple[2] = record->roll;
 }
 
 static void publish_angles(const uint16_t tuple[3]) {
@@ -66,13 +66,13 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         tuple[2] = (uint16_t)table->w[index * 3 + 2];
     } else if (record_class == 0x30) {
         int8_t shifted = (int8_t)(mode - 11);
-        int16_t heading = ((int16_t)record->angle_x);
+        int16_t heading = ((int16_t)record->pitch);
         int in_band = heading > 0x19F0 && heading < 0x1E50;
         tuple[0] = shifted == 1 ? (in_band ? 0x3610 : 0x3840)
                                 : (in_band ? 0x0230 : 0);
     } else {
         int8_t shifted = (int8_t)(mode - 11);
-        int16_t heading = ((int16_t)record->angle_x);
+        int16_t heading = ((int16_t)record->pitch);
         int in_band = heading >= 0x0230 && heading < 0x6E50;
         tuple[0] = shifted == 1 ? (in_band ? 0x5460 : 0x5690)
                                 : (in_band ? 0x1C20 : 0x19F0);

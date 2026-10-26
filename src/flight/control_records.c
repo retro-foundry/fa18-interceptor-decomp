@@ -103,7 +103,7 @@ void reset_player_record(void) {
 }
 
 void update_roll_rate(ControlRecord *r) {
-    int16_t level = ((int16_t)r->angle_z);
+    int16_t level = ((int16_t)r->roll);
     if (level == 0) r->roll_rate = 0;
     else r->roll_rate = level > 14400 ? 0x20 : -0x20;
 }
@@ -303,12 +303,12 @@ ready:
 
 int16_t attitude_term(void) {
     ControlRecord *r = ((ControlRecord *)native_game_image.current_record);
-    int16_t angle_66 = ((int16_t)r->angle_x), angle_6a, size_56, sum;
+    int16_t angle_66 = ((int16_t)r->pitch), angle_6a, size_56, sum;
     int32_t offset_18;
 
     if (angle_66 >= 0x3840) angle_66 = (int16_t)(angle_66 - 0x7080);
     angle_66 = (int16_t)(angle_66 >> 1);
-    angle_6a = ((int16_t)r->angle_z);
+    angle_6a = ((int16_t)r->roll);
     if (angle_6a >= 0x3840) angle_6a = (int16_t)(0x7080 - angle_6a);
     if (angle_6a >= 0x1C20) angle_6a = (int16_t)(0x3840 - angle_6a);
     angle_6a = (int16_t)(angle_6a >> 3);
@@ -409,7 +409,7 @@ void update_record_76_78(void) {
         return;
     }
     limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->target_speed));
-    angle = (int16_t)(((int16_t)r->angle_x) >> 3);
+    angle = (int16_t)(((int16_t)r->pitch) >> 3);
     if (angle <= 0x708) {
         cosine_term = (int16_t)(0x100 - sine8((int16_t)(0x384 - angle)));
     } else {
@@ -437,7 +437,7 @@ void update_record_76_78(void) {
 }
 
 void update_record_56_from_66(ControlRecord *r) {
-    int16_t angle = ((int16_t)r->angle_x), target, value;
+    int16_t angle = ((int16_t)r->pitch), target, value;
     int shift;
 
     if (angle <= 0) return;
@@ -573,7 +573,7 @@ void update_matrix_side_record(void) {
             update_record_56_from_66(record);
             update_roll_rate(record);
         } else if (((int16_t)record->target_speed) > 0x300 &&
-                   (((int16_t)record->angle_x) == 0 || ((int16_t)record->angle_x) > 0x6D60)) {
+                   (((int16_t)record->pitch) == 0 || ((int16_t)record->pitch) > 0x6D60)) {
             if (x < 0) {
                 int16_t lane = (int16_t)(-x & ~1);
                 steer_record_56(record, (int16_t)-(*(const GameWord *)((const uint8_t *)table + (int32_t)lane)));
@@ -619,7 +619,7 @@ void update_matrix_side_record(void) {
             decay_control_response(record,&record->yaw_rate, 1);
             decay_control_response(record,(int16_t *)&record->roll_rate, 1);
         } else {
-            int16_t angle = ((int16_t)record->angle_z);
+            int16_t angle = ((int16_t)record->roll);
             ease_record_58(record, target);
             if (angle < 0x50 || angle > 0x7030 || ((int16_t)record->speed) <= 0x360 ||
                 (angle < 0x3840 ? z >= 0 : z <= 0))

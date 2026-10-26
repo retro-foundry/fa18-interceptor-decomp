@@ -27,14 +27,14 @@ RecordSteeringState select_record_turn(RecordSteeringState w){
    if((int16_t)w.turn<=w.record->yaw_rate){return select_record_neutral(w);}
    w.selection=byte_part(w.selection,(0x80));
   }
-  w.turn=word_part(w.turn,(w.record->angle_z));
+  w.turn=word_part(w.turn,(w.record->roll));
   if((int16_t)w.turn>0x3840){if((int16_t)w.turn<=0x7030)w.selection=byte_part(w.selection,w.selection|(8));}
   else{if((int16_t)w.turn>0x50)w.selection=byte_part(w.selection,w.selection|(4));}
   return publish_roll(w);
  }
  {uint8_t flags=w.record->control_flags;
   if(flags&0x80){
-   w.selection=word_part(w.selection,(w.record->angle_z));
+   w.selection=word_part(w.selection,(w.record->roll));
    if((int16_t)w.selection>0x3840){if((int16_t)w.selection<=0x6ef0){w.selection=8;return publish_roll(w);}}
    else{if((int16_t)w.selection>=0x190){w.selection=4;return publish_roll(w);}}
   }

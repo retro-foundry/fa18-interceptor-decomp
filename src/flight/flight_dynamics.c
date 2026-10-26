@@ -176,8 +176,8 @@ resume_controls: if(native_game_image.stream_mode) goto record_warning;
     w.primary=(uint32_t)(w.record->velocity[1]);
     if((int32_t)w.primary<0) {
         w.primary=0u-w.primary; if(((w.record->status & (1u << 1)) != 0)) goto action_warning;
-        if(((int16_t)w.record->angle_x)>0x3840) goto height_warning;
-        if(((int16_t)w.record->angle_x)<0x1e0) goto height_warning;
+        if(((int16_t)w.record->pitch)>0x3840) goto height_warning;
+        if(((int16_t)w.record->pitch)<0x1e0) goto height_warning;
         w.primary<<=(4); if((int32_t)w.primary<w.record->position[1]) goto height_warning;
 warning_nine:
         if(((((uint8_t)w.record->f02w) & (1u << 7)) != 0)) goto record_warning;
@@ -186,8 +186,8 @@ warning_nine:
     }
 height_warning:
     
-    if(((int16_t)w.record->angle_z)>0x3840) { if(((int16_t)w.record->angle_z)>0x6bd0) goto record_warning; }
-    else { if(((int16_t)w.record->angle_z)<0x4b0) goto record_warning; }
+    if(((int16_t)w.record->roll)>0x3840) { if(((int16_t)w.record->roll)>0x6bd0) goto record_warning; }
+    else { if(((int16_t)w.record->roll)<0x4b0) goto record_warning; }
     if(w.record->position[1]<=0x1800) goto warning_nine; goto record_warning;
 action_warning:
     w.detail=low_byte(w.detail,(uint8_t)(w.record->command_flags)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(15))); if((uint8_t)w.detail) goto record_warning;
@@ -837,8 +837,8 @@ start_bank:
     w.record->kind = 8; w.record->maneuver_timer = 30;
 active_guidance:
     if(((w.record->status & (1u << 1)) != 0)) {
-        if(((int16_t)w.record->angle_x)>0x3840) goto aim_target;
-        if(((int16_t)w.record->angle_x)<0xaf0) goto aim_target;
+        if(((int16_t)w.record->pitch)>0x3840) goto aim_target;
+        if(((int16_t)w.record->pitch)<0xaf0) goto aim_target;
         goto set_countdown_phase;
     }
     if(w.record->kind!=8) {
@@ -851,9 +851,9 @@ if(((int8_t)native_game_image.command_status_byte)>=0) goto finished;
 
         if(((int16_t)w.record->maneuver_timer)<0) { w.record->maneuver_timer = 11; goto set_countdown_phase; }
     }
-    w.z=low_word(w.z,(uint16_t)(w.record->angle_x)); 
+    w.z=low_word(w.z,(uint16_t)(w.record->pitch)); 
     if((int16_t)w.z>=0xe10) { if((int16_t)w.z<0x6270) goto aim_target; }
-    w.z=low_word(w.z,(uint16_t)(w.record->angle_z)); if((int16_t)w.z<0x1c20) goto aim_target;
+    w.z=low_word(w.z,(uint16_t)(w.record->roll)); if((int16_t)w.z<0x1c20) goto aim_target;
     if((int16_t)w.z<0x5460) { w.primary=low_word(w.primary,37); w.record->maneuver_timer = (uint16_t)w.primary; goto set_countdown_phase; }
 aim_target:
     w.primary=low_word(w.primary,(uint16_t)(w.record->view_a)); if((int16_t)w.primary<0) goto clear_control_flags;
@@ -950,9 +950,9 @@ aircraft_turn:
     else { w.root=(w.record->kind==8)?(uint8_t *)native_game_image.turn_rate_tables[4]:(uint8_t *)native_game_image.turn_rate_tables[2]; }
     w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(turn_rate_at(w.root,w.y))); if(((int16_t)w.record->target_speed)>=0x1800) w.y=low_word(w.y,asr_word(w.y,1));
     w.primary=(uint32_t)(w.x); if((int32_t)w.primary<0) { w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.primary=0u-w.primary; }
-    w.z=low_word(w.z,(uint16_t)(w.record->angle_z)); 
+    w.z=low_word(w.z,(uint16_t)(w.record->roll)); 
     if((int16_t)w.z>=0x1770) { if((int16_t)w.z<=0x5910) goto choose_roll_input; }
-    w.detail=low_word(w.detail,(uint16_t)(w.record->angle_x)); 
+    w.detail=low_word(w.detail,(uint16_t)(w.record->pitch)); 
     if((int16_t)w.detail<=0x6a40) { if((int16_t)w.detail>0x640) goto choose_roll_input; }
     w.rate_x=(uint32_t)((int32_t)(int16_t)w.rate_x*(int32_t)(int16_t)(uint16_t)((uint16_t)w.record->inverse.m[0][2])); w.rate_y=(uint32_t)((int32_t)(int16_t)w.rate_y*(int32_t)(int16_t)(uint16_t)((uint16_t)w.record->inverse.m[1][2])); w.rate_z=(uint32_t)((int32_t)(int16_t)w.rate_z*(int32_t)(int16_t)(uint16_t)((uint16_t)w.record->inverse.m[2][2]));
     w.rate_z+=(uint32_t)(w.rate_x); difference=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); w.rate_z+=(uint32_t)(w.rate_y);
@@ -1044,7 +1044,7 @@ loop_countdown:
     ((void)0); if(((int16_t)w.record->maneuver_timer)>=0) goto toggle_phase;
     w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 37;
 loop:
-    w.root=((uint8_t *)(uintptr_t)((uint8_t *)native_game_image.turn_rate_tables[1])); w.y=(uint32_t)(-40); w.z=low_word(w.z,(uint16_t)(w.record->angle_x));
+    w.root=((uint8_t *)(uintptr_t)((uint8_t *)native_game_image.turn_rate_tables[1])); w.y=(uint32_t)(-40); w.z=low_word(w.z,(uint16_t)(w.record->pitch));
     if(!((w.record->status & (1u << 4)) != 0)) { if((int16_t)w.z<0x3840) AP_WAIT(AP_AFTER_LOOP_PITCH); w.record->status |= (uint8_t)(1u << 4); }
     if((int16_t)w.z>=0x68b0) AP_WAIT(AP_AFTER_LOOP_PITCH);
     w.y=0; AP_WAIT(AP_AFTER_LOOP_LEVEL);
@@ -1054,7 +1054,7 @@ begin_bank: w.record->status &= (uint8_t)~(1u << 3); w.record->status &= (uint8_
 bank_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver;
     w.record->kind = 13;
 bank_arc:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if(((w.record->status & (1u << 4)) != 0)) goto bank_arc_exit;
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_BANK_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z<0x3840) AP_WAIT(AP_AFTER_BANK_ROLL); w.record->status |= (uint8_t)(1u << 4);
@@ -1063,7 +1063,7 @@ bank_arc_exit:
 begin_pitch_arc: w.record->status &= (uint8_t)~(1u << 3); w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 15; w.record->maneuver_timer = 15;
 pitch_arc_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 16;
 pitch_arc:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],12,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->angle_x));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],12,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->pitch));
     if(((w.record->status & (1u << 4)) != 0)) goto pitch_arc_exit;
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z<=0x3840) AP_WAIT(AP_AFTER_PITCH_ARC); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z>0x3840) AP_WAIT(AP_AFTER_PITCH_ARC); w.record->status |= (uint8_t)(1u << 4);
@@ -1071,20 +1071,20 @@ pitch_arc_exit: if((int16_t)w.z>0x3840) goto reset_guidance; AP_WAIT(AP_AFTER_PI
 begin_level_roll: w.record->status &= (uint8_t)~(1u << 3); w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 18; w.record->maneuver_timer = 15;
 level_roll_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 19;
 level_roll:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_LEVEL_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z==0x3840) { w.record->kind = 15; w.record->maneuver_timer = 2; goto pitch_arc_countdown; }
     if((int16_t)w.z>=0x35c0) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); w.y=0; } AP_WAIT(AP_AFTER_LEVEL_ROLL);
 begin_reverse_pitch: w.record->status &= (uint8_t)~(1u << 3); w.record->kind = 21; w.record->maneuver_timer = 15;
 reverse_pitch_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 22;
 reverse_pitch:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],12,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->angle_x));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],12,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->pitch));
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z<=0x3840) AP_WAIT(AP_AFTER_REVERSE_PITCH); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z>0x3840) AP_WAIT(AP_AFTER_REVERSE_PITCH); w.record->kind = 13; goto bank_arc;
 begin_combined: w.record->status &= (uint8_t)~(1u << 3); w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 24; w.record->maneuver_timer = 15;
 combined_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 25;
 combined_roll:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],14,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],14,h); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if(((w.record->status & (1u << 4)) != 0)) goto combined_exit;
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_COMBINED_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z<0x3840) AP_WAIT(AP_AFTER_COMBINED_ROLL); w.record->status |= (uint8_t)(1u << 4);
@@ -1093,14 +1093,14 @@ combined_pitch: w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_
 begin_reverse_roll: w.record->status &= (uint8_t)~(1u << 3); w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 27; w.record->maneuver_timer = 15;
 reverse_roll_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 28;
 reverse_roll:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if(!((w.record->status & (1u << 3)) != 0)) { if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_REVERSE_ROLL); w.record->status |= (uint8_t)(1u << 3); }
     if((int16_t)w.z==0x3840) goto begin_dive;
     if((int16_t)w.z>=0x35c0) { w.record->f02w |= (uint8_t)((uint8_t)(1u << 4)); w.y=0; } AP_WAIT(AP_AFTER_REVERSE_ROLL);
 begin_dive: w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 30; w.record->maneuver_timer = 10;
 dive_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 31;
 dive:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],8,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->angle_x)); w.x=low_word(w.x,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],8,h); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(w.record->pitch)); w.x=low_word(w.x,(uint16_t)(w.record->roll));
     if((int16_t)w.x>0x5460) goto dive_upright; if((int16_t)w.x<0x1c20) goto dive_upright;
     if(!((w.record->status & (1u << 4)) != 0)) { if((int16_t)w.z>0x3840) AP_WAIT(AP_AFTER_DIVE_PITCH); w.record->status |= (uint8_t)(1u << 4); }
     if((int16_t)w.z<0x960) AP_WAIT(AP_AFTER_DIVE_PITCH); goto dive_level;
@@ -1111,7 +1111,7 @@ dive_level: w.y=0; AP_WAIT(AP_AFTER_DIVE_LEVEL);
 begin_climb: w.record->status &= (uint8_t)~(1u << 4); w.record->kind = 33; w.record->maneuver_timer = 25;
 climb_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 34;
 climb:
-    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],8,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_x)); w.x=low_word(w.x,(uint16_t)(w.record->angle_z));
+    w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[1],8,h); w.z=low_word(w.z,(uint16_t)(w.record->pitch)); w.x=low_word(w.x,(uint16_t)(w.record->roll));
     if((int16_t)w.x>0x5460) goto climb_upright; if((int16_t)w.x<0x1c20) goto climb_upright;
     if(!((w.record->status & (1u << 4)) != 0)) { if((int16_t)w.z<0x3840) AP_WAIT(AP_AFTER_CLIMB_PITCH); w.record->status |= (uint8_t)(1u << 4); }
     if((int16_t)w.z>0x6720) AP_WAIT(AP_AFTER_CLIMB_PITCH); goto climb_level;
@@ -1122,7 +1122,7 @@ climb_level: w.y=0; AP_WAIT(AP_AFTER_CLIMB_LEVEL);
 finish_climb: w.record->status |= (uint8_t)(1u << 3); w.record->kind = 22; goto reverse_pitch;
 final_countdown:; if(((int16_t)w.record->maneuver_timer)>0) goto hold_maneuver; w.record->kind = 2;
 simple_roll:
-    w.x=0; w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.primary=low_word(w.primary,0x1c20); w.detail=low_word(w.detail,0x5460); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w.x=0; w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],16,h); w.primary=low_word(w.primary,0x1c20); w.detail=low_word(w.detail,0x5460); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if((int16_t)w.z>=0x3840) w.primary=low_word(w.primary,(uint16_t)(w.detail));
     if((int16_t)w.z>=(int16_t)w.primary) w.x=low_word(w.x,(uint16_t)(w.x+1));
     difference=(int16_t)w.z-(int16_t)w.primary; w.z=low_word(w.z,(uint16_t)(w.z-(uint16_t)(w.primary))); if(difference<0) w.z=low_word(w.z,(uint16_t)(0u-w.z));
@@ -1134,7 +1134,7 @@ wait_pitch:
 rate_roll:
     w.detail=low_word(w.detail,0x7080); w.detail=low_word(w.detail,(uint16_t)(w.detail-(uint16_t)(w.primary)));
 if(((int16_t)w.record->maneuver_timer)<0) goto release_guidance;
-    w.x=0; w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],4,h); w.z=low_word(w.z,(uint16_t)(w.record->angle_z));
+    w.x=0; w=autopilot_table_term(w,(uint8_t *)native_game_image.turn_rate_tables[2],4,h); w.z=low_word(w.z,(uint16_t)(w.record->roll));
     if((int16_t)w.z>=0x3840) w.primary=low_word(w.primary,(uint16_t)(w.detail));
     if((int16_t)w.z>=(int16_t)w.primary) w.x=low_word(w.x,(uint16_t)(w.x+1));
     difference=(int16_t)w.z-(int16_t)w.primary; w.z=low_word(w.z,(uint16_t)(w.z-(uint16_t)(w.primary))); if(difference<0) w.z=low_word(w.z,(uint16_t)(0u-w.z));

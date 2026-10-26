@@ -220,7 +220,7 @@ void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHo
     if(!native_game_image.context_select) { w.selector=word_half(w.selector,(uint16_t)(native_game_image.stream_mode)); w=consume_input(h,FA_REFRESH_ACTION_VIEW,w); }
     copy_record(&w,h); w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 7)) << 8)); w.record->object_type = 48; w.primary=word_half(w.primary,0xe10); w.detail=word_half(w.detail,0x3840); w.y=word_half(w.y,0x3840); w.coefficients=(uint8_t *)w.record+128;
     saved_record=w.record; saved_source=w.source; w=consume_input(h,FA_ACTION_ROTATION,w);
-    w.record->angle_x = (uint16_t)w.y; w.record->heading = (uint16_t)w.z; w.record->angle_z = (uint16_t)w.product_a;
+    w.record->pitch = (uint16_t)w.y; w.record->heading = (uint16_t)w.z; w.record->roll = (uint16_t)w.product_a;
     w=consume_input(h,FA_ACTION_MATRIX,w); w.record=saved_record; w.source=saved_source;
     w.primary=word_half(w.primary,40); apply_flight_record_action_motion(w,h);
 }

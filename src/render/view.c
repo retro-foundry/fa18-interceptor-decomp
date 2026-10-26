@@ -122,7 +122,7 @@ int32_t view_pose_depth_factor(void) {
     two_angle_matrix(native_game_image.view_pan, native_game_image.view_rotate, (&native_game_image.view_angle_matrix));
     factor = scale_matrix_rows(&native_game_image.view_angle_matrix, (const int16_t *)&native_game_image.matrix_row_scales);
     y_rotation_matrix8(((int16_t)native_game_image.view_rotate), &native_game_image.list_matrix);
-    for (k = 0; k < 3; k++) native_game_image.attitude[k] = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.control[0])->angle_x + ((int32_t)(2 * k))));
+    for (k = 0; k < 3; k++) native_game_image.attitude[k] = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.control[0])->pitch + ((int32_t)(2 * k))));
     return factor;
 }
 

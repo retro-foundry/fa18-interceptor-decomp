@@ -107,9 +107,9 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t weapon_state; /* +63: weapon class (high nibble: 1 gun), display mode (low nibble) */
     uint8_t control_flags; /* +64 */
     uint8_t controls; /* +65 */
-    uint16_t angle_x; /* +66 */
+    uint16_t pitch; /* +66: pitch, 1/80 degree (28800 a turn; negative = nose up) */
     uint16_t heading; /* +68 */
-    uint16_t angle_z; /* +6A */
+    uint16_t roll; /* +6A: roll, 1/80 degree */
     uint16_t target_speed; /* +6C: the speed the record is steering to; the autopilot picks its turn-rate table by it (it starts at $2000 with the speed) */
     uint16_t speed; /* +6E */
     uint8_t marker_position; /* +70 */
@@ -183,9 +183,9 @@ GAME_FIELD_AT(ControlRecord, object_type, object_type, 0x62);
 GAME_FIELD_AT(ControlRecord, weapon_state, weapon_state, 0x63);
 GAME_FIELD_AT(ControlRecord, control_flags, control_flags, 0x64);
 GAME_FIELD_AT(ControlRecord, controls, controls, 0x65);
-GAME_FIELD_AT(ControlRecord, angle_x, angle_x, 0x66);
+GAME_FIELD_AT(ControlRecord, pitch, pitch, 0x66);
 GAME_FIELD_AT(ControlRecord, heading, heading, 0x68);
-GAME_FIELD_AT(ControlRecord, angle_z, angle_z, 0x6A);
+GAME_FIELD_AT(ControlRecord, roll, roll, 0x6A);
 GAME_FIELD_AT(ControlRecord, target_speed, target_speed, 0x6C);
 GAME_FIELD_AT(ControlRecord, speed, speed, 0x6E);
 GAME_FIELD_AT(ControlRecord, marker_position, marker_position, 0x70);
