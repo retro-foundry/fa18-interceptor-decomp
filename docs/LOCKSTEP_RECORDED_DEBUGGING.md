@@ -498,5 +498,9 @@ are vertex words. The remaining bytes (+3B, +5D, +62..+7D, +11A..) are still the
 $C2554E..$C25571 holds eight short byte streams: `04 00` at 4E, `ff 01 00 00 00 00 00` at 50, `04 00` at 57, `01 ff 00 00 00 00 00`
 at 59, then the same pair of shapes with the signs swapped at 60/62 and 69/6B. A list of eight longs pointing at exactly these
 addresses (4E, 50, 57, 59, 60, 62, 69, 6B) follows at $C25576, inside `slide_table`. The trap reads bytes at 25560 and 25562 (the
-third and fourth stream). Their consumer is not identified, so they stay inside `unknown_C25274` until the routine that walks the
+
 pointer list is found (search the image for $C25576 as a base).
+
+Resolved: the eight longs at $C25576 are not a list of their own. `slide_table` starts at $C25572 and its entries are
+`SlideEntry {limit, rows}`: the first four are (4E, 50), (57, 59), (60, 62), (69, 6B), so the streams are the slide steps' limit
+and row-offset bytes. They are now `slide_step_bytes` (+554E, 36 bytes).

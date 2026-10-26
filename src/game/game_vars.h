@@ -1672,7 +1672,8 @@ typedef struct GAME_PACKED GameData {
     uint16_t month_names_226[290]; /* +502E */
     uint8_t unknown_C25272[1];
     uint8_t protection_check_off; /* +5273 */
-    uint8_t unknown_C25274[766];
+    uint8_t unknown_C25274[730];
+    uint8_t slide_step_bytes[36]; /* +554E: the bytes the first four slide_table entries point at: per step a limit pair (04 00) and its row offsets */
     uint8_t slide_table[3626]; /* +5572 */
     int16_t speed_offset_target_table[32]; /* +639C */
     int16_t speed_offset_limit_table[39]; /* +63DC */
