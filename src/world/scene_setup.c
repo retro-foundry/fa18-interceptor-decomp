@@ -127,7 +127,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->state = (uint8_t)(player_record()->state | 0xC0);
     player_record()->state = (uint8_t)(player_record()->state | 0x08);
     player_record()->fB8 = 0;
-    player_record()->f66l = selected->f66l;
+    player_record()->angle_x = selected->angle_x; player_record()->heading = selected->heading;
     player_record()->angle_z = selected->angle_z;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);

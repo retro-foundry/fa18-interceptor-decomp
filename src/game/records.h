@@ -155,20 +155,7 @@ typedef struct GAME_PACKED ControlRecord {
     int32_t height; /* +10 */
     union GAME_PACKED {
         struct GAME_PACKED {
-            union GAME_PACKED {
-                uint32_t position_x;
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint16_t f16;
-                    uint8_t unknown_14[2];
-#else
-
-                    uint8_t unknown_14[2];
-                    uint16_t f16;
-#endif
-};
-            }; /* +14 */
+            uint32_t position_x; /* +14 */
             int32_t position_y; /* +18 */
             uint32_t position_z; /* +1C */
         };
@@ -183,20 +170,10 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
     uint8_t roll_ramp; /* +2A: stick X response ramp, limit 60 */
     uint8_t phase_byte; /* +2B */
-    union GAME_PACKED {
-        uint32_t view_pair_ab;
-        struct GAME_PACKED {
-            uint16_t view_a;
-            uint16_t view_b;
-};
-    }; /* +2C */
-    union GAME_PACKED {
-        uint32_t view_pair_cd;
-        struct GAME_PACKED {
-            uint16_t view_c;
-            uint16_t view_d;
-};
-    }; /* +30 */
+    uint16_t view_a; /* +2C */
+    uint16_t view_b; /* +2E */
+    uint16_t view_c; /* +30 */
+    uint16_t view_d; /* +32 */
     uint32_t view_e; /* +34 */
     uint8_t view_link; /* +38 */
     uint8_t f39; /* +39 */
@@ -230,13 +207,8 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t weapon_state; /* +63: weapon class (high nibble: 1 gun), display mode (low nibble) */
     uint8_t control_flags; /* +64 */
     uint8_t controls; /* +65 */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            uint16_t angle_x;
-            uint16_t heading;
-};
-        uint32_t f66l;
-    }; /* +66 */
+    uint16_t angle_x; /* +66 */
+    uint16_t heading; /* +68 */
     uint16_t angle_z; /* +6A */
     uint16_t target_speed; /* +6C: the speed the record is steering to; the autopilot picks its turn-rate table by it (it starts at $2000 with the speed) */
     uint16_t speed; /* +6E */
@@ -288,7 +260,6 @@ GAME_FIELD_AT(ControlRecord, x_fraction, x_fraction, 0x0C);
 GAME_FIELD_AT(ControlRecord, z_fraction, z_fraction, 0x0E);
 GAME_FIELD_AT(ControlRecord, height, height, 0x10);
 GAME_FIELD_AT(ControlRecord, position_x, position_x, 0x14);
-GAME_FIELD_AT(ControlRecord, f16, f16, 0x16);
 GAME_FIELD_AT(ControlRecord, position_y, position_y, 0x18);
 GAME_FIELD_AT(ControlRecord, position_z, position_z, 0x1C);
 GAME_FIELD_AT(ControlRecord, status, status, 0x20);
@@ -301,10 +272,8 @@ GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
 GAME_FIELD_AT(ControlRecord, roll_ramp, roll_ramp, 0x2A);
 GAME_FIELD_AT(ControlRecord, phase_byte, phase_byte, 0x2B);
 GAME_FIELD_AT(ControlRecord, view_a, view_a, 0x2C);
-GAME_FIELD_AT(ControlRecord, view_pair_ab, view_pair_ab, 0x2C);
 GAME_FIELD_AT(ControlRecord, view_b, view_b, 0x2E);
 GAME_FIELD_AT(ControlRecord, view_c, view_c, 0x30);
-GAME_FIELD_AT(ControlRecord, view_pair_cd, view_pair_cd, 0x30);
 GAME_FIELD_AT(ControlRecord, view_d, view_d, 0x32);
 GAME_FIELD_AT(ControlRecord, view_e, view_e, 0x34);
 GAME_FIELD_AT(ControlRecord, view_link, view_link, 0x38);
@@ -332,7 +301,6 @@ GAME_FIELD_AT(ControlRecord, object_type, object_type, 0x62);
 GAME_FIELD_AT(ControlRecord, weapon_state, weapon_state, 0x63);
 GAME_FIELD_AT(ControlRecord, control_flags, control_flags, 0x64);
 GAME_FIELD_AT(ControlRecord, controls, controls, 0x65);
-GAME_FIELD_AT(ControlRecord, f66l, f66l, 0x66);
 GAME_FIELD_AT(ControlRecord, angle_x, angle_x, 0x66);
 GAME_FIELD_AT(ControlRecord, heading, heading, 0x68);
 GAME_FIELD_AT(ControlRecord, angle_z, angle_z, 0x6A);

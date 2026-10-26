@@ -216,7 +216,7 @@ void draw_target_box(void) {
         int16_t x = native_game_image.target_mark.x, y = native_game_image.target_mark.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);
         if (player_record()->pitch_rate) {
-            OffsetPair *step = &native_game_image.jitter_steps[(player_record()->f16 & 0x1C) >> 2];
+            OffsetPair *step = &native_game_image.jitter_steps[(((uint16_t)player_record()->position_x) & 0x1C) >> 2];
             x = (int16_t)(x + step->x);
             y = (int16_t)(y + step->y);
         }

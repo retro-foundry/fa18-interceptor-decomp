@@ -769,8 +769,8 @@ void refresh_record_view_from_table(ControlRecord *record) {
         return;
 
     entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->view_entry]))));
-    while (entry->cells != record->view_pair_ab ||
-           entry->fractions != record->view_pair_cd) {
+    while (entry->cells != (((uint32_t)record->view_a << 16) | record->view_b) ||
+           entry->fractions != (((uint32_t)record->view_c << 16) | record->view_d)) {
         ++entry;
         if (entry->cell_x < 0) {
             native_game_image.error_code = 0x35;
@@ -951,12 +951,12 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
             if ((int8_t)first < 0) first = (uint8_t)(0u - first);
             d4_word = (uint16_t)((d4_state & 0xFF00u) | first);
             if ((int16_t)d4_word > 0x14) {
-                native_game_image.record_view_flag = (uint8_t)(viewer->f16 & 4u);
+                native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position_x) & 4u);
             } else {
                 uint8_t second = viewer->roll_ramp;
                 if ((int8_t)second < 0) second = (uint8_t)(0u - second);
                 if ((int8_t)second > 0x14)
-                    native_game_image.record_view_flag = (uint8_t)(viewer->f16 & 4u);
+                    native_game_image.record_view_flag = (uint8_t)(((uint16_t)viewer->position_x) & 4u);
             }
         }
         work->local[0] = 0;

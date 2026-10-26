@@ -362,7 +362,7 @@ if(w.record->range>0x480) goto select_record_reference;
     for(;;) {
         const Waypoint *row=((Waypoint *)w.route);
         working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->cells));
-        if(w.value==w.record->view_pair_ab) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->fractions)); if(w.value==w.record->view_pair_cd) break; }
+        if(w.value==(((uint32_t)w.record->view_a << 16) | w.record->view_b)) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->fractions)); if(w.value==(((uint32_t)w.record->view_c << 16) | w.record->view_d)) break; }
         w.route+=10; value=row[1].cell_x;
         if((int16_t)value<0) { native_game_image.error_code = 0x35; w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
@@ -515,7 +515,7 @@ prepare_view_projection:
 
             if((int16_t)w.y<=(int16_t)w.x) { working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->roll_ramp)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 if((int8_t)w.y<=(int8_t)w.x) goto default_projection; }
-            working_word(&w.y,h,FC_Y_WORD,(uint16_t)(viewer_record->f16)); w.y=narrow_word(w.y,w.y&4); native_game_image.record_view_flag = (uint8_t)((uint8_t)w.y);
+            working_word(&w.y,h,FC_Y_WORD,(uint16_t)(((uint16_t)viewer_record->position_x))); w.y=narrow_word(w.y,w.y&4); native_game_image.record_view_flag = (uint8_t)((uint8_t)w.y);
         }
 default_projection:
         (native_game_image.record_view_flag != 0); working_long(&w.x,h,FC_X_LONG,0); working_long(&w.y,h,FC_Y_LONG,0); working_word(&w.z,h,FC_Z_WORD,(uint16_t)(0xffdc));
