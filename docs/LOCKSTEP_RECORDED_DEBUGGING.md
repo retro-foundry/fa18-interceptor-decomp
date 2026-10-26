@@ -476,3 +476,14 @@ reaches them through byte-wise access to neighbouring arrays: `unknown_C1AB8D` i
 (`menu_time_request_09`), `clip_flags` is eight bytes (the three gap bytes and `clip_flags_04` were its elements), and the byte
 at +5841 sits between the bar counters (`bar_redraws_41`). The remaining touched gaps (E71E/E746 tables, E98C, 25560, 3494A,
 40E6E) are parts of tables whose element types are still open. Menu and practice runs have not been traced.
+
+### The control record's tail is used (correction, same day)
+
+An earlier note called the ControlRecord filler unread. The read trap shows otherwise (demo1 and the practice run): the 324-byte
+tail from +BC is read and written with words and longs, and so are the single bytes `unknown_3B` (+3B, byte read/write) and
+`unknown_5C`/+5D. Record 0 (the player) reads +BC..+FA (about 20 words) and writes +122..+192 once per update (354 times in demo1;
+a transform from the record's orientation to view-space values), and record 14 uses +BC.. as a scratch area of point words
+(12,549 writes at +BC/+BE/+C0 from one routine, reads at +CA, +DA, +1EA, +1FE). Records 4 and 10 touch +11A..+152 and +62..+7D. So
+the tail is a working area that differs by record index: it needs one named layout per use before it can be named, and the
+unknown_* filler there must not be treated as dead. Trap hits per routine: the log's `HIT` lines list the code addresses
+(first column) with their widths; map them with the image disassembly in `tools/native`.
