@@ -219,7 +219,7 @@ void begin_mission_reset(void) {
 
 void prepare_player_record(void) {
     ControlRecord *p = player_record();
-    p->f21 = (uint8_t)(p->f21 & ~1);
+    p->status_b = (uint8_t)(p->status_b & ~1);
     p->weapon_state = 0x0D;
     reset_mission_objects();
     p->head = 0x148;

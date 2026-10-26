@@ -126,7 +126,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->position[1] = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
     player_record()->state = (uint8_t)(player_record()->state | 0xC0);
     player_record()->state = (uint8_t)(player_record()->state | 0x08);
-    player_record()->fB8 = 0;
+    player_record()->part_offsets[3][1] = 0;
     player_record()->pitch = selected->pitch; player_record()->heading = selected->heading;
     player_record()->roll = selected->roll;
 

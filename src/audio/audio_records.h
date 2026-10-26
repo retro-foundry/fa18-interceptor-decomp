@@ -49,17 +49,17 @@ typedef struct GAME_PACKED VoiceStep { uint32_t field, value; } VoiceStep;
 typedef struct GAME_PACKED ChannelRecord {
     uint32_t registers; /* +00: the Paula channel's register block address (a code-side id) */
     uint8_t **slot; /* +04: the VOICE_SLOTS entry of the channel */
-    uint8_t *f08; /* +08 */
-    uint32_t f0C; /* +0C */
+    uint8_t *interrupt_node; /* +08: the exec Interrupt structure installed for the channel (SetIntVector) */
+    uint32_t interrupt_number; /* +0C: the exec interrupt number (7 to 10, the AUD0 to AUD3 bits) */
     uint16_t dma_on; /* +10: the DMACON word that starts the channel (SET, DMAEN and its AUD bit) */
     uint16_t dma_off; /* +12: the DMACON word that stops it (its AUD bit) */
-    uint16_t interrupt; /* +14 */
-    uint16_t f16; /* +16 */
-    uint32_t f18; /* +18 */
+    uint16_t interrupt_set; /* +14: the INTENA/INTREQ word with SET and the channel's bit */
+    uint16_t interrupt_bit; /* +16: the channel's interrupt bit alone */
+    uint32_t saved_interrupt; /* +18: the previous vector SetIntVector returned, put back when the channel stops */
 } ChannelRecord;
 GAME_RECORD_SIZE(ChannelRecord, 0x1C);
 GAME_FIELD_AT(ChannelRecord, registers, registers, 0x00);
 GAME_FIELD_AT(ChannelRecord, slot, slot, 0x04);
-GAME_FIELD_AT(ChannelRecord, interrupt, interrupt, 0x14);
+GAME_FIELD_AT(ChannelRecord, interrupt_set, interrupt_set, 0x14);
 
 #endif

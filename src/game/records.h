@@ -69,7 +69,7 @@ typedef struct GAME_PACKED ControlRecord {
     int32_t height; /* +10 */
     int32_t position[3]; /* +14: x, y and z (x +14, y +18, z +1C) */
     uint8_t status; /* +20 */
-    uint8_t f21; /* +21 */
+    uint8_t status_b; /* +21: the second status byte (bit 0: tested for the player together with bit 7 of the state) */
     int16_t depth_sin; /* +22 */
     uint16_t depth_cos; /* +24 */
     uint16_t pitch_advance; /* +26: added to the first angle (pitch, +66) every update by the matrix update; eased toward $50 (one degree), cleared while the speed is below its threshold; starts at $14 */
@@ -124,16 +124,8 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t turn_response_limit; /* +7E: the largest turn response the matrix update applies ($1400 at the start, halved for some types) */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     Matrix3 inverse; /* +92: the inverse orientation matrix */
-    uint16_t fA4; /* +A4 */
-    uint16_t fA6; /* +A6 */
-    uint16_t fA8; /* +A8 */
-    uint8_t unknown_AA[2];
-    uint16_t fAC; /* +AC */
-    uint8_t unknown_AE[4];
-    uint16_t fB2; /* +B2 */
-    uint8_t unknown_B4[4];
-    uint16_t fB8; /* +B8 */
-    uint8_t unknown_BA[326];
+    int16_t part_offsets[4][3]; /* +A4: x, y, z offsets of four parts of the model, shifted down by detail_shift when used */
+    uint8_t unknown_BC[324];
 } ControlRecord;
 GAME_RECORD_SIZE(ControlRecord, 0x200);
 GAME_FIELD_AT(ControlRecord, head, head, 0x00);
@@ -148,7 +140,7 @@ GAME_FIELD_AT(ControlRecord, x_fraction, x_fraction, 0x0C);
 GAME_FIELD_AT(ControlRecord, z_fraction, z_fraction, 0x0E);
 GAME_FIELD_AT(ControlRecord, height, height, 0x10);
 GAME_FIELD_AT(ControlRecord, status, status, 0x20);
-GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
+GAME_FIELD_AT(ControlRecord, status_b, status_b, 0x21);
 GAME_FIELD_AT(ControlRecord, depth_sin, depth_sin, 0x22);
 GAME_FIELD_AT(ControlRecord, depth_cos, depth_cos, 0x24);
 GAME_FIELD_AT(ControlRecord, pitch_advance, pitch_advance, 0x26);
@@ -198,12 +190,6 @@ GAME_FIELD_AT(ControlRecord, model_flags, model_flags, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
 GAME_FIELD_AT(ControlRecord, turn_response_limit, turn_response_limit, 0x7E);
-GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
-GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
-GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);
-GAME_FIELD_AT(ControlRecord, fAC, fAC, 0xAC);
-GAME_FIELD_AT(ControlRecord, fB2, fB2, 0xB2);
-GAME_FIELD_AT(ControlRecord, fB8, fB8, 0xB8);
 
 /* A signed 32-bit point (a long[3] block such as TARGET_POINT). */
 typedef struct GAME_PACKED Point3L {
