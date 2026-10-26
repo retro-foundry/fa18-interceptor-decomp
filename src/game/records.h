@@ -45,38 +45,26 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t head; /* +00: the model index / flags word (high byte, low byte) */
     uint16_t f02w; /* +02: state word (high byte, low byte) */
 #endif
-    union GAME_PACKED {
-        uint32_t f04l; /* the first long of a list node (a link), over kind, state and cell_x */
-        struct GAME_PACKED {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-            uint8_t kind;
-            uint8_t state;
-            uint16_t cell_z;
-            uint16_t cell_x;
+    uint8_t kind;
+    uint8_t state;
+    uint16_t cell_z;
+    uint16_t cell_x;
 #else
-            uint8_t state; /* +04 */
-            uint8_t kind; /* +05 */
-            uint16_t cell_x; /* +06 */
-            uint16_t cell_z; /* +08 */
+    uint8_t state; /* +04 */
+    uint8_t kind; /* +05 */
+    uint16_t cell_x; /* +06 */
+    uint16_t cell_z; /* +08 */
 #endif
-        };
-    }; /* +04 */
-    union GAME_PACKED {
-        uint32_t f0Al;
-        struct GAME_PACKED {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            int16_t x_fraction;
-            uint8_t region_square; /* the square of the cell in its region (15: refresh) */
-            uint8_t cell_square;
+    int16_t x_fraction;
+    uint8_t region_square; /* the square of the cell in its region (15: refresh) */
+    uint8_t cell_square;
 #else
-
-            uint8_t cell_square;
-            uint8_t region_square; /* the square of the cell in its region (15: refresh) */
-            int16_t x_fraction;
+    uint8_t cell_square; /* +0A */
+    uint8_t region_square; /* +0B: the square of the cell in its region (15: refresh) */
+    int16_t x_fraction; /* +0C */
 #endif
-};
-    }; /* +0A */
     int16_t z_fraction; /* +0E */
     int32_t height; /* +10 */
     int32_t position[3]; /* +14: x, y and z (x +14, y +18, z +1C) */
@@ -150,13 +138,11 @@ typedef struct GAME_PACKED ControlRecord {
 GAME_RECORD_SIZE(ControlRecord, 0x200);
 GAME_FIELD_AT(ControlRecord, head, head, 0x00);
 GAME_FIELD_AT(ControlRecord, f02w, f02w, 0x02);
-GAME_FIELD_AT(ControlRecord, f04l, f04l, 0x04);
 GAME_FIELD_AT(ControlRecord, state, state, 0x04);
 GAME_FIELD_AT(ControlRecord, kind, kind, 0x05);
 GAME_FIELD_AT(ControlRecord, cell_x, cell_x, 0x06);
 GAME_FIELD_AT(ControlRecord, cell_z, cell_z, 0x08);
 GAME_FIELD_AT(ControlRecord, cell_square, cell_square, 0x0A);
-GAME_FIELD_AT(ControlRecord, f0Al, f0Al, 0x0A);
 GAME_FIELD_AT(ControlRecord, region_square, region_square, 0x0B);
 GAME_FIELD_AT(ControlRecord, x_fraction, x_fraction, 0x0C);
 GAME_FIELD_AT(ControlRecord, z_fraction, z_fraction, 0x0E);

@@ -444,11 +444,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   `|= 1u<<n`), `matrix_side_status` (low byte of warning_causes), `matrix_side_event_status` and `event_bits_02` (low byte and byte 1 of event_bits), the shadow_offset x/y/z fields
   (now shadow_offset[0..2]), and the byte views of cockpit_flags / stream_skip. The event_bits pair was declared in memory order, so on the little-endian host
   matrix_side_event_status was not the low byte of the long the other 19 users read: it is now (the original's layout). Replays unchanged (3501/3500/3498, demo1 3001).
-- Union flattening, state: `game_vars.h` has no unions left; `records.h` keeps `f04l` (the link over kind, state and cell_x) and `f0Al` (the link over the squares and x_fraction) of
-  `ControlRecord`, and `PlacementEntry` none; `shapes.h` keeps its 19 width placeholders; `frame_layouts.h` keeps the original's aliasing locals (the z fraction written over the
-  height copy, the f08 long/word); the `Block` and `arena` unions in sdl_memory.c are the allocator's alignment idiom.
-  Why those stay: the link overlays read a list node's first long as a pointer, and the layout of the fields over it differs between the 68000 and the host (the host keeps a
-  long's value, so it reorders the words), so a composition of the fields is not the long on both; the shapes are placeholders whose real field at an offset (word or long) is not
-  known yet (which half a `w0` is differs per object); the frame overlays are the original's stack aliasing, which has to be reproduced.
-  The head/state words (`head`, `f02w`) swap places on the host for the same reason (the long `head << 16 | f02w` read from a list node); a first version that fixed their order
-  crashed in advance_record_zone_exit (the zone nodes hold a pointer there).
+- Union flattening, final state: no `union` declaration is left in src (cockpit_assets.h only says the word in a comment). The last ones went as follows:
+  the list-node links of ControlRecord (`f04l`, `f0Al`) are read at the same address where used (`*(uint32_t *)((uint8_t *)record + 4)`, `+ 10`) instead of being members;
+  the width placeholders of shapes.h keep one member each and the other widths are read at the same address where used (8 sites); the frame locals lost their aliases
+  (`player_z_fraction` is the low half of `player_height`, `f08w` the low half of `f08l`: the same on both byte orders); the allocator's block is a struct with `alignas`.
+  The head/state words (`head`, `f02w`) swap places on the host so that `head << 16 | f02w` is the long a list node holds; a first version that fixed their order crashed in
+  advance_record_zone_exit (the zone nodes hold a pointer there).

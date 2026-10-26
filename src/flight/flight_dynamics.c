@@ -394,7 +394,7 @@ static DynamicsState scene_reference_distance(DynamicsState w,uint8_t *frame,con
     if((int16_t)w.primary>=(int16_t)w.rate_z) { w.child_equal=0; return w; }
     w.detail=asr_long(w.detail,8); difference=native_sub_sign32((int32_t)w.detail,((int32_t)frame_ref->player_height)); w.detail-=(uint32_t)(frame_ref->player_height); if(difference<0) w.detail=0u-w.detail;
     if((int32_t)w.detail>=(int32_t)w.rate_z) { w.child_equal=0; return w; }
-    w.rate_y=asr_long(w.rate_y,8); difference=(int16_t)w.rate_y-((int16_t)frame_ref->player_z_fraction); w.rate_y=low_word(w.rate_y,(uint16_t)(w.rate_y-(uint16_t)(frame_ref->player_z_fraction))); if(difference<0) w.rate_y=low_word(w.rate_y,(uint16_t)(0u-w.rate_y));
+    w.rate_y=asr_long(w.rate_y,8); difference=(int16_t)w.rate_y-((int16_t)((uint16_t)frame_ref->player_height)); w.rate_y=low_word(w.rate_y,(uint16_t)(w.rate_y-(uint16_t)(((uint16_t)frame_ref->player_height)))); if(difference<0) w.rate_y=low_word(w.rate_y,(uint16_t)(0u-w.rate_y));
     w.child_equal=(int16_t)w.rate_y<(int16_t)w.rate_z; return w;
 }
 static DynamicsState damp_scene_velocity(DynamicsState w,uint8_t *address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
@@ -434,7 +434,7 @@ w.primary=(uint32_t)((uint32_t)index); w.primary=low_word(w.primary,(uint16_t)(w
     const RecordSlot *scene=(const RecordSlot *)w.scene;   /* fixed from here on: the children hand w.scene back as they got it */
     load_longs(&w,w.scene+offsetof(RecordSlot,velocity),7,h); w.primary=asr_long(w.primary,8); w.detail=asr_long(w.detail,8); w.x=asr_long(w.x,8); store_values(w,((uint8_t *)&native_game_image.at_C46178),7,0,h);
     load_words(&w,((uint8_t *)&native_game_image.at_C46172),7,-1,h); native_game_image.script_record_02 = 0;
-    w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); frame_ref->player_x_fraction=((uint16_t)((ControlRecord *)w.root)->x_fraction); frame_ref->player_height=((uint32_t)((ControlRecord *)w.root)->height); frame_ref->player_z_fraction=((uint16_t)((ControlRecord *)w.root)->z_fraction);
+    w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); frame_ref->player_x_fraction=((uint16_t)((ControlRecord *)w.root)->x_fraction); frame_ref->player_height=((uint32_t)((ControlRecord *)w.root)->height); frame_ref->player_height=(frame_ref->player_height & 0xFFFF0000u) | (uint16_t)((ControlRecord *)w.root)->z_fraction;
     w.primary=low_byte(w.primary,(uint8_t)(native_game_image.emitted_count)); w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); frame_ref->limit=(uint16_t)w.primary; frame_ref->records_seen=0; frame_ref->visited=0; w.rate_x=(uint32_t)(0xffffffffu); w.face=((PlacementEntry *)native_game_image.last_placement);
 scan_descriptor:
     entry=w.face;   /* the descriptor's placement: head word, descriptor pointer */
@@ -450,7 +450,7 @@ scan_descriptor:
     w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.detail=low_word(w.detail,(uint16_t)(scan->head)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(64))); if(!(uint16_t)w.detail) goto next_descriptor;
     native_game_image.script_record_02 = (uint16_t)((uint16_t)w.x); w.x=low_word(w.x,(uint16_t)(scan->x_fraction)); w.y=(uint32_t)(scan->height); w.z=low_word(w.z,(uint16_t)(scan->z_fraction));
     }
-    w.root=((uint8_t *)(uintptr_t)(entry->descriptor)); w.root=((uint8_t *)(uintptr_t)(((ControlRecord *)w.root)->f04l)); w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->head)); if((int16_t)w.rate_z>=0) w.rate_z=low_word(w.rate_z,(uint16_t)(((uint16_t)(((uint16_t)((ControlRecord *)w.root)->state << 8) | ((ControlRecord *)w.root)->kind))));
+    w.root=((uint8_t *)(uintptr_t)(entry->descriptor)); w.root=((uint8_t *)(uintptr_t)((*(uint32_t *)((uint8_t *)(((ControlRecord *)w.root)) + 4)))); w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->head)); if((int16_t)w.rate_z>=0) w.rate_z=low_word(w.rate_z,(uint16_t)(((uint16_t)(((uint16_t)((ControlRecord *)w.root)->state << 8) | ((ControlRecord *)w.root)->kind))));
     w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z&(0x3fff))); w.rate_z=low_byte(w.rate_z,(uint8_t)(*indexed(w.root+7,w.rate_z))); frame_ref->model_flags=(uint8_t)w.rate_z; w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(16)));
     if((uint8_t)w.rate_z) w.rate_z=low_word(w.rate_z,0x800); else w.rate_z=low_word(w.rate_z,(uint16_t)(native_game_image.gauge_shown_02)); w.rate_z=sign_word(w.rate_z);
     load_longs(&w,w.scene,0x43,h); w.primary=asr_long(w.primary,8); difference=(int16_t)w.x-(int16_t)w.primary; w.x=low_word(w.x,(uint16_t)(w.x-(uint16_t)(w.primary))); if(difference<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));
@@ -506,9 +506,9 @@ chain_bounds:
     w.rate_y=low_word(w.rate_y,(uint16_t)(w.record->cell_x)); w.rate_y=sign_word(w.rate_y); if((int32_t)w.x<=(int32_t)w.rate_y) goto next_chain;
     w.rate_y=low_word(w.rate_y,(uint16_t)(w.record->cell_z)); w.rate_y=sign_word(w.rate_y); if((int32_t)w.x<(int32_t)w.rate_y) goto collision_candidate;
 next_chain:
-    w.y=(uint32_t)(w.record->f0Al); if((int32_t)w.y<0) goto next_descriptor;
+    w.y=(uint32_t)((*(uint32_t *)((uint8_t *)(w.record) + 10))); if((int32_t)w.y<0) goto next_descriptor;
 follow_chain:
-    w.record=(ControlRecord *)(uintptr_t)(w.y); w.root=((uint8_t *)(uintptr_t)(((ControlRecord *)w.root)->f0Al)); goto chain_bounds;
+    w.record=(ControlRecord *)(uintptr_t)(w.y); w.root=((uint8_t *)(uintptr_t)((*(uint32_t *)((uint8_t *)(((ControlRecord *)w.root)) + 10)))); goto chain_bounds;
 collision_candidate:
     w.rate_x=swapped(w.rate_x); if(!((uint8_t)frame_ref->head&(1u<<4))) goto convex_mesh;
     w.rate_x=low_word(w.rate_x,7);
@@ -543,7 +543,7 @@ plane:
     signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); w.rate_z+=(uint32_t)(w.rate_y);
     if(signed_sum<0) { difference=sub_word_field(&frame_ref->plane_count,1); if(difference>0 && frame_ref->plane_count) goto plane; goto hit; }
     difference=sub_word_field(&frame_ref->mesh_retries,1); if(difference>0 && frame_ref->mesh_retries) goto mesh_retry;
-    w.record=(ControlRecord *)w.table; w.y=(uint32_t)(w.record->f0Al); if((int32_t)w.y<=0) goto miss;
+    w.record=(ControlRecord *)w.table; w.y=(uint32_t)((*(uint32_t *)((uint8_t *)(w.record) + 10))); if((int32_t)w.y<=0) goto miss;
     w.root=w.geometry; load_longs(&w,w.scene,7,h); load_longs(&w,w.scene+offsetof(RecordSlot,velocity),0x70,h); w.primary-=(uint32_t)(w.z); w.detail-=(uint32_t)(w.rate_x); w.x-=(uint32_t)(w.rate_y);
     store_values(w,w.scene,7,1,h); w.primary=asr_long(w.primary,8); w.detail=asr_long(w.detail,8); w.x=asr_long(w.x,8); goto follow_chain;
 hit:
@@ -642,7 +642,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         w.y=low_word(w.y,(uint16_t)(e->slot_link)); w.y=low_word(w.y,(uint16_t)(w.y&(127))); w.detail=low_word(w.detail,(uint16_t)(w.y)); w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.y=low_word(w.y,(uint16_t)(w.y<<(8))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.table=indexed(w.table,w.y);
         if(bit(h,w.table+1,6)) goto skipped;
         w.y=low_word(w.y,(uint16_t)(w.detail)); w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.model_descriptors[16]))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.z=low_word(w.z,(uint16_t)(w.y)); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.z))); w.root=indexed(w.root,w.y);
-        load_longs(&w,(uint8_t *)w.record,0x7c,h); store_values(w,w.root,0x7c,1,h); w.record=(ControlRecord *)(uintptr_t)(((ControlRecord *)w.root)->f04l); w.x=low_word(w.x,(uint16_t)(w.record->head));
+        load_longs(&w,(uint8_t *)w.record,0x7c,h); store_values(w,w.root,0x7c,1,h); w.record=(ControlRecord *)(uintptr_t)((*(uint32_t *)((uint8_t *)(((ControlRecord *)w.root)) + 4))); w.x=low_word(w.x,(uint16_t)(w.record->head));
         if((int16_t)w.x>=0) { w.x=low_word(w.x,(uint16_t)(w.x&(0x4000))); w.x=low_word(w.x,(uint16_t)((uint16_t)((uint16_t)w.x?w.record->f02w:((uint16_t)(((uint16_t)w.record->state << 8) | w.record->kind))))); }
         w.x=low_word(w.x,(uint16_t)(w.x&(0xfff))); w.z=low_byte(w.z,(uint8_t)(*indexed((uint8_t *)w.record+6,w.x))); w.z=low_byte(w.z,(uint8_t)(w.z&(15)));
         w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.y=low_word(w.y,(uint16_t)(w.detail)); w.y=low_word(w.y,(uint16_t)(w.y<<(8))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.root=indexed(w.root,w.y);

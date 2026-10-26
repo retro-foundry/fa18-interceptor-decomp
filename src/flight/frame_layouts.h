@@ -17,13 +17,7 @@ typedef struct GAME_PACKED SceneMotionLocals {
     uint16_t mesh_retries;              /* -1C: starts at 8 */
     uint16_t player_x_fraction;         /* -1A: the player's x fraction, copied at the start */
     uint8_t unknown_18[2];
-    union GAME_PACKED {
-        uint32_t player_height;         /* -16 */
-        struct GAME_PACKED {
-            uint8_t unknown_16[2];
-            uint16_t player_z_fraction; /* -14: overwrites the low half of the height copy, as the original does */
-        };
-    };
+    uint32_t player_height;             /* -16: the player's height copy; its low half (-14) is then overwritten with the z fraction, as the original does */
     uint8_t unknown_12[8];
     uint16_t records_seen;              /* -0A: record descriptors visited (at most 6) */
     uint16_t visited;                   /* -08: descriptors scanned */
@@ -41,7 +35,6 @@ GAME_FIELD_AT(SceneMotionLocals, plane_count, plane_count, 0x1E);
 GAME_FIELD_AT(SceneMotionLocals, mesh_retries, mesh_retries, 0x20);
 GAME_FIELD_AT(SceneMotionLocals, player_x_fraction, player_x_fraction, 0x22);
 GAME_FIELD_AT(SceneMotionLocals, player_height, player_height, 0x26);
-GAME_FIELD_AT(SceneMotionLocals, player_z_fraction, player_z_fraction, 0x28);
 GAME_FIELD_AT(SceneMotionLocals, records_seen, records_seen, 0x32);
 GAME_FIELD_AT(SceneMotionLocals, visited, visited, 0x34);
 GAME_FIELD_AT(SceneMotionLocals, limit, limit, 0x36);
@@ -64,17 +57,13 @@ GAME_FIELD_AT(ProjectSceneMotionFrame, f08, f08, 0x08);
  * below it. */
 typedef struct GAME_PACKED NormaliseFlightRecordDirectionFrame {
     uint8_t unknown_00[8];
-    union GAME_PACKED {
-        uint32_t f08l;
-        uint16_t f08w;
-    }; /* +08 */
+    uint32_t f08l; /* +08 */
     uint32_t f0C; /* +0C */
     uint32_t f10; /* +10 */
     uint32_t f14; /* +14 */
 } NormaliseFlightRecordDirectionFrame;
 GAME_RECORD_SIZE(NormaliseFlightRecordDirectionFrame, 0x18);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f08l, f08l, 0x08);
-GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f08w, f08w, 0x08);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);

@@ -597,7 +597,7 @@ selected_control_target:
     working_long(&w.x,h,FC_X_LONG,0); working_long(&w.z,h,FC_Z_LONG,0); working_word(&w.x,h,FC_X_WORD,(uint16_t)(target_viewer_ref->view_c)); working_word(&w.z,h,FC_Z_WORD,(uint16_t)(target_viewer_ref->view_d)); w.record->view_a = (uint16_t)w.x; w.record->view_b = (uint16_t)w.z;
     w.x=narrow_word(w.x,(uint16_t)(w.x<<6)); w.z=narrow_word(w.z,(uint16_t)(w.z<<6));
     w.x=swap_words(w.x); w.z=swap_words(w.z);
-    w.value=((uint32_t)target_viewer_ref->head << 16) | target_viewer_ref->f02w; w.speed=target_viewer_ref->f04l; w.turn=((uint32_t)target_viewer_ref->cell_z<<16)|(target_viewer_ref->f0Al>>16);
+    w.value=((uint32_t)target_viewer_ref->head << 16) | target_viewer_ref->f02w; w.speed=(*(uint32_t *)((uint8_t *)(target_viewer_ref) + 4)); w.turn=((uint32_t)target_viewer_ref->cell_z<<16)|((*(uint32_t *)((uint8_t *)(target_viewer_ref) + 10))>>16);
     w.x+=w.value; w.z+=w.turn; working_long(&w.y,h,FC_Y_LONG,(uint32_t)(w.speed));
     w.value=shift_right(w.value,8); w.speed=shift_right(w.speed,8); w.turn=shift_right(w.turn,8);
     w.record->view_c = (uint16_t)w.value; w.record->view_d = (uint16_t)w.turn; w.record->view_e = w.speed; working_word(&w.value,h,FC_VALUE_WORD,0x4800);

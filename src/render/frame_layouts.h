@@ -36,10 +36,7 @@ typedef struct GAME_PACKED DrawRecordShadowFrame {
     uint16_t l0E; /* +86 */
     uint8_t unknown_88[10];
     uint16_t l02; /* +92 */
-    union GAME_PACKED {
-        uint32_t f00l;
-        uint16_t f00w;
-    }; /* +94 */
+    uint32_t f00l; /* +94 */
 } DrawRecordShadowFrame;
 GAME_RECORD_SIZE(DrawRecordShadowFrame, 0x98);
 /* The base address points 0x94 bytes into DrawRecordShadowFrame: locals lie below it. */
@@ -48,7 +45,6 @@ GAME_FIELD_AT(DrawRecordShadowFrame, l14, l14, 0x80);
 GAME_FIELD_AT(DrawRecordShadowFrame, l0E, l0E, 0x86);
 GAME_FIELD_AT(DrawRecordShadowFrame, l02, l02, 0x92);
 GAME_FIELD_AT(DrawRecordShadowFrame, f00l, f00l, 0x94);
-GAME_FIELD_AT(DrawRecordShadowFrame, f00w, f00w, 0x94);
 
 /* The stack frame draw_stream_circles works in (render/draw_stream.c):
  * arguments above the frame base, locals below it. */
