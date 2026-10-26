@@ -246,7 +246,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   replay, so a latency made with a wrong build is wrong.
 - Key 3 was a takeoff scene because (a) `advance_delayed_menu` mode 2 wrote the request word through `word(h,&control[4].f02b,..)`, which on a
   little-endian host straddled +3/+4 instead of the word at +2 (record 4 never spawned, `drop_lost_selection_result` cleared the target), and
-  (b) the maneuver stream table `at_C2366A` (longs: flag, stream code) was initialised as words and read as longs (crash).
+  (b) the maneuver stream table `maneuver_streams` (was at_C2366A) (longs: flag, stream code) was initialised as words and read as longs (crash).
 - The memory dump swaps a union by its first widest member; `emit_game_data.py` now prefers a member with 2/4-byte leaves over a bytes-only
   one, and unions the code writes as words (orientation matrix, `angle_x/heading`) list the word member first.
 - The "one update ahead" flight picture was the picture latency: the replay derived it only after step 2900 (the demo's flight start).

@@ -908,7 +908,7 @@ typedef struct GAME_PACKED GameData {
     uint32_t template_gates_x[512]; /* +929C */
     uint32_t template_gates_y[512]; /* +9A9C */
     uint32_t template_gates_z[512]; /* +A29C */
-    uint16_t var_C1AA9C[54]; /* +AA9C */
+    uint16_t instrument_palette[54]; /* +AA9C */
     uint8_t *instrument_object; /* +AB08 */
     IlbmHeader instrument_header; /* $C1AB0C */
     uint8_t *instrument_planes[5]; /* +AB20 */
@@ -1415,9 +1415,9 @@ typedef struct GAME_PACKED GameData {
     int16_t alignment_far_16D4[68];
     ModelDescriptor model_descriptors[219]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
     uint8_t unknown_C23164[16];
-    int16_t var_C23174[599]; /* $C23174 */
-    int16_t at_C23622[36]; /* $C23622 */
-    int32_t at_C2366A[17]; /* $C2366A */
+    int16_t programmed_sound_words[599]; /* $C23174 */
+    int16_t maneuver_messages[36]; /* $C23622 */
+    int32_t maneuver_streams[17]; /* $C2366A */
     uint8_t * at_C2366A_0044[1];
     int16_t at_C2366A_0048[1];
     uint8_t * at_C2366A_004A[1];
@@ -1696,11 +1696,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t month_names[550]; /* $C24E08 */
     uint16_t month_names_226[290]; /* +502E */
     uint8_t unknown_C25272[1];
-    uint8_t var_C25273; /* +5273 */
+    uint8_t protection_check_off; /* +5273 */
     uint8_t unknown_C25274[766];
     uint8_t slide_table[3626]; /* +5572 */
-    int16_t at_C2639C[32]; /* +639C */
-    int16_t at_C263DC[39]; /* +63DC */
+    int16_t speed_offset_target_table[32]; /* +639C */
+    int16_t speed_offset_limit_table[39]; /* +63DC */
     uint8_t * at_C263DC_004E[1];
     int16_t at_C263DC_0052[1];
     uint8_t * at_C263DC_0054[1];
@@ -1941,7 +1941,7 @@ typedef struct GAME_PACKED GameData {
     int16_t at_C263DC_1926[2];
     uint8_t * at_C263DC_192A[1];
     int16_t at_C263DC_192E[13];
-    int8_t var_C27D24[1024]; /* $C27D24 */
+    int8_t grid_bounds[1024]; /* $C27D24 */
     /* The grid projection tables: a record count, a bounds limit and (x, y, kind) word triples, by distance. */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[96][3]; } grid_table_near; /* $C28124 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[80][3]; } grid_table_mid; /* $C28368 */
@@ -2131,8 +2131,8 @@ typedef struct GAME_PACKED GameData {
     int16_t matrix_route_table[33]; /* $C2DCC2 */
     int16_t matrix_route_special_table[223]; /* $C2DD04 */
     int16_t matrix_depth_scale_table[2624]; /* +DEC2: word scale table selected by $C2DD4E */
-    uint16_t var_C2F342[36]; /* +F342 */
-    uint16_t var_C2F38A[494]; /* +F38A */
+    uint16_t span_start_masks[36]; /* +F342 */
+    uint16_t span_end_masks[494]; /* +F38A */
     uint16_t pixel_masks[16]; /* +F766: one pixel at x & 15 */
     uint8_t unknown_C2F786[64];
     uint16_t pair_masks[16]; /* $C2F7C6: two pixels ending at x & 15 */
@@ -3028,20 +3028,20 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C3EFD4[1];
     uint8_t challenge_text[536]; /* +EFD5 */
     uint8_t challenge_text_218[875]; /* $C3F1ED */
-    uint8_t at_C3F558[43]; /* $C3F558 */
-    uint8_t at_C3F583[86]; /* $C3F583 */
-    uint8_t at_C3F5D9[40]; /* $C3F5D9 */
-    uint8_t at_C3F601[40]; /* $C3F601 */
-    uint8_t at_C3F629[44]; /* $C3F629 */
-    uint8_t at_C3F655[42]; /* $C3F655 */
-    uint8_t at_C3F67F[30]; /* $C3F67F */
+    uint8_t log_text_missions_started[43]; /* $C3F558 */
+    uint8_t log_text_missions_completed[86]; /* $C3F583 */
+    uint8_t log_text_cannon[40]; /* $C3F5D9 */
+    uint8_t log_text_amraam[40]; /* $C3F601 */
+    uint8_t log_text_sidewinder[44]; /* $C3F629 */
+    uint8_t log_text_flight_time[42]; /* $C3F655 */
+    uint8_t log_text_crashes[30]; /* $C3F67F */
     uint8_t at_C3F69D[1785]; /* $C3F69D */
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unknown_C3FDAE[594];
     /* $C40000 */
     uint8_t unknown_C40000[3710]; /* the end of the message strings */ /* the end of the message strings: bytes first */
     uint8_t unknown_C40000_0E7E[1];
-    uint8_t at_C40E7F[487]; /* +E7F */
+    uint8_t heading_text_bytes[487]; /* +E7F */
     int16_t message_positions[101]; /* +1066 */
     int8_t depth_table[64]; /* $C41130 */
     uint8_t selector_map[16]; /* $C41170 */
@@ -3208,7 +3208,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t stick_y_held; /* +5831: byte: an up/down direction is latched */
     uint8_t stick_x_held; /* +5832: byte: a left/right direction is latched */
     uint8_t context_publish_return_mode; /* +5833: byte: copied to CONTEXT_SELECT by C1BF1E */
-    uint8_t at_C45834[1]; /* +5834 */
+    uint8_t saved_context_select[1]; /* +5834 */
     uint8_t menu_context_saved_select_01; /* +5835 */
     uint8_t redraw_first; /* +5836 */
     int8_t gauge_refresh; /* +5837: byte: positive redraws the gauge bar */
@@ -3578,7 +3578,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t history_count; /* +FDD0: byte: 0-6 entries filled */
     uint8_t history_next; /* +FDD1: byte: 0-5 next slot */
     uint16_t history_record; /* +FDD2: word: record offset the history follows */
-    uint8_t at_C4FDD4[72]; /* +FDD4 */
+    uint8_t history_slots[72]; /* +FDD4 */
     uint8_t *circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
     uint8_t unknown_C4FE20[8];
     uint8_t *voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
@@ -3626,8 +3626,8 @@ GAME_FIELD_AT(GameData, origin_pairs_a, origin_pairs_a, 0x1D78E);
 GAME_FIELD_AT(GameData, origin_pairs_b, origin_pairs_b, 0x1D822);
 GAME_FIELD_AT(GameData, translation_pairs_b, translation_pairs_b, 0x1D876);
 GAME_FIELD_AT(GameData, template_pairs, template_pairs, 0x1D8B6);
-GAME_FIELD_AT(GameData, at_C23622, at_C23622, 0x23622);
-GAME_FIELD_AT(GameData, at_C2366A, at_C2366A, 0x2366A);
+GAME_FIELD_AT(GameData, maneuver_messages, maneuver_messages, 0x23622);
+GAME_FIELD_AT(GameData, maneuver_streams, maneuver_streams, 0x2366A);
 GAME_FIELD_AT(GameData, at_C23A26, at_C23A26, 0x23A26);
 GAME_FIELD_AT(GameData, at_C23A32, at_C23A32, 0x23A32);
 GAME_FIELD_AT(GameData, at_C23A56, at_C23A56, 0x23A56);
@@ -3686,13 +3686,13 @@ GAME_FIELD_AT(GameData, large_glyph_rows, large_glyph_rows, 0x3D97C);
 GAME_FIELD_AT(GameData, matrix_angle_table_mid, matrix_angle_table_mid, 0x3DF98);
 GAME_FIELD_AT(GameData, matrix_angle_table_coarse, matrix_angle_table_coarse, 0x3E3E8);
 GAME_FIELD_AT(GameData, menu_available_codes, menu_available_codes, 0x3ED00);
-GAME_FIELD_AT(GameData, at_C3F558, at_C3F558, 0x3F558);
-GAME_FIELD_AT(GameData, at_C3F583, at_C3F583, 0x3F583);
-GAME_FIELD_AT(GameData, at_C3F5D9, at_C3F5D9, 0x3F5D9);
-GAME_FIELD_AT(GameData, at_C3F601, at_C3F601, 0x3F601);
-GAME_FIELD_AT(GameData, at_C3F629, at_C3F629, 0x3F629);
-GAME_FIELD_AT(GameData, at_C3F655, at_C3F655, 0x3F655);
-GAME_FIELD_AT(GameData, at_C3F67F, at_C3F67F, 0x3F67F);
+GAME_FIELD_AT(GameData, log_text_missions_started, log_text_missions_started, 0x3F558);
+GAME_FIELD_AT(GameData, log_text_missions_completed, log_text_missions_completed, 0x3F583);
+GAME_FIELD_AT(GameData, log_text_cannon, log_text_cannon, 0x3F5D9);
+GAME_FIELD_AT(GameData, log_text_amraam, log_text_amraam, 0x3F601);
+GAME_FIELD_AT(GameData, log_text_sidewinder, log_text_sidewinder, 0x3F629);
+GAME_FIELD_AT(GameData, log_text_flight_time, log_text_flight_time, 0x3F655);
+GAME_FIELD_AT(GameData, log_text_crashes, log_text_crashes, 0x3F67F);
 GAME_FIELD_AT(GameData, at_C3F69D, at_C3F69D, 0x3F69D);
 GAME_FIELD_AT(GameData, selector_map, selector_map, 0x41170);
 GAME_FIELD_AT(GameData, row_helpers, row_helpers, 0x41180);
@@ -3800,8 +3800,8 @@ GAME_FIELD_AT(GameData, at_C2D031, at_C2D031, 0x2D031);
 GAME_FIELD_AT(GameData, alignment_near, alignment_near, 0x208D4);
 GAME_FIELD_AT(GameData, alignment_far, alignment_far, 0x208EC);
 GAME_FIELD_AT(GameData, slide_table, slide_table, 0x25572);
-GAME_FIELD_AT(GameData, at_C2639C, at_C2639C, 0x2639C);
-GAME_FIELD_AT(GameData, at_C263DC, at_C263DC, 0x263DC);
+GAME_FIELD_AT(GameData, speed_offset_target_table, speed_offset_target_table, 0x2639C);
+GAME_FIELD_AT(GameData, speed_offset_limit_table, speed_offset_limit_table, 0x263DC);
 GAME_FIELD_AT(GameData, origin_matrix_table, origin_matrix_table, 0x28F50);
 GAME_FIELD_AT(GameData, origin_matrix_class_11, origin_matrix_class_11, 0x28F8C);
 GAME_FIELD_AT(GameData, origin_matrix_class_14, origin_matrix_class_14, 0x28FC8);
@@ -4224,10 +4224,10 @@ GAME_FIELD_AT(GameData, master_volume, master_volume, 0x4FF26);
 GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
 GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
 GAME_FIELD_AT(GameData, at_C45624, at_C45624, 0x45624);
-GAME_FIELD_AT(GameData, at_C45834, at_C45834, 0x45834);
+GAME_FIELD_AT(GameData, saved_context_select, saved_context_select, 0x45834);
 GAME_FIELD_AT(GameData, at_C46172, at_C46172, 0x46172);
 GAME_FIELD_AT(GameData, at_C46178, at_C46178, 0x46178);
-GAME_FIELD_AT(GameData, at_C40E7F, at_C40E7F, 0x40E7F);
+GAME_FIELD_AT(GameData, heading_text_bytes, heading_text_bytes, 0x40E7F);
 GAME_FIELD_AT(GameData, message_live_cursor, message_live_cursor, 0x456FE);
 GAME_FIELD_AT(GameData, message_restart_cursor, message_restart_cursor, 0x4570A);
 GAME_FIELD_AT(GameData, message_wait, message_wait, 0x45746);
@@ -4240,6 +4240,6 @@ GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);
 GAME_FIELD_AT(GameData, previous_fraction, previous_fraction, 0x45B06);
 GAME_FIELD_AT(GameData, primary_list, primary_list, 0x4E9AA);
 GAME_FIELD_AT(GameData, alternate_list_at, alternate_list_at, 0x4F03A);
-GAME_FIELD_AT(GameData, at_C4FDD4, at_C4FDD4, 0x4FDD4);
+GAME_FIELD_AT(GameData, history_slots, history_slots, 0x4FDD4);
 
 #endif

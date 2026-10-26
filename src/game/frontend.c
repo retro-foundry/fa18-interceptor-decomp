@@ -231,7 +231,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     /* Disable the source protection check at C25273 and initialize its first
      * context request. CONTEXT_REQUEST is reused by flight transitions; the
      * native clearance adapter also handles later resets of that latch. */
-    native_game_image.var_C25273 = 1; native_game_image.context_request = 1;
+    native_game_image.protection_check_off = 1; native_game_image.context_request = 1;
     
     bytes=amiga_ofs_read(&disk,"pix/splsh",&size);
     if(!bytes || !amiga_ilbm_decode(&game->splash,bytes,size,error,cap)) goto done;

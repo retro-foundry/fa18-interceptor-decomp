@@ -50,7 +50,7 @@
 /* ---- numerals ------------------------------------------------------------ */
 #define DISPLAY_VALUE      0xC45B1Eu /* long: value to show ($C25A08) */
 #define POST_INPUT_RECORD_LIST 0xC4573Au /* long: signed-word-terminated 10-byte entries scanned by $C25070 */
-#define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.at_C40E7F) /* three output bytes from $C25070 (base $C40E6E + $11) */
+#define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.heading_text_bytes) /* three output bytes from $C25070 (base $C40E6E + $11) */
 
 /* ---- input ---------------------------------------------------------------- */
 #define CIAA_PORT_COPY     0xC1839Au /* byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
@@ -182,7 +182,7 @@
 #define MENU_OUTCOME_CASE_TABLE 0xC10828u /* four original long keys followed by branch instructions */
 #define MENU_RETURN_WORD    0xC4FDA2u /* word cleared by C10362's non-125 return path */
 #define MENU_CONTEXT_FLAG 0xC4578Cu /* byte tested by C10DAE's bit-nine route */
-#define MENU_CONTEXT_SAVED_SELECT ((uint8_t *)&native_game_image.at_C45834) /* byte restored into CONTEXT_SELECT by C10DAE */
+#define MENU_CONTEXT_SAVED_SELECT ((uint8_t *)&native_game_image.saved_context_select) /* byte restored into CONTEXT_SELECT by C10DAE */
 #define MENU_TIME_REQUEST 0xC1AB84u /* timer request consumed by C16D04 */
 #define MENU_TIME_PENDING 0xC45904u /* long: saved sample, then elapsed delta in C11A50 */
 #define MENU_TIME_TOTAL 0xC45908u /* long: accumulated by C11A50 */
@@ -295,7 +295,7 @@
 #define HISTORY_RECORD     0xC4FDD2u /* word: record offset the history follows */
 #define HISTORY_COUNT      0xC4FDD0u /* byte: 0-6 entries filled */
 #define HISTORY_NEXT       0xC4FDD1u /* byte: 0-5 next slot */
-#define HISTORY_SLOTS      ((uint8_t *)&native_game_image.at_C4FDD4) /* 12-byte slots: record +$14, +$18, +$1C */
+#define HISTORY_SLOTS      ((uint8_t *)&native_game_image.history_slots) /* 12-byte slots: record +$14, +$18, +$1C */
 
 /* ---- square root ($C2564E) ------------------------------------------------ */
 #define SQRT_INPUT         0xC45B64u /* long */
@@ -312,8 +312,8 @@
 
 /* ---- record update tables ($C26428) --------------------------------------- */
 #define RECORD_UPDATES_ON  0xC45784u /* byte */
-#define TABLE_78_LIMIT     ((uint8_t *)&native_game_image.at_C263DC) /* word[31]: by |+$6C| >> 7 */
-#define TABLE_76_TARGET    ((uint8_t *)&native_game_image.at_C2639C) /* word[31]: by |+$6E| >> 7 */
+#define TABLE_78_LIMIT     ((uint8_t *)&native_game_image.speed_offset_limit_table) /* word[31]: by |+$6C| >> 7 */
+#define TABLE_76_TARGET    ((uint8_t *)&native_game_image.speed_offset_target_table) /* word[31]: by |+$6E| >> 7 */
 
 /* ---- small text ($C32794) -------------------------------------------------- */
 #define SMALL_GLYPHS       0xC3D790u /* word offsets from here, per character from ' ' */

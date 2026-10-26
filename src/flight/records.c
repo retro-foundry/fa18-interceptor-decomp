@@ -57,7 +57,7 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
     int32_t arguments[9];
-    for(unsigned i=0;i<9;++i) arguments[i]=native_game_image.var_C23174[i];
+    for(unsigned i=0;i<9;++i) arguments[i]=native_game_image.programmed_sound_words[i];
     play_programmed_sound(arguments); /* C23186's MOVEM.W sign extends each argument. */
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }

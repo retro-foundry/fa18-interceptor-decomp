@@ -172,10 +172,10 @@ static MenuTransitionResult field(const MenuTransitionHooks *h,enum MenuTransiti
 }
 void format_menu_summary(const MenuTransitionHooks *h) {
     const struct { unsigned record_offset; uint8_t *text; unsigned offset,width; } fields[]={
-        {0x36,native_game_image.at_C3F558,0x25,3},{0x38,native_game_image.at_C3F583,0x25,3},
-        {0x3a,native_game_image.at_C3F5D9,0x17,5},{0x3c,native_game_image.at_C3F5D9,0x20,4},
-        {0x3e,native_game_image.at_C3F601,0x17,5},{0x40,native_game_image.at_C3F601,0x20,4},
-        {0x42,native_game_image.at_C3F629,0x17,5},{0x44,native_game_image.at_C3F629,0x20,4}
+        {0x36,native_game_image.log_text_missions_started,0x25,3},{0x38,native_game_image.log_text_missions_completed,0x25,3},
+        {0x3a,native_game_image.log_text_cannon,0x17,5},{0x3c,native_game_image.log_text_cannon,0x20,4},
+        {0x3e,native_game_image.log_text_amraam,0x17,5},{0x40,native_game_image.log_text_amraam,0x20,4},
+        {0x42,native_game_image.log_text_sidewinder,0x17,5},{0x44,native_game_image.log_text_sidewinder,0x20,4}
     };
     MenuTransitionResult result={0,native_game_image.mode_table};
     uint32_t packed;
@@ -191,16 +191,16 @@ void format_menu_summary(const MenuTransitionHooks *h) {
      packed=divide_word(result.value,3600);
      result.value=(uint32_t)(int32_t)(int16_t)packed;
 
-    result=field(h,MENU_FIELD_HOURS,result.value,native_game_image.at_C3F655,0x17,4);
+    result=field(h,MENU_FIELD_HOURS,result.value,native_game_image.log_text_flight_time,0x17,4);
 
     packed=(packed<<16)|(packed>>16);
     packed=(uint32_t)(int32_t)(int16_t)packed;
      result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
 
-    result=field(h,MENU_FIELD_MINUTES,result.value,native_game_image.at_C3F655,0x21,2);
+    result=field(h,MENU_FIELD_MINUTES,result.value,native_game_image.log_text_flight_time,0x21,2);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 70);
 
-    result=field(h,MENU_FIELD_NINTH,result.value,native_game_image.at_C3F67F,0x17,4);
+    result=field(h,MENU_FIELD_NINTH,result.value,native_game_image.log_text_crashes,0x17,4);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 72);
 
     field(h,MENU_FIELD_LAST,result.value,(uint8_t *)native_game_image.at_C3F69D,0x17,4);

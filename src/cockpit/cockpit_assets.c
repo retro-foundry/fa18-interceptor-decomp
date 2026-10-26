@@ -67,7 +67,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
     }
-    for(unsigned i=0;i<32;++i) native_game_image.var_C1AA9C[i] = image.palette[i];
+    for(unsigned i=0;i<32;++i) native_game_image.instrument_palette[i] = image.palette[i];
     amiga_ilbm_free(&image);return 1;
 }
 int native_cockpit_indexed_image(const uint8_t *const sources[4],const uint8_t **pixels,

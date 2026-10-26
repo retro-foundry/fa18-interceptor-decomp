@@ -101,7 +101,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         first = (uint16_t)(16 - remainder);
         if (first > count) first = (uint16_t)(count + 1);
         extra = (int16_t)(count - first);
-        first = native_game_image.var_C2F342[first];
+        first = native_game_image.span_start_masks[first];
         first = (uint16_t)((first >> remainder) | (first << (16 - remainder)));
         size = 0x41;
         if (extra >= 15) {
@@ -111,7 +111,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         }
         if (extra >= 0) {
             size++;
-            last = native_game_image.var_C2F38A[extra];
+            last = native_game_image.span_end_masks[extra];
         } else {
             last = 0xFFFF;
         }
