@@ -38,7 +38,7 @@ void native_record_pose_position(ControlRecord *r,int32_t x,int32_t y,int32_t z)
     r->cell_x = (int16_t)(x>>22);r->cell_z = (int16_t)(z>>22);
     r->x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
     r->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);r->height = y>>8;
-    r->f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
+    r->cell_square = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
 }
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;

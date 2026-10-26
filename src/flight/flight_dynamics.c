@@ -141,7 +141,7 @@ int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
             load_words(&w,(uint8_t *)w.record+102,0xe0,-1,h); saved_record=w.record; saved_root=w.root;
             DYNAMICS_WAIT(DY_CELL_MATRIX,DYNAMICS_AFTER_CELL);
 resume_cell:; w.record=saved_record; w.root=saved_root; w=restored(h,w);
-            w.x=low_word(w.x,(uint16_t)((uint16_t)w.record->x_fraction)); w.z=low_word(w.z,(uint16_t)((uint16_t)w.record->z_fraction)); w.x=sign_word(w.x); w.z=sign_word(w.z); w=record_cell(w,h); w.record->f0Ab = (uint8_t)w.z; goto complete;
+            w.x=low_word(w.x,(uint16_t)((uint16_t)w.record->x_fraction)); w.z=low_word(w.z,(uint16_t)((uint16_t)w.record->z_fraction)); w.x=sign_word(w.x); w.z=sign_word(w.z); w=record_cell(w,h); w.record->cell_square = (uint8_t)w.z; goto complete;
         }
     }
     w.primary=low_byte(w.primary,(uint8_t)(w.primary|(native_game_image.post_input_event))); if((uint8_t)w.primary) goto complete;
@@ -266,12 +266,12 @@ publish:
 if((uint8_t)w.rate_y) native_game_image.update_mask = (uint8_t)((uint8_t)w.rate_y);
     w=publish_record_coordinates(w,h); w.x=swapped(w.x); w.x=(w.x<<(4))|(w.x>>(32-(4))); w.z=swapped(w.z); w.z=(w.z<<(4))|(w.z>>(32-(4))); w.rate_x=low_word(w.rate_x,(uint16_t)(w.x)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.z));
     w.x=low_word(w.x,(uint16_t)(w.x-3)); w.x=low_word(w.x,(uint16_t)(0u-w.x)); w.z=low_word(w.z,(uint16_t)(w.z-3)); w.z=low_word(w.z,(uint16_t)(0u-w.z)); w.z=low_word(w.z,(uint16_t)(w.z+(uint16_t)(w.z))); w.z=low_word(w.z,(uint16_t)(w.z+(uint16_t)(w.z))); w.z=low_word(w.z,(uint16_t)(w.z+(uint16_t)(w.x)));
-    if((uint8_t)w.z==w.record->f0Ab) goto action_decay; w.record->f0Ab = (uint8_t)w.z;
+    if((uint8_t)w.z==w.record->cell_square) goto action_decay; w.record->cell_square = (uint8_t)w.z;
     w.primary=low_word(w.primary,(uint16_t)(w.record->cell_x)); signed_value=(int16_t)w.primary-((int16_t)native_game_image.grid_origin_x); w.primary=low_word(w.primary,(uint16_t)(w.primary-(uint16_t)(native_game_image.grid_origin_x))); if(signed_value<0) w.primary=low_word(w.primary,(uint16_t)(0u-w.primary));
     if((int16_t)w.primary>2) goto action_decay;
     w.primary=low_word(w.primary,(uint16_t)(w.record->cell_z)); signed_value=(int16_t)w.primary-((int16_t)native_game_image.grid_origin_z); w.primary=low_word(w.primary,(uint16_t)(w.primary-(uint16_t)(native_game_image.grid_origin_z))); if(signed_value<0) w.primary=low_word(w.primary,(uint16_t)(0u-w.primary));
     if((int16_t)w.primary>2) goto action_decay;
-    native_game_image.update_mask = (uint8_t)(255); w.rate_x=low_word(w.rate_x,(uint16_t)w.rate_x>>(2)); w.rate_z=low_word(w.rate_z,(uint16_t)w.rate_z>>(2)); w.rate_x=low_word(w.rate_x,(uint16_t)(w.rate_x-3)); w.rate_x=low_word(w.rate_x,(uint16_t)(0u-w.rate_x)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z-3)); w.rate_z=low_word(w.rate_z,(uint16_t)(0u-w.rate_z)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_x))); w.record->f0B = (uint8_t)w.rate_z;
+    native_game_image.update_mask = (uint8_t)(255); w.rate_x=low_word(w.rate_x,(uint16_t)w.rate_x>>(2)); w.rate_z=low_word(w.rate_z,(uint16_t)w.rate_z>>(2)); w.rate_x=low_word(w.rate_x,(uint16_t)(w.rate_x-3)); w.rate_x=low_word(w.rate_x,(uint16_t)(0u-w.rate_x)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z-3)); w.rate_z=low_word(w.rate_z,(uint16_t)(0u-w.rate_z)); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_z))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z+(uint16_t)(w.rate_x))); w.record->region_square = (uint8_t)w.rate_z;
 action_decay:
     w.primary=low_byte(w.primary,(uint8_t)(w.record->f7C)); w.detail=low_byte(w.detail,(uint8_t)(w.primary)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(15)));
     if((uint8_t)w.primary) {

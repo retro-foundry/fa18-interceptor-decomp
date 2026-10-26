@@ -74,7 +74,7 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
 
     native_game_image.condition_key_a = v[0];
     native_game_image.condition_key_b = v[1];
-    record->f0B = (uint8_t)square;
+    record->region_square = (uint8_t)square;
     for (k = 0; k < 3; k++) tail[k] = *(const GameWord *)(entry + 0x0A + 2 * k);
 
     record->cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
@@ -140,12 +140,12 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     z = out[2] & 0x1FFFFFFF;
     across = (int16_t)((int16_t)(x >> 16) >> 4);
     along = (int16_t)((int16_t)(z >> 16) >> 4);
-    player_record()->f0Ab = quadrant(across, along);
+    player_record()->cell_square = quadrant(across, along);
     across = (int16_t)(across >> 2);
     along = (int16_t)(along >> 2);
     player_record()->cell_x = across;
     player_record()->cell_z = along;
-    player_record()->f0B = quadrant(across, along);
+    player_record()->region_square = quadrant(across, along);
 
     set_record_orientation(player_record(), player_record()->angle_x, player_record()->heading, player_record()->angle_z);
 }

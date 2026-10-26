@@ -56,10 +56,10 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((int32_t)volume_address < 0) goto next_level;
         volume = ((uint8_t *)(uintptr_t)(volume_address));
         bounds = native_game_image.descriptor_packets[index].bytes + 2;
-        delta_x = (int8_t)(selected->f07 - *bounds);
+        delta_x = (int8_t)((uint8_t)selected->cell_x - *bounds);
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;
-        delta_z = (int8_t)(selected->f09 - *bounds);
+        delta_z = (int8_t)((uint8_t)selected->cell_z - *bounds);
         bounds += 1;
         if (delta_z > 1 || delta_z < -1) goto next_level;
 

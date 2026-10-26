@@ -361,7 +361,7 @@ static uint8_t *collect_in(uint8_t *base, int stride, uint8_t kind, int16_t colu
         ControlRecord *r = (ControlRecord *)(base + i * stride);
         uint8_t flags = r->flags;
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->cell_x) == column && ((int16_t)r->cell_z) == row &&
-            (int8_t)r->f0Ab == level) {
+            (int8_t)r->cell_square == level) {
             r->flags = (uint8_t)(flags & ~0x10);
             events[0] = kind;
             events[1] = (uint8_t)i;
@@ -464,7 +464,7 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
         uint8_t flags = r->flags;
         int8_t level;
         if (!(flags & 0x40) || !(flags & 0x10) || ((int16_t)r->cell_x) != column || ((int16_t)r->cell_z) != row) continue;
-        level = (int8_t)r->f0Ab;
+        level = (int8_t)r->cell_square;
         if (level != s->level) {
             uint8_t *end;
             s->level = level;

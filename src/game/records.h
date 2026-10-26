@@ -156,70 +156,15 @@ typedef struct GAME_PACKED ControlRecord {
 };
             };
             union GAME_PACKED {
-                uint32_t f06l;
+                uint32_t f06l; /* the cell pair as one long, cell_x high */
                 struct GAME_PACKED {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    union GAME_PACKED {
-                        uint16_t cell_z;
-                        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                            uint8_t f09;
-                            uint8_t unknown_08[1];
+                    uint16_t cell_z;
+                    uint16_t cell_x;
 #else
-
-                            uint8_t unknown_08[1];
-                            uint8_t f09;
+                    uint16_t cell_x; /* +06 */
+                    uint16_t cell_z; /* +08 */
 #endif
-};
-                    };
-                    union GAME_PACKED {
-                        uint16_t cell_x;
-                        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                            uint8_t f07;
-                            uint8_t unknown_06[1];
-#else
-
-                            uint8_t unknown_06[1];
-                            uint8_t f07;
-#endif
-};
-                    };
-#else
-
-                    union GAME_PACKED {
-                        uint16_t cell_x;
-                        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                            uint8_t f07;
-                            uint8_t unknown_06[1];
-#else
-
-                            uint8_t unknown_06[1];
-                            uint8_t f07;
-#endif
-};
-                    };
-                    union GAME_PACKED {
-                        uint16_t cell_z;
-                        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                            uint8_t f09;
-                            uint8_t unknown_08[1];
-#else
-
-                            uint8_t unknown_08[1];
-                            uint8_t f09;
-#endif
-};
-                    };
-#endif
-
                 };
             };
         };
@@ -230,12 +175,12 @@ typedef struct GAME_PACKED ControlRecord {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
 
             int16_t x_fraction;
-            uint8_t f0B;
-            uint8_t f0Ab;
+            uint8_t region_square; /* the square of the cell in its region (15: refresh) */
+            uint8_t cell_square;
 #else
 
-            uint8_t f0Ab;
-            uint8_t f0B;
+            uint8_t cell_square;
+            uint8_t region_square; /* the square of the cell in its region (15: refresh) */
             int16_t x_fraction;
 #endif
 };
@@ -396,12 +341,10 @@ GAME_FIELD_AT(ControlRecord, state, state, 0x04);
 GAME_FIELD_AT(ControlRecord, kind, kind, 0x05);
 GAME_FIELD_AT(ControlRecord, cell_x, cell_x, 0x06);
 GAME_FIELD_AT(ControlRecord, f06l, f06l, 0x06);
-GAME_FIELD_AT(ControlRecord, f07, f07, 0x07);
 GAME_FIELD_AT(ControlRecord, cell_z, cell_z, 0x08);
-GAME_FIELD_AT(ControlRecord, f09, f09, 0x09);
-GAME_FIELD_AT(ControlRecord, f0Ab, f0Ab, 0x0A);
+GAME_FIELD_AT(ControlRecord, cell_square, cell_square, 0x0A);
 GAME_FIELD_AT(ControlRecord, f0Al, f0Al, 0x0A);
-GAME_FIELD_AT(ControlRecord, f0B, f0B, 0x0B);
+GAME_FIELD_AT(ControlRecord, region_square, region_square, 0x0B);
 GAME_FIELD_AT(ControlRecord, x_fraction, x_fraction, 0x0C);
 GAME_FIELD_AT(ControlRecord, z_fraction, z_fraction, 0x0E);
 GAME_FIELD_AT(ControlRecord, height, height, 0x10);

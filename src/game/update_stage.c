@@ -53,7 +53,7 @@ after_records:
         classify_stage_rate(hooks, record);
         x=record->cell_x; native_game_image.grid_origin_x = x;
         z=record->cell_z; native_game_image.grid_origin_z = z;
-        native_game_image.selector_b = record->f0Ab;
+        native_game_image.selector_b = record->cell_square;
         native_game_image.condition_byte_a = reverse_cell(x,z);
 
     } else {

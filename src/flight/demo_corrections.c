@@ -106,11 +106,11 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
         }
-        const uint32_t cell=r->f06l;const uint8_t quarter=r->f0Ab;
+        const uint32_t cell=r->f06l;const uint8_t square=r->cell_square;
         native_record_pose_position(r,pose[0],pose[1],pose[2]);
-        if(cell!=r->f06l || quarter!=r->f0Ab) {
+        if(cell!=r->f06l || square!=r->cell_square) {
             /* C22C80 invalidates the region cache on cell changes. */
-            native_game_image.update_mask = 255;r->f0B = 15;
+            native_game_image.update_mask = 255;r->region_square = 15;
         }
         set_record_orientation(r, (uint16_t)pose[3], (uint16_t)pose[4], (uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];

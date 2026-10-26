@@ -199,7 +199,7 @@ static void initialize_special_scene_record(void) {
     z = (uint16_t)((uint16_t)((uint32_t)point[2] >> 16) >> 6);
     record->cell_x = x;
     record->cell_z = z;
-    record->f0Ab = (uint8_t)((3u - (x & 3u)) + 4u * (3u - (z & 3u)));
+    record->cell_square = (uint8_t)((3u - (x & 3u)) + 4u * (3u - (z & 3u)));
     record->zone = 1;
     record->view_a = 0xFFFF;
     record->kind = 0;
