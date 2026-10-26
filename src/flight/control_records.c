@@ -44,7 +44,7 @@ void release_lost_selection(void) {
     if ((record->flags & 0x40) && !(record->status & 0x02)) return;
     native_game_image.selected_record = 0xFFFF;
     native_game_image.selection_active = 0;
-    native_game_image.selection_marker_word = 0xFFFF;
+    native_game_image.selection_marker.x = 0xFFFF;
 }
 
 void settle_record(ControlRecord *record) {

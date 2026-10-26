@@ -226,7 +226,7 @@ void draw_target_box(void) {
         box_side(i, x, y);
         native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.selection_marker = native_game_image.target_mark.f00l;
+    native_game_image.selection_marker.f00l = native_game_image.target_mark.f00l;
     native_game_image.target_mark.x = 0xFFFF;
 }
 
@@ -271,7 +271,7 @@ void update_missile_cue(void) {
     if (x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) {
         drop_lock();
         native_game_image.shoot_cue = 0;
-    } else if (distance(native_game_image.selection_marker_word, x) > 5 || distance(native_game_image.selection_marker_02, y) > 5) {
+    } else if (distance(native_game_image.selection_marker.x, x) > 5 || distance(native_game_image.selection_marker.y, y) > 5) {
         uint32_t causes = native_game_image.warning_causes;
         native_game_image.shoot_cue = 0;
         if ((causes & LOCKED) || !(causes & RELEASED) || display_step_9()) lose_lock();

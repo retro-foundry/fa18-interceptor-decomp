@@ -398,13 +398,13 @@ void draw_postflight_variant(void) {
     record = viewed_control_record();
     if ((record->weapon_state & 0xF0) != 0x10) {
         if (native_game_image.selected_record < 0) goto transform;
-        if (native_game_image.selection_marker_word <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
+        if (native_game_image.selection_marker.x <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
         goto display;
     }
 
-    if (native_game_image.selection_marker_word > 0
-        && word_abs((int16_t)(native_game_image.selection_marker_word - native_game_image.postflight_mark.x)) <= 8
-        && word_abs((int16_t)(((int16_t)native_game_image.selection_marker_02) - native_game_image.postflight_mark.y)) <= 8
+    if (native_game_image.selection_marker.x > 0
+        && word_abs((int16_t)(native_game_image.selection_marker.x - native_game_image.postflight_mark.x)) <= 8
+        && word_abs((int16_t)(((int16_t)native_game_image.selection_marker.y) - native_game_image.postflight_mark.y)) <= 8
         && record->range <= 0x900) {
         if (!native_game_image.shoot_cue) {
             if (native_game_image.selected_record < 0) goto clear_cue;

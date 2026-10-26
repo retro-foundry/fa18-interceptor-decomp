@@ -3517,13 +3517,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t playback_count; /* +5930: word: cleared with it */
     uint32_t extra; /* +5932 */
     ScreenPair target_mark; /* merged */
-    union GAME_PACKED {
-        uint32_t selection_marker; /* +593A: word: set to -1 with the selection */
-        struct GAME_PACKED {
-            int16_t selection_marker_word; /* +593A: word: set to -1 with the selection; the marker's x (memory order, as copied from TARGET_MARK) */
-            int16_t selection_marker_02;
-        };
-    }; /* +593A */
+    ScreenPair selection_marker; /* +593A: the marker's x and y (memory order, as copied from TARGET_MARK); x set to -1 with the selection */
     ScreenPair postflight_mark; /* merged */
     ScreenPair seeker_mark; /* $C45942 */
     uint16_t load_trim; /* +5946: word: added to the load readout when beyond +-1 */
@@ -4515,8 +4509,6 @@ GAME_FIELD_AT(GameData, recorder_count, recorder_count, 0x4592C);
 GAME_FIELD_AT(GameData, playback_count, playback_count, 0x45930);
 GAME_FIELD_AT(GameData, extra, extra, 0x45932);
 GAME_FIELD_AT(GameData, selection_marker, selection_marker, 0x4593A);
-GAME_FIELD_AT(GameData, selection_marker_word, selection_marker_word, 0x4593A);
-GAME_FIELD_AT(GameData, selection_marker_02, selection_marker_02, 0x4593C);
 GAME_FIELD_AT(GameData, load_trim, load_trim, 0x45946);
 GAME_FIELD_AT(GameData, condition_key_a, condition_key_a, 0x45948);
 GAME_FIELD_AT(GameData, condition_key_b, condition_key_b, 0x4594A);
