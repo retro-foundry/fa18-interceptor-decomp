@@ -492,3 +492,11 @@ Resolved in part: from +A4 the record holds a bank of 58 model vertices (`Contro
 the end of the record). `render/vertex_tail.c` addresses it as `record + $A4` and derives the extra vertices from the first
 ones; the old `part_offsets` were its first four entries, and the trap hits at +BC.. in record 14 and the player record
 are vertex words. The remaining bytes (+3B, +5D, +62..+7D, +11A..) are still the open items above.
+
+### The table at $C2554E (the "+25560" gap bytes)
+
+$C2554E..$C25571 holds eight short byte streams: `04 00` at 4E, `ff 01 00 00 00 00 00` at 50, `04 00` at 57, `01 ff 00 00 00 00 00`
+at 59, then the same pair of shapes with the signs swapped at 60/62 and 69/6B. A list of eight longs pointing at exactly these
+addresses (4E, 50, 57, 59, 60, 62, 69, 6B) follows at $C25576, inside `slide_table`. The trap reads bytes at 25560 and 25562 (the
+third and fourth stream). Their consumer is not identified, so they stay inside `unknown_C25274` until the routine that walks the
+pointer list is found (search the image for $C25576 as a base).
