@@ -178,12 +178,12 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
     for (;;) {
         int8_t index = (int8_t)(native_game_image.sort_list_next - 1);
         if (index >= 0) {
-            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(((uint8_t *)&native_game_image.group_list) + ((6 * index)))));
+            GroupSlot *slot = (((GroupSlot *)(((uint8_t *)&native_game_image.group_list) + ((6 * index)))));
             int16_t count;
-            if (((int16_t)(slot->l0 >> 16)) < 0) return;   /* the list's high word: negative ends the groups */
-            count = ((int16_t)slot->w4);
+            if (((int16_t)(slot->entries >> 16)) < 0) return;   /* the list's high word: negative ends the groups */
+            count = ((int16_t)slot->count);
             if (count <= 0) fatal_error(0x37);
-            sort_list(((uint8_t *)(uintptr_t)(slot->l0)), count, result);
+            sort_list(((uint8_t *)(uintptr_t)(slot->entries)), count, result);
         }
         native_game_image.sort_list_next = (uint8_t)(native_game_image.sort_list_next - 1);
         if ((int8_t)native_game_image.sort_list_next < 0) {
