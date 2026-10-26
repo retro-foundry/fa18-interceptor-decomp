@@ -23,7 +23,7 @@
 #define PAGE_POINTER_TABLE 0xC456BAu /* long: address of the draw page's second table ($C2F558) */
 #define DRAW_PAGE          0xC4566Cu /* word: nonzero when page 1 is the draw page */
 #define PAGE0_PLANE_TABLE  0xC4566Eu /* long[4] per page, page 1 follows */
-#define PAGE0_POINTER_TABLE ((uint8_t *)&native_game_image.at_C4568E) /* long[5] per page, page 1 follows */
+#define PAGE0_POINTER_TABLE ((uint8_t *)native_game_image.pointer_table) /* long[5] per page, page 1 follows */
 #define POLY_PLANE_BITS    0xC45956u /* word: colour bits still to composite, one per plane */
 #define POLY_MASK_END      0xC45960u /* long: last word of the mask buffer (descending blits) */
 #define POLY_MASK_SOURCE   0xC45964u /* long: mask word the compositing blit starts from */

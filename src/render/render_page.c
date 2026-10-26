@@ -12,7 +12,7 @@
 #define PAGE_TABLE_BYTES 0x14
 
 void select_draw_page(void) {
-    const uint8_t *planes = ((uint8_t *)&native_game_image.page0_plane_table);
+    const uint8_t *planes = ((uint8_t *)native_game_image.plane_table);
     const uint8_t *pointers = PAGE0_POINTER_TABLE;
     if (native_game_image.draw_page) {
         planes += PLANE_TABLE_BYTES;

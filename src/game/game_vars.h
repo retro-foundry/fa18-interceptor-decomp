@@ -3071,17 +3071,8 @@ typedef struct GAME_PACKED GameData {
     uint32_t context_map_middle_cache; /* +5664 */
     uint32_t master_volume_target; /* +5668: long: level the master volume fades toward ($C24FE8) */
     uint16_t draw_page; /* +566C: word: nonzero when page 1 is the draw page */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            uint32_t page0_plane_table; /* +566E: long[4] per page, page 1 follows */
-            uint8_t unknown_C45672[28];
-    uint8_t at_C4568E[40]; /* +568E */
-        };
-        struct GAME_PACKED {
-            uint8_t *plane_table[2][4]; /* +566E: the four plane pointers of each page */
-            uint32_t pointer_table[2][5]; /* +568E: each page's five-entry table ($C2F558) */
-        };
-    };
+    uint8_t *plane_table[2][4]; /* +566E: the four plane pointers of each page (long[4] per page, page 1 follows) */
+    uint32_t pointer_table[2][5]; /* +568E: each page's five-entry table ($C2F558) */
     const PlaneTable *page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
     uint8_t *page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
     uint8_t *render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
@@ -3845,7 +3836,6 @@ GAME_FIELD_AT(GameData, long_table, long_table, 0x45660);
 GAME_FIELD_AT(GameData, context_map_middle_cache, context_map_middle_cache, 0x45664);
 GAME_FIELD_AT(GameData, master_volume_target, master_volume_target, 0x45668);
 GAME_FIELD_AT(GameData, draw_page, draw_page, 0x4566C);
-GAME_FIELD_AT(GameData, page0_plane_table, page0_plane_table, 0x4566E);
 GAME_FIELD_AT(GameData, page_plane_table, page_plane_table, 0x456B6);
 GAME_FIELD_AT(GameData, page_pointer_table, page_pointer_table, 0x456BA);
 GAME_FIELD_AT(GameData, render_buffers_a, render_buffers_a, 0x456BE);
@@ -4238,7 +4228,6 @@ GAME_FIELD_AT(GameData, at_C45834, at_C45834, 0x45834);
 GAME_FIELD_AT(GameData, at_C46172, at_C46172, 0x46172);
 GAME_FIELD_AT(GameData, at_C46178, at_C46178, 0x46178);
 GAME_FIELD_AT(GameData, at_C40E7F, at_C40E7F, 0x40E7F);
-GAME_FIELD_AT(GameData, at_C4568E, at_C4568E, 0x4568E);
 GAME_FIELD_AT(GameData, message_live_cursor, message_live_cursor, 0x456FE);
 GAME_FIELD_AT(GameData, message_restart_cursor, message_restart_cursor, 0x4570A);
 GAME_FIELD_AT(GameData, message_wait, message_wait, 0x45746);
