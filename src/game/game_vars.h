@@ -3284,7 +3284,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t tone_mute; /* +588A: byte: > 0 suppresses tones ($C3316A) */
     uint8_t mission_flags_a; /* +588B */
     uint8_t mission_flags_b[1]; /* $C4588C */
-    uint8_t at_C4588D[10]; /* $C4588D */
+    uint8_t mission_flags_c[10]; /* $C4588D */
     uint8_t postflight_reset_remaining; /* +5897: byte: decremented by $C11788; positive value repeats at $C11830 */
     uint8_t attempts_left; /* +5898: byte: decremented by the outcome stage; negative ends it */
     uint8_t player_flags_a; /* +5899 */
@@ -3332,7 +3332,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t message_state; /* +58CE: word: bit 13 timing started, bit 5 flash in its second phase */
     uint16_t render_flags_58D0; /* +58D0: word: bit 4 set while the matrix side metric is below its limit */
     uint16_t update_display_flags; /* +58D2 */
-    uint8_t at_C458D4[2]; /* +58D4 */
+    uint8_t player_status_word[2]; /* +58D4 */
     uint16_t posted_flags; /* +58D6: word: bit 5 a message was posted with its own time */
     int16_t redraw_state_word; /* +58D8: word */
     uint16_t stream_skip; /* +58DA: word: low 4 bits = 52-byte records to skip */ /* +58DA */
@@ -3518,8 +3518,8 @@ typedef struct GAME_PACKED GameData {
     uint32_t origin_auxiliary_delta_04; /* +5C52 */
     uint32_t origin_candidate_triple[7]; /* +5C56 */
     RecordSlot slot_table[20]; /* +5C72: the motion slots, one per control record index */
-    uint8_t at_C46172[6]; /* +6172 */
-    uint8_t at_C46178[8]; /* +6178 */
+    uint8_t motion_reference_words[6]; /* +6172 */
+    uint8_t slot_velocity_shifted[8]; /* +6178 */
     uint16_t var_C46180; /* +6180 */
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
     ControlRecord control[16]; /* $C46184: the sixteen control records */
@@ -3705,7 +3705,7 @@ GAME_FIELD_AT(GameData, root_derived, root_derived, 0x42092);
 GAME_FIELD_AT(GameData, context_position_presets, context_position_presets, 0x42A54);
 GAME_FIELD_AT(GameData, region_shape_table, region_shape_table, 0x42A96);
 GAME_FIELD_AT(GameData, numeric_field_stream, numeric_field_stream, 0x457FB);
-GAME_FIELD_AT(GameData, at_C4588D, at_C4588D, 0x4588D);
+GAME_FIELD_AT(GameData, mission_flags_c, mission_flags_c, 0x4588D);
 GAME_FIELD_AT(GameData, seeker_mark, seeker_mark, 0x45942);
 GAME_FIELD_AT(GameData, matrix_transform_product, matrix_transform_product, 0x45BA2);
 GAME_FIELD_AT(GameData, display_candidate_matrix_wide, display_candidate_matrix_wide, 0x45BEA);
@@ -4225,8 +4225,8 @@ GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
 GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
 GAME_FIELD_AT(GameData, at_C45624, at_C45624, 0x45624);
 GAME_FIELD_AT(GameData, saved_context_select, saved_context_select, 0x45834);
-GAME_FIELD_AT(GameData, at_C46172, at_C46172, 0x46172);
-GAME_FIELD_AT(GameData, at_C46178, at_C46178, 0x46178);
+GAME_FIELD_AT(GameData, motion_reference_words, motion_reference_words, 0x46172);
+GAME_FIELD_AT(GameData, slot_velocity_shifted, slot_velocity_shifted, 0x46178);
 GAME_FIELD_AT(GameData, heading_text_bytes, heading_text_bytes, 0x40E7F);
 GAME_FIELD_AT(GameData, message_live_cursor, message_live_cursor, 0x456FE);
 GAME_FIELD_AT(GameData, message_restart_cursor, message_restart_cursor, 0x4570A);
@@ -4234,7 +4234,7 @@ GAME_FIELD_AT(GameData, message_wait, message_wait, 0x45746);
 GAME_FIELD_AT(GameData, message_repeat, message_repeat, 0x45748);
 GAME_FIELD_AT(GameData, message_pace, message_pace, 0x457DB);
 GAME_FIELD_AT(GameData, message_segment_delay, message_segment_delay, 0x457DF);
-GAME_FIELD_AT(GameData, at_C458D4, at_C458D4, 0x458D4);
+GAME_FIELD_AT(GameData, player_status_word, player_status_word, 0x458D4);
 GAME_FIELD_AT(GameData, group_list, group_list, 0x459CE);
 GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);
 GAME_FIELD_AT(GameData, previous_fraction, previous_fraction, 0x45B06);

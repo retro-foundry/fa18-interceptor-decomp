@@ -432,8 +432,8 @@ DynamicsState collide_scene_motion(DynamicsState w,int32_t index,const DynamicsH
 memset(&frame_local,0,sizeof frame_local); SceneMotionLocals *frame_ref=&frame_local;
 w.primary=(uint32_t)((uint32_t)index); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(6))); w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.slot_table))); w.scene+=(int32_t)sign_word(w.primary);
     const RecordSlot *scene=(const RecordSlot *)w.scene;   /* fixed from here on: the children hand w.scene back as they got it */
-    load_longs(&w,w.scene+offsetof(RecordSlot,velocity),7,h); w.primary=asr_long(w.primary,8); w.detail=asr_long(w.detail,8); w.x=asr_long(w.x,8); store_values(w,((uint8_t *)&native_game_image.at_C46178),7,0,h);
-    load_words(&w,((uint8_t *)&native_game_image.at_C46172),7,-1,h); native_game_image.script_record_02 = 0;
+    load_longs(&w,w.scene+offsetof(RecordSlot,velocity),7,h); w.primary=asr_long(w.primary,8); w.detail=asr_long(w.detail,8); w.x=asr_long(w.x,8); store_values(w,((uint8_t *)&native_game_image.slot_velocity_shifted),7,0,h);
+    load_words(&w,((uint8_t *)&native_game_image.motion_reference_words),7,-1,h); native_game_image.script_record_02 = 0;
     w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); frame_ref->player_x_fraction=((uint16_t)((ControlRecord *)w.root)->x_fraction); frame_ref->player_height=((uint32_t)((ControlRecord *)w.root)->height); frame_ref->player_height=(frame_ref->player_height & 0xFFFF0000u) | (uint16_t)((ControlRecord *)w.root)->z_fraction;
     w.primary=low_byte(w.primary,(uint8_t)(native_game_image.emitted_count)); w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); frame_ref->limit=(uint16_t)w.primary; frame_ref->records_seen=0; frame_ref->visited=0; w.rate_x=(uint32_t)(0xffffffffu); w.face=((PlacementEntry *)native_game_image.last_placement);
 scan_descriptor:

@@ -106,7 +106,7 @@ remaining=(uint8_t)((packed&0xf0)-0x10);
             flags=flag_word; value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             index=loop_index; 
-            byte(h,(mode==1?native_game_image.at_C4588D:((uint8_t *)&native_game_image.mission_flags_b)),(uint8_t)(index+1)); native_game_image.mission_flags_a = (uint8_t)(0);
+            byte(h,(mode==1?native_game_image.mission_flags_c:((uint8_t *)&native_game_image.mission_flags_b)),(uint8_t)(index+1)); native_game_image.mission_flags_a = (uint8_t)(0);
         } else {
             packed=((uint8_t)native_game_image.pause_a);
             if(!packed) {
