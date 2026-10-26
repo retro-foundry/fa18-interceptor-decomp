@@ -23,7 +23,7 @@
 #define LAYOUT_SPEED_LABEL    0xC332A8u
 #define LAYOUT_ALTITUDE_TICK  0xC33258u
 #define LAYOUT_SPEED_TICK     0xC33264u
-#define LAYOUT_HEADING_TICK   native_game_image.layout_heading_tick
+#define LAYOUT_HEADING_TICK   ((uint8_t *)native_game_image.layout_heading_tick)
 
 #define ALTITUDE_LABEL        native_game_image.altitude_label /* "FT" */
 #define SPEED_LABEL           native_game_image.speed_label /* "KT" */
@@ -228,9 +228,9 @@ static void draw_speed_tape(ControlRecord *record) {
     if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
-        draw_bcd_in_view(text_layout(native_game_image.layout_speed_value), 0xD2Au, 0xA, 4, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)native_game_image.layout_speed_value)), 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, SPEED_LABEL, text_layout(native_game_image.layout_speed_label), 0xE44u, 0xC);
+            Text label = text_line(2, SPEED_LABEL, text_layout(((uint8_t *)native_game_image.layout_speed_label)), 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
@@ -329,9 +329,9 @@ void draw_postflight_tape(void) {
     if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)altitude;
         pack_display_value();
-        draw_bcd_in_view(text_layout(native_game_image.layout_altitude_value), 0xD38u, 0x18, 6, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)native_game_image.layout_altitude_value)), 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, ALTITUDE_LABEL, text_layout(native_game_image.layout_altitude_label), 0xE52u, 0x1A);
+            Text label = text_line(2, ALTITUDE_LABEL, text_layout(((uint8_t *)native_game_image.layout_altitude_label)), 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {

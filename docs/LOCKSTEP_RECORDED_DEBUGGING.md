@@ -438,3 +438,5 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   The first attempt looked as if the typed views were load-bearing (option 4 fell from 3501 to 2660): that was the regeneration, not the flattening. regen_game_data.sh must be
   given ../local/media/fa18-original.adf (the default fa18.adf is a different disk: its menu text differs and the replay diverges). With the original disk the result is
   3501/3501 (k4), 3500 (k3), 3498 (k5), demo1 3001/3001 and identical RTG assembly.
+- Second batch: the other 41 `{ typed X_w[n]; uint8_t X[2n] }` unions (typed view named only by the generated initialiser) are flattened the same way; their bare uses of `X` got a
+  `(uint8_t *)` cast, `&X` uses are unchanged. 38 unions remain in game_vars.h (the three-view at_C2366A, odd-tail tables, unknown_* and the structural ones).

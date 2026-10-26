@@ -59,8 +59,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C08184[40];
     int16_t input_min_x[1]; /* +81AC */
     int16_t input_min_y[1]; /* +81AE */
-    union GAME_PACKED { int16_t input_max_x_w[1]; uint8_t input_max_x[2]; }; /* +81B0 */
-    union GAME_PACKED { int16_t input_max_y_w[129]; uint8_t input_max_y[258]; }; /* +81B2 */
+    int16_t input_max_x[1]; /* +81B0 */
+    int16_t input_max_y[129]; /* +81B2 */
     uint8_t * input_max_y_0102[1];
     int16_t input_max_y_0106[2];
     uint8_t * input_max_y_010A[1];
@@ -1147,8 +1147,8 @@ typedef struct GAME_PACKED GameData {
     int16_t unknown_C20000_08AA[2];
     uint8_t * unknown_C20000_08AE[1];
     int16_t unknown_C20000_08B2[17];
-    union GAME_PACKED { int16_t alignment_near_w[12]; uint8_t alignment_near[24]; }; /* +8D4 */
-    union GAME_PACKED { int16_t alignment_far_w[20]; uint8_t alignment_far[40]; }; /* +8EC */
+    int16_t alignment_near[12]; /* +8D4 */
+    int16_t alignment_far[20]; /* +8EC */
     uint8_t * alignment_far_0028[1];
     int16_t alignment_far_002C[1];
     uint8_t * alignment_far_002E[1];
@@ -1430,7 +1430,7 @@ typedef struct GAME_PACKED GameData {
     ModelDescriptor model_descriptors[219]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
     uint8_t unknown_C23164[16];
     int16_t var_C23174[599]; /* $C23174 */
-    union GAME_PACKED { int16_t at_C23622_w[36]; uint8_t at_C23622[72]; }; /* $C23622 */
+    int16_t at_C23622[36]; /* $C23622 */
     union GAME_PACKED { int32_t at_C2366A_l[17]; int16_t at_C2366A_w[34]; uint8_t at_C2366A[68]; }; /* $C2366A */
     uint8_t * at_C2366A_0044[1];
     int16_t at_C2366A_0048[1];
@@ -1508,9 +1508,9 @@ typedef struct GAME_PACKED GameData {
     int16_t at_C2366A_0364[29];
     uint8_t * at_C2366A_039E[1];
     int16_t at_C2366A_03A2[13];
-    union GAME_PACKED { int16_t at_C23A26_w[6]; uint8_t at_C23A26[12]; }; /* $C23A26 */
-    union GAME_PACKED { int16_t at_C23A32_w[18]; uint8_t at_C23A32[36]; }; /* $C23A32 */
-    union GAME_PACKED { int16_t at_C23A56_w[21]; uint8_t at_C23A56[42]; }; /* $C23A56 */
+    int16_t at_C23A26[6]; /* $C23A26 */
+    int16_t at_C23A32[18]; /* $C23A32 */
+    int16_t at_C23A56[21]; /* $C23A56 */
     uint8_t * at_C23A56_002A[1];
     int16_t at_C23A56_002E[23];
     uint8_t * at_C23A56_005C[1];
@@ -1713,8 +1713,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t var_C25273; /* +5273 */
     uint8_t unknown_C25274[766];
     uint8_t slide_table[3626]; /* +5572 */
-    union GAME_PACKED { int16_t at_C2639C_w[32]; uint8_t at_C2639C[64]; }; /* +639C */
-    union GAME_PACKED { int16_t at_C263DC_w[39]; uint8_t at_C263DC[78]; }; /* +63DC */
+    int16_t at_C2639C[32]; /* +639C */
+    int16_t at_C263DC[39]; /* +63DC */
     uint8_t * at_C263DC_004E[1];
     int16_t at_C263DC_0052[1];
     uint8_t * at_C263DC_0054[1];
@@ -2136,10 +2136,10 @@ typedef struct GAME_PACKED GameData {
         uint8_t bytes[8998];
     } u97D2; /* +97D2 */
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
-    union GAME_PACKED { int16_t route_table_w[2121]; uint8_t route_table[4242]; }; /* +BB98 */
+    int16_t route_table[2121]; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_C2CC98[454];
-    union GAME_PACKED { int16_t at_C2CE5E_w[48]; uint8_t at_C2CE5E[96]; }; /* +CE5E */
+    int16_t at_C2CE5E[48]; /* +CE5E */
     uint32_t shape_point_lists[8]; /* +CEBE: pointers to the point lists below */
     int16_t shape_point_data[72]; /* +CEDE: the lists' (x, y, z) word points */
     uint8_t at_C2CF6E[39]; /* +CF6E */
@@ -2166,8 +2166,8 @@ typedef struct GAME_PACKED GameData {
     uint32_t frame_plane_images[148]; /* +752 */
     uint8_t *panel_image; /* +9A2 */
     uint8_t panel_plane_images[60]; /* +9A6 */
-    union GAME_PACKED { int16_t at_C309E2_w[5]; uint8_t at_C309E2[10]; }; /* +9E2 */
-    union GAME_PACKED { int16_t at_C309EC_w[11]; uint8_t at_C309EC[22]; }; /* +9EC */
+    int16_t at_C309E2[5]; /* +9E2 */
+    int16_t at_C309EC[11]; /* +9EC */
     uint8_t * at_C309EC_0016[1];
     int16_t at_C309EC_001A[2];
     uint8_t * at_C309EC_001E[1];
@@ -2263,7 +2263,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t * at_C309EC_0304[1];
     int16_t at_C309EC_0308[23];
     uint32_t mode_masks[346]; /* $C30D22 */
-    union GAME_PACKED { int16_t postflight_tuples_w[10]; uint8_t postflight_tuples[20]; }; /* $C3128A */
+    int16_t postflight_tuples[10]; /* $C3128A */
     uint8_t * postflight_tuples_0014[1];
     int16_t postflight_tuples_0018[5];
     uint8_t * postflight_tuples_0022[1];
@@ -2449,20 +2449,20 @@ typedef struct GAME_PACKED GameData {
     uint8_t * postflight_tuples_0666[1];
     int16_t postflight_tuples_066A[6];
     uint8_t layout_load[12]; /* $C31900 */
-    union GAME_PACKED { int16_t layout_load_g_w[6]; uint8_t layout_load_g[12]; }; /* $C3190C */
-    union GAME_PACKED { int16_t layout_g_w[2]; uint8_t layout_g[4]; }; /* $C31918 */
-    union GAME_PACKED { int16_t layout_status_w[6]; uint8_t layout_status[12]; }; /* $C3191C */
-    union GAME_PACKED { int16_t layout_altitude_w[16]; uint8_t layout_altitude[32]; }; /* $C31928 */
-    union GAME_PACKED { int16_t layout_speed_w[8]; uint8_t layout_speed[16]; }; /* $C31948 */
-    union GAME_PACKED { int16_t layout_speed_c_w[14]; uint8_t layout_speed_c[28]; }; /* $C31958 */
-    union GAME_PACKED { int16_t layout_heading_w[12]; uint8_t layout_heading[24]; }; /* $C31974 */
-    union GAME_PACKED { int16_t layout_three_w[4]; uint8_t layout_three[8]; }; /* $C3198C */
-    union GAME_PACKED { int16_t layout_five_w[2]; uint8_t layout_five[4]; }; /* $C31994 */
-    union GAME_PACKED { int16_t layout_eight_w[66]; uint8_t layout_eight[132]; }; /* $C31998 */
-    union GAME_PACKED { int16_t layout_zoom_w[4]; uint8_t layout_zoom[8]; }; /* $C31A1C */
-    union GAME_PACKED { int16_t layout_grid_x_w[10]; uint8_t layout_grid_x[20]; }; /* $C31A24 */
-    union GAME_PACKED { int16_t layout_grid_z_w[10]; uint8_t layout_grid_z[20]; }; /* $C31A38 */
-    union GAME_PACKED { int16_t at_C31A4C_w[521]; uint8_t at_C31A4C[1042]; }; /* $C31A4C */
+    int16_t layout_load_g[6]; /* $C3190C */
+    int16_t layout_g[2]; /* $C31918 */
+    int16_t layout_status[6]; /* $C3191C */
+    int16_t layout_altitude[16]; /* $C31928 */
+    int16_t layout_speed[8]; /* $C31948 */
+    int16_t layout_speed_c[14]; /* $C31958 */
+    int16_t layout_heading[12]; /* $C31974 */
+    int16_t layout_three[4]; /* $C3198C */
+    int16_t layout_five[2]; /* $C31994 */
+    int16_t layout_eight[66]; /* $C31998 */
+    int16_t layout_zoom[4]; /* $C31A1C */
+    int16_t layout_grid_x[10]; /* $C31A24 */
+    int16_t layout_grid_z[10]; /* $C31A38 */
+    int16_t at_C31A4C[521]; /* $C31A4C */
     uint8_t text_g[1]; /* $C31E5E */
     uint8_t text_in_range[6]; /* $C31E5F */
     uint8_t text_shoot[2131]; /* $C31E65 */
@@ -2481,10 +2481,10 @@ typedef struct GAME_PACKED GameData {
     uint8_t key_table[138]; /* $C331CE */
     uint8_t layout_altitude_tick[12]; /* $C33258 */
     uint8_t layout_speed_tick[12]; /* $C33264 */
-    union GAME_PACKED { int16_t layout_altitude_value_w[14]; uint8_t layout_altitude_value[28]; }; /* $C33270 */
-    union GAME_PACKED { int16_t layout_altitude_label_w[4]; uint8_t layout_altitude_label[8]; }; /* $C3328C */
-    union GAME_PACKED { int16_t layout_speed_value_w[10]; uint8_t layout_speed_value[20]; }; /* $C33294 */
-    union GAME_PACKED { int16_t layout_speed_label_w[7]; uint8_t layout_speed_label[14]; }; /* $C332A8 */
+    int16_t layout_altitude_value[14]; /* $C33270 */
+    int16_t layout_altitude_label[4]; /* $C3328C */
+    int16_t layout_speed_value[10]; /* $C33294 */
+    int16_t layout_speed_label[7]; /* $C332A8 */
     uint8_t * layout_speed_label_000E[1];
     int16_t layout_speed_label_0012[4];
     uint8_t * layout_speed_label_001A[1];
@@ -2662,7 +2662,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t * speed_label_0312[1];
     int16_t speed_label_0316[63]; /* layout words (after a code stub) that the heading tape reaches by negative offsets */
     int16_t speed_label_0394[32];
-    union GAME_PACKED { int16_t layout_heading_tick_w[97]; uint8_t layout_heading_tick[194]; }; /* $C33A16 */
+    int16_t layout_heading_tick[97]; /* $C33A16 */
     uint8_t * layout_heading_tick_00C2[1];
     int16_t layout_heading_tick_00C6[12];
     uint8_t * layout_heading_tick_00DE[1];
@@ -3034,19 +3034,19 @@ typedef struct GAME_PACKED GameData {
     MessageEntry message_table[54]; /* $C3D0A0 */
     uint8_t unknown_C3D688[8]; /* $C3D688 */
     int16_t matrix_side_zero_targets[62]; /* $C3D690: word table up to the alternate table, indexed by the control lane */
-    union GAME_PACKED { int16_t matrix_side_alt_targets_w[66]; uint8_t matrix_side_alt_targets[132]; }; /* +D70C */
+    int16_t matrix_side_alt_targets[66]; /* +D70C */
     int16_t small_glyphs[64]; /* $C3D790: glyph offsets from the table start */
     uint8_t small_glyph_rows[236]; /* $C3D810: five rows of one byte per glyph */
     int16_t large_glyphs[64]; /* $C3D8FC: glyph offsets from the table start */
     uint8_t large_glyph_rows[388]; /* $C3D97C: seven rows of one byte per glyph */
     int16_t arctan_table[329]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree; the lookup can read the 72 words after it */
     int16_t matrix_angle_table_fine[259]; /* $C3DD92 */
-    union GAME_PACKED { int16_t matrix_angle_table_mid_w[552]; uint8_t matrix_angle_table_mid[1104]; }; /* $C3DF98 */
-    union GAME_PACKED { int16_t matrix_angle_table_coarse_w[255]; uint8_t matrix_angle_table_coarse[510]; }; /* $C3E3E8 */
+    int16_t matrix_angle_table_mid[552]; /* $C3DF98 */
+    int16_t matrix_angle_table_coarse[255]; /* $C3E3E8 */
     uint8_t matrix_angle_table_coarse_01FE[2];
     int16_t sine_table[908]; /* $C3E5E8 */
     uint8_t menu_available_codes[10]; /* $C3ED00 */
-    union GAME_PACKED { int16_t message_directory_w[110]; uint8_t message_directory[220]; }; /* +ED0A */
+    int16_t message_directory[110]; /* +ED0A */
     int16_t menu_selector_directory[37]; /* +EDE6: signed relative words in C24FA4 */
     uint8_t menu_selector_texts[420]; /* +EE30: the selector records and their strings (bytes) */
     uint8_t unknown_C3EFD4[1];
@@ -3066,7 +3066,7 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED { uint8_t unknown_C40000[3710]; int16_t unknown_C40000_w[1855]; }; /* the end of the message strings: bytes first */
     uint8_t unknown_C40000_0E7E[1];
     uint8_t at_C40E7F[487]; /* +E7F */
-    union GAME_PACKED { int16_t message_positions_w[101]; uint8_t message_positions[202]; }; /* +1066 */
+    int16_t message_positions[101]; /* +1066 */
     int8_t depth_table[64]; /* $C41130 */
     uint8_t selector_map[16]; /* $C41170 */
     RowHelperRow row_helpers[4]; /* $C41180 */
@@ -3083,8 +3083,8 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { uint16_t offsets[64]; uint8_t streams[382]; } root_derived; /* $C42092 */
     uint8_t unknown_C42290[1906]; /* the template directories, now typed data in src/data/template_cells.c */
     int16_t scene_pose_table[41]; /* $C42A02 */
-    union GAME_PACKED { int16_t context_position_presets_w[33]; uint8_t context_position_presets[66]; }; /* $C42A54 */
-    union GAME_PACKED { int16_t at_C42A96_w[265]; uint8_t at_C42A96[530]; }; /* $C42A96 */
+    int16_t context_position_presets[33]; /* $C42A54 */
+    int16_t at_C42A96[265]; /* $C42A96 */
     uint8_t at_C42A96_0212[452];
     uint8_t fa18_map_packet_packet_runtime_base_1c4[5780]; /* +2E6C: the map packet payload: bytes, parsed big-endian by world/map_packet_*.c */
     ModelDataC model_data_c; /* +4500: models among the variables */

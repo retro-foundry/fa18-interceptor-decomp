@@ -14,8 +14,8 @@
 #define MATRIX_TRANSFORM_ROTATION 0xC45B90u /* nine-word rotation built by $C2DEE0 */
 #define MATRIX_TRANSFORM_PRODUCT 0xC45BA2u /* nine-long signed product workspace */
 #define MATRIX_ANGLE_TABLE_FINE 0xC3DD92u /* signed angle lookup in $C2DEE0 */
-#define MATRIX_ANGLE_TABLE_MID  native_game_image.matrix_angle_table_mid /* middle magnitude lookup */
-#define MATRIX_ANGLE_TABLE_COARSE native_game_image.matrix_angle_table_coarse /* large magnitude lookup */
+#define MATRIX_ANGLE_TABLE_MID  ((uint8_t *)native_game_image.matrix_angle_table_mid) /* middle magnitude lookup */
+#define MATRIX_ANGLE_TABLE_COARSE ((uint8_t *)native_game_image.matrix_angle_table_coarse) /* large magnitude lookup */
 #define MATRIX_ROUTE_TABLE 0xC2DCC2u /* six-byte angle tuples selected by $C2DB18 */
 #define MATRIX_ROUTE_SPECIAL_TABLE 0xC2DD04u /* alternate tuples for record class $30 */
 #define MATRIX_ROUTE_SELECTOR 0xC457B1u /* signed byte selector for the default route */
