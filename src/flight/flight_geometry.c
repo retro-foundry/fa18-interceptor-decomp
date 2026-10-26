@@ -50,7 +50,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     { int32_t zone=(int8_t)w.primary-1; w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); if(zone<0) { native_game_image.error_code = 30; f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     w.rate_x=low_word(w.rate_x,(uint16_t)(((ControlRecord *)w.root)->cell_x)); w.rate_y=low_word(w.rate_y,(uint16_t)(((ControlRecord *)w.root)->cell_z));
-    w.scene=indexed(((uint8_t *)&native_game_image.u9720.zone_areas),w.primary); w.scene=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->f00l)); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
+    w.scene=indexed(((uint8_t *)native_game_image.zone_areas),w.primary); w.scene=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->f00l)); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
     outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { outside=(int16_t)w.rate_y<(int16_t)w.y; }

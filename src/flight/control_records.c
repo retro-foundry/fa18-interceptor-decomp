@@ -844,7 +844,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = ((ZoneEntry *)native_game_image.u9720.pointers[zone - 1u]) + 1;
+        list = ((ZoneEntry *)native_game_image.zone_areas[zone - 1u]) + 1;
     }
 done:
     native_game_image.fire_record_pending = 0;

@@ -78,7 +78,7 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.current_colour = 3;
     draw_marker_stream((uint16_t)native_game_image.projected_pair.x,
-                       (uint16_t)native_game_image.projected_pair.y, (native_game_image.u97D2.bytes + 0x214C), out);
+                       (uint16_t)native_game_image.projected_pair.y, ((uint8_t *)&native_game_image.scene_data + 0x214C), out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -147,7 +147,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
-    draw_marker_stream(x, y, (const uint8_t *)native_game_image.u97D2.typed.marker_shape_offsets + native_game_image.u97D2.typed.marker_shape_offsets[(uint8_t)heading], out);
+    draw_marker_stream(x, y, (const uint8_t *)native_game_image.scene_data.marker_shape_offsets + native_game_image.scene_data.marker_shape_offsets[(uint8_t)heading], out);
 }
 
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {

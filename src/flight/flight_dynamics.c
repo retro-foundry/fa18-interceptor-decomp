@@ -573,7 +573,7 @@ GAME_RECORD_SIZE(RegionEntry, 10);
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     int occupied; uint8_t code;
     if(native_game_image.schedule_blocked) return;
-    w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.u9720.zone_areas_word))); w.rate_z=0;
+    w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)native_game_image.zone_areas))); w.rate_z=0;
     for(;;) {
         const GameLong *area_slot=(const GameLong *)w.scene;   /* the zone area table: pointers to SceneAreas, ended by a word of ones */
         if(FACE_LIST_END(area_slot)) return;   /* the list ends with a word of ones, not a pointer's high half */
