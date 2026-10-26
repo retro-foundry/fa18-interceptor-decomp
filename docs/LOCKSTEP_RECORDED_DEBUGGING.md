@@ -413,3 +413,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   '=' / '-' at the place where the lead set it. The lead's setting only changes while it spools up at takeoff ($09 to about $5D over ~20 iterations) and then stays near $5D-$60
   (80%) through all seven maneuvers, so copying it changes nothing later; the bot still falls behind in the maneuvers (same distances as before: 4.7k after the first,
   12-29k in the split-S/half-loop).
+- Pursuit attempt (`tools/native/practice_bot_pursuit.patch`, not applied): instead of copying the lead's attitude, aim at the lead's track 10 iterations ahead of the nearest stored
+  point, in the bot's own frame (record matrix: local = M^T * world; forward is +z), roll until the target is above the cockpit and pull, or pitch/bank directly within 0.5 rad of the
+  nose. Result (Space only): 3.1k / 5.8k / 5.2k away after the first three maneuvers (copying: 3.0k / 4.7k / 12.7k), but in the inside loop (4th) the bot dove inverted at
+  speed 7198 from 1200 ft and crashed (back to the runway, so no further maneuvers): the ground guard (push when inverted, roll upright) did not recover, and whether the roll
+  keys roll the way `angle_z` suggests (RIGHT lowers it) was never confirmed. Open: confirm key polarity (roll/pitch rate vs angle), a recovery that works inverted.
