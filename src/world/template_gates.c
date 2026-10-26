@@ -32,8 +32,8 @@ void build_template_bit_gates(void) {
                 uint16_t bit = (uint16_t)set->keys[i];
                 int16_t word_offset = (int16_t)bit >> 5;
                 uint8_t *at = gates(axis) + (16 * row + 4 * word_offset);
-                Shape_l0 *at_ref = ((Shape_l0 *)at);
-                at_ref->l0 = at_ref->l0 | (1u << (bit & 31u));
+                uint32_t *at_ref = ((uint32_t *)at);
+                (*at_ref) = (*at_ref) | (1u << (bit & 31u));
             }
         }
     }

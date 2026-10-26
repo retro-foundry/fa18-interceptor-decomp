@@ -233,20 +233,20 @@ void draw_target_box(void) {
 #define LOCKED   0x4000u /* WARNING_CAUSES: the seeker is on the target */
 #define RELEASED 0x0200u /* WARNING_CAUSES: it has come off it */
 
-static void set_bits(Shape_l0 *at, uint32_t bits, uint32_t clear) {
-    at->l0 = (at->l0 & ~clear) | bits;
+static void set_bits(uint32_t *at, uint32_t bits, uint32_t clear) {
+    (*at) = ((*at) & ~clear) | bits;
 }
 
 /* $C33DA4. */
 static void drop_lock(void) {
     if (!(native_game_image.warning_causes & (LOCKED | RELEASED))) return;
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.warning_causes)), 0, LOCKED | RELEASED);
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.event_bits)), 8, 0);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), 0, LOCKED | RELEASED);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 8, 0);
 }
 
 static void lose_lock(void) {
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.warning_causes)), RELEASED, LOCKED);
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.event_bits)), 0x100, 0);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), RELEASED, LOCKED);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 0x100, 0);
 }
 
 static int display_step_9(void) {
@@ -277,7 +277,7 @@ void update_missile_cue(void) {
         if ((causes & LOCKED) || !(causes & RELEASED) || display_step_9()) lose_lock();
     } else {
         on_target = 1;
-        set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.warning_causes)), LOCKED, RELEASED);
+        set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), LOCKED, RELEASED);
         if (kind == 0x30) reach = 0x2700;
         else if (kind == 0x20) reach = 0x1800;
         else return;
@@ -286,11 +286,11 @@ void update_missile_cue(void) {
             if (display_step_9()) lose_lock();
         } else if (native_game_image.range_rate < -0x2A3) {
             if (native_game_image.shoot_cue != 2) {
-                set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.event_bits)), 0x10, 0);
+                set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 0x10, 0);
                 native_game_image.shoot_cue = 2;
             }
         } else if (native_game_image.shoot_cue != 1 || display_step_9()) {
-            set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.event_bits)), 4, 0);
+            set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 4, 0);
             native_game_image.shoot_cue = 1;
         }
     }

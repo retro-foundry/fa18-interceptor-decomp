@@ -58,13 +58,13 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
         }
     }
 }
-static uint32_t elapsed(const MainTimerHooks *h, uint32_t seconds, Shape_l0 *fraction) {
+static uint32_t elapsed(const MainTimerHooks *h, uint32_t seconds, uint32_t *fraction) {
     uint32_t delta=seconds; int32_t quotient; uint32_t remainder;
     delta-=native_game_image.readout_sample;
     delta=0u-delta;
     delta=(uint16_t)delta*1000u;
     remainder=native_game_image.sample_fraction;
-    remainder-=fraction->l0;
+    remainder-=(*fraction);
     quotient=(int32_t)remainder/1000;
     /* DIVS overflow preserves the dividend before EXT.L of its low word. */
     if(quotient>=-32768 && quotient<=32767) remainder=(uint16_t)quotient;
@@ -80,7 +80,7 @@ void begin_main_loop_timers(const MainTimerHooks *h) {
             native_game_image.message_state = (uint16_t)(flags&0xfebf);
             longword(h,((uint8_t *)&native_game_image.elapsed_total),0); longword(h,((uint8_t *)&native_game_image.notified_total),0); return;
         }
-        delta=elapsed(h, previous, ((Shape_l0 *)((uint8_t *)&native_game_image.previous_fraction)));
+        delta=elapsed(h, previous, ((uint32_t *)((uint8_t *)&native_game_image.previous_fraction)));
         old=native_game_image.elapsed_total; native_game_image.elapsed_total = old+delta;
         partial=native_game_image.partial_total; native_game_image.partial_total = (uint16_t)(partial+delta);
         partial=native_game_image.partial_total;
@@ -123,7 +123,7 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta; uint16_t divisor,partial; uint8_t index;
     child(h,MT_SAMPLE_POLL); previous=native_game_image.readout_source_valid;
     if((int32_t)previous<0) return 1;
-    delta=elapsed(h, previous, ((Shape_l0 *)((uint8_t *)&native_game_image.poll_fraction))); longword(h,((uint8_t *)&native_game_image.readout_divisor),delta);
+    delta=elapsed(h, previous, ((uint32_t *)((uint8_t *)&native_game_image.poll_fraction))); longword(h,((uint8_t *)&native_game_image.readout_divisor),delta);
     if((int32_t)delta>32767) return 1;
     divisor=native_game_image.stream_skip;
     divisor=(uint16_t)((divisor&7)+1);

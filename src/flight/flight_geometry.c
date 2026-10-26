@@ -22,8 +22,8 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static uint8_t *indexed(const uint8_t *base,uint32_t offset) { return (uint8_t *)base+(int32_t)sign_word(offset); }
-static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) {
-    uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
+static int change_bit(const GeometryHooks *h, uint8_t *a, unsigned b, int set) {
+    uint8_t old=(*a); b&=7; (*a) = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
 static int decrement(uint32_t *v,enum GeometryValue id,const GeometryHooks *h) {

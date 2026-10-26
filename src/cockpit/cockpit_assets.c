@@ -96,9 +96,9 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        uint8_t *const plane=(*(GamePointer *)((uint8_t *)&((Shape_l8 *)native_game_image.instrument_object)->l8 + (4*p)));
+        uint8_t *const plane=((ImageObject *)native_game_image.instrument_object)->plane[p];
         native_game_image.instrument_planes[p] = plane;native_game_image.panel_subimages[p] = plane+0x2d0;
-        native_game_image.frame_planes[p] = (*(GamePointer *)((uint8_t *)&((Shape_l8 *)native_game_image.frame_object)->l8 + (4*p)));
+        native_game_image.frame_planes[p] = ((ImageObject *)native_game_image.frame_object)->plane[p];
     }
     native_game_image.panel_workspace = workspace;native_game_image.panel_mask = mask;
     unsigned bytes=(unsigned)native_game_image.frame_header.width*native_game_image.frame_header.height>>3;
@@ -126,9 +126,9 @@ int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
 }
 static uint8_t panel_pixel(unsigned x,unsigned y) {
     uint8_t colour=0;
-    const Shape_w0_w2_b5_l8 *const object=((Shape_w0_w2_b5_l8 *)native_game_image.instrument_object);
+    const ImageObject *const object=((ImageObject *)native_game_image.instrument_object);
     for(unsigned p=0;p<4;++p)
-        if((*(uint8_t *)((*(GamePointer *)((const uint8_t *)&object->l8 + (4*p))) + (y*40 + x/8)))&(0x80u>>(x&7)))
+        if((*(uint8_t *)(object->plane[p] + (y*40 + x/8)))&(0x80u>>(x&7)))
             /* C30752's image table reverses inst5 planes before the physical
              * display plane mapping; the resulting index retains ILBM order. */
             colour|=(uint8_t)(1u<<p);

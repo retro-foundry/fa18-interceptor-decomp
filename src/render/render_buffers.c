@@ -26,8 +26,8 @@ void clear_render_buffers(void) {
 void blit_mask_between_planes(void) {
     uint8_t *table = ((uint8_t *)native_game_image.page_plane_table);
     uint32_t offset = native_game_image.poly_plane_offset;
-    Shape_l0_l4 *table_ref = ((Shape_l0_l4 *)table);
-    uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
+    const PlaneTable *planes = (const PlaneTable *)table;
+    uint32_t plane0 = (uint32_t)(uintptr_t)planes->plane[0] + offset, plane1 = (uint32_t)(uintptr_t)planes->plane[1] + offset;
 
     native_raster_copy_masked(native_game_image.poly_mask_source,((uint8_t *)(uintptr_t)(plane0)),((uint8_t *)(uintptr_t)(plane1)),native_game_image.poly_blit_size);
 }

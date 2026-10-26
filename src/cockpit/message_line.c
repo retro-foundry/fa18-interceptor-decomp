@@ -41,9 +41,9 @@ static void set_kind(uint8_t kind) {
     native_game_image.message_flags_5862 = (uint8_t)((native_game_image.message_flags_5862 & 0x3F) | kind);
 }
 
-static int8_t count_down(Shape_b0 *at) {
-    int8_t left = (int8_t)(at->b0 - 1);
-    at->b0 = (uint8_t)left;
+static int8_t count_down(uint8_t *at) {
+    int8_t left = (int8_t)((*at) - 1);
+    (*at) = (uint8_t)left;
     return left;
 }
 
@@ -119,7 +119,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
         native_game_image.info_redraws = 2;
     }
     page = native_game_image.info_page;
-    if (!(page & 0x8000)) return count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_redraws))) >= 0;
+    if (!(page & 0x8000)) return count_down(((uint8_t *)((uint8_t *)&native_game_image.info_redraws))) >= 0;
     page &= 0x7FFF;
     native_game_image.info_page = page;
     copy_string(native_game_image.message_line, TEXT_BLANK);
@@ -185,7 +185,7 @@ TextDrawResult draw_message_line(void) {
     int16_t selected = native_game_image.selected_record;
     TextDrawResult format={0};
 
-    if (selected >= 0 && !(native_game_image.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_delay))) < 0) {
+    if (selected >= 0 && !(native_game_image.cockpit_flags & 0x81) && count_down(((uint8_t *)((uint8_t *)&native_game_image.info_delay))) < 0) {
         native_game_image.info_delay = 0xFF;
         if (!info_line(selected,&format)) return (TextDrawResult){0};
     } else if (!message_text()) {

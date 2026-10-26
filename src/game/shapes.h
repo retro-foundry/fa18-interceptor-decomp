@@ -7,57 +7,6 @@
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l0 {
-    uint32_t l0; /* +00 */
-} Shape_l0;
-GAME_RECORD_SIZE(Shape_l0, 0x04);
-GAME_FIELD_AT(Shape_l0, l0, l0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l0_l4 {
-    uint32_t l0; /* +00 */
-    uint32_t l4; /* +04 */
-} Shape_l0_l4;
-GAME_RECORD_SIZE(Shape_l0_l4, 0x08);
-GAME_FIELD_AT(Shape_l0_l4, l0, l0, 0x00);
-GAME_FIELD_AT(Shape_l0_l4, l4, l4, 0x04);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l8 {
-    uint8_t unknown_00[8];
-    uint32_t l8; /* +08 */
-} Shape_l8;
-GAME_RECORD_SIZE(Shape_l8, 0x0C);
-GAME_FIELD_AT(Shape_l8, l8, l8, 0x08);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0 {
-    uint8_t b0; /* +00 */
-} Shape_b0;
-GAME_RECORD_SIZE(Shape_b0, 0x01);
-GAME_FIELD_AT(Shape_b0, b0, b0, 0x00);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w2_b5_l8 {
-    uint16_t w0; /* +00 */
-    uint16_t w2; /* +02 */
-    uint8_t unknown_04[1];
-    uint8_t b5; /* +05 */
-    uint8_t unknown_06[2];
-    uint32_t l8; /* +08 */
-} Shape_w0_w2_b5_l8;
-GAME_RECORD_SIZE(Shape_w0_w2_b5_l8, 0x0C);
-GAME_FIELD_AT(Shape_w0_w2_b5_l8, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w2_b5_l8, w2, w2, 0x02);
-GAME_FIELD_AT(Shape_w0_w2_b5_l8, b5, b5, 0x05);
-GAME_FIELD_AT(Shape_w0_w2_b5_l8, l8, l8, 0x08);
-
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
 typedef struct GAME_PACKED Shape_w0 {
     uint16_t w0; /* +00 */
 } Shape_w0;
@@ -317,5 +266,22 @@ GAME_RECORD_SIZE(Shape_w0_w4C, 0x4E);
 GAME_FIELD_AT(Shape_w0_w4C, w0, w0, 0x00);
 GAME_FIELD_AT(Shape_w0_w4C, w4C, w4C, 0x4C);
 
+
+/* One step of the cockpit slide animation (slide_table, 8 bytes each): the pointer to the byte that bounds it and the pointer to its row offsets. */
+typedef struct GAME_PACKED SlideEntry {
+    uint32_t limit; /* +00: the address of the byte that bounds the step */
+    GamePointer rows; /* +04 */
+} SlideEntry;
+GAME_RECORD_SIZE(SlideEntry, 0x08);
+GAME_FIELD_AT(SlideEntry, limit, limit, 0x00);
+GAME_FIELD_AT(SlideEntry, rows, rows, 0x04);
+
+/* A loaded ILBM-style picture object (the instrument panel and its frame): a header, then the pointers to its four bitplanes. */
+typedef struct GAME_PACKED ImageObject {
+    uint8_t unknown_00[8];
+    GamePointer plane[4]; /* +08 */
+} ImageObject;
+GAME_RECORD_SIZE(ImageObject, 0x18);
+GAME_FIELD_AT(ImageObject, plane, plane, 0x08);
 
 #endif

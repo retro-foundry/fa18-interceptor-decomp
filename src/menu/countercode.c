@@ -64,6 +64,6 @@ void generate_countercode(void) {
     for(unsigned i=0;i<4;++i) native_game_image.challenge_text[i] = digit(native_game_image.challenge[i]);
     uint8_t *out = ((uint8_t *)&native_game_image.expected_code);
     for(int count=(int)native_game_image.wheel_length+2;count>=0;--count)
-        ((Shape_b0 *)out++)->b0 = digit((uint8_t)((answer>>(3*count))&7u));
-    ((Shape_b0 *)out)->b0 = 0;
+        (*((uint8_t *)out++)) = digit((uint8_t)((answer>>(3*count))&7u));
+    (*((uint8_t *)out)) = 0;
 }
