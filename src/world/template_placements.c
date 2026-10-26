@@ -273,7 +273,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->y = word_asr(((int16_t)native_game_image.work_y), shift);
         output_ref->z = (int16_t)long_asr(z, shift);
         native_game_image.emitted_count = native_game_image.emitted_count + 1;
-        tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.stream_mode_01 << 24)
+        tail = flags & 0x50u ? 0x80000000u | ((uint32_t)(uint8_t)native_game_image.stream_mode << 24)
                             : ((uint32_t)*ordinal << 20) | native_game_image.cell_packet;
         output_ref->extra = tail;
         output_ref->distance = 0; output_ref->rate_countdown = *cycle;

@@ -889,21 +889,7 @@ typedef struct GAME_PACKED GameData {
     uint32_t menu_outcome_case_table[1282]; /* +828: four original long keys followed by branch instructions */
     uint8_t unknown_C11C30[2];
     uint16_t wheel_a; /* +1C32 */
-    union GAME_PACKED {
-        uint16_t wheel_b;
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t wheel_b_01;
-            uint8_t unknown_C11C34[1];
-#else
-
-            uint8_t unknown_C11C34[1];
-            uint8_t wheel_b_01;
-#endif
-
-        };
-    }; /* +1C34 */
+    uint16_t wheel_b; /* +1C34 */
     uint16_t wheel_c; /* +1C36 */
     uint16_t wheel_d; /* +1C38 */
     uint16_t wheel_length; /* +1C3A */
@@ -3547,36 +3533,8 @@ typedef struct GAME_PACKED GameData {
     uint16_t grid_origin_z; /* +594E: word: low byte = grid row */
     uint16_t stick_raw; /* +5950: word: last JOY1DAT */
     uint16_t message_colour; /* +5952 */
-    union GAME_PACKED {
-        uint16_t current_colour; /* +5954: word: colour bits of the object being drawn */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t current_colour_01;
-            uint8_t unknown_C45954[1];
-#else
-
-            uint8_t unknown_C45954[1];
-            uint8_t current_colour_01;
-#endif
-
-        };
-    }; /* +5954 */
-    union GAME_PACKED {
-        uint16_t poly_plane_bits; /* +5956: word: colour bits still to composite, one per plane */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t poly_plane_bits_01;
-            uint8_t unknown_C45956[1];
-#else
-
-            uint8_t unknown_C45956[1];
-            uint8_t poly_plane_bits_01;
-#endif
-
-        };
-    }; /* +5956 */
+    uint16_t current_colour; /* +5954: word: colour bits of the object being drawn */ /* +5954 */
+    uint16_t poly_plane_bits; /* +5956: word: colour bits still to composite, one per plane */ /* +5956 */
     ScreenPair projected_pair; /* merged */
     uint16_t grid_z_shown; /* +595C: word: the grid row readout's value */
     uint16_t grid_x_shown; /* +595E: word: the grid column readout's value */
@@ -3618,21 +3576,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t alternate_offset; /* +59AE */
     uint16_t alternate_offset_59B0; /* +59B0 */
     int16_t comparison; /* +59B2 */
-    union GAME_PACKED {
-        uint16_t stream_mode; /* +59B4: word: $57 skips a word in the face stream */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t stream_mode_01;
-            uint8_t unknown_C459B4[1];
-#else
-
-            uint8_t unknown_C459B4[1];
-            uint8_t stream_mode_01;
-#endif
-
-        };
-    }; /* +59B4 */
+    uint16_t stream_mode; /* +59B4: word: $57 skips a word in the face stream */ /* +59B4 */
     uint16_t script_record; /* +59B6: word: offset of the record the script shows */
     uint16_t script_record_02; /* +59B8 */
     uint16_t origin_selected_offset; /* +59BA */
@@ -4190,7 +4134,6 @@ GAME_FIELD_AT(GameData, input_max_y, input_max_y, 0x81B2);
 GAME_FIELD_AT(GameData, menu_outcome_case_table, menu_outcome_case_table, 0x10828);
 GAME_FIELD_AT(GameData, wheel_a, wheel_a, 0x11C32);
 GAME_FIELD_AT(GameData, wheel_b, wheel_b, 0x11C34);
-GAME_FIELD_AT(GameData, wheel_b_01, wheel_b_01, 0x11C35);
 GAME_FIELD_AT(GameData, wheel_c, wheel_c, 0x11C36);
 GAME_FIELD_AT(GameData, wheel_d, wheel_d, 0x11C38);
 GAME_FIELD_AT(GameData, wheel_length, wheel_length, 0x11C3A);
@@ -4582,9 +4525,7 @@ GAME_FIELD_AT(GameData, grid_origin_z, grid_origin_z, 0x4594E);
 GAME_FIELD_AT(GameData, stick_raw, stick_raw, 0x45950);
 GAME_FIELD_AT(GameData, message_colour, message_colour, 0x45952);
 GAME_FIELD_AT(GameData, current_colour, current_colour, 0x45954);
-GAME_FIELD_AT(GameData, current_colour_01, current_colour_01, 0x45955);
 GAME_FIELD_AT(GameData, poly_plane_bits, poly_plane_bits, 0x45956);
-GAME_FIELD_AT(GameData, poly_plane_bits_01, poly_plane_bits_01, 0x45957);
 GAME_FIELD_AT(GameData, poly_mask_end, poly_mask_end, 0x45960);
 GAME_FIELD_AT(GameData, poly_mask_source, poly_mask_source, 0x45964);
 GAME_FIELD_AT(GameData, poly_plane_offset, poly_plane_offset, 0x45968);
@@ -4614,7 +4555,6 @@ GAME_FIELD_AT(GameData, alternate_offset, alternate_offset, 0x459AE);
 GAME_FIELD_AT(GameData, alternate_offset_59B0, alternate_offset_59B0, 0x459B0);
 GAME_FIELD_AT(GameData, comparison, comparison, 0x459B2);
 GAME_FIELD_AT(GameData, stream_mode, stream_mode, 0x459B4);
-GAME_FIELD_AT(GameData, stream_mode_01, stream_mode_01, 0x459B5);
 GAME_FIELD_AT(GameData, script_record, script_record, 0x459B6);
 GAME_FIELD_AT(GameData, script_record_02, script_record_02, 0x459B8);
 GAME_FIELD_AT(GameData, origin_selected_offset, origin_selected_offset, 0x459BA);

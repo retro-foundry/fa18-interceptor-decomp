@@ -94,7 +94,7 @@ int setup_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row,
  * current polygon colour. */
 static int colour_bit(int plane_bit) {
     if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) return (native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01 >> plane_bit) & 1;
-    return (native_game_image.poly_plane_bits_01 >> plane_bit) & 1;
+    return ((uint8_t)native_game_image.poly_plane_bits >> plane_bit) & 1;
 }
 
 void draw_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
@@ -132,7 +132,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     int indexed=0;
     if(native_chunky_current()) {
         uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=planes->plane[c];
-        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.poly_plane_bits_01;
+        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:(uint8_t)native_game_image.poly_plane_bits;
         indexed=native_chunky_line(addresses,&line,native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {

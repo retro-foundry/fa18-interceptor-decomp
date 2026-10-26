@@ -165,7 +165,7 @@ Text text_line(int count, const uint8_t *chars, const GameWord *layout, uint32_t
 TextDrawResult draw_text(const Text *text) {
     TextDrawResult result={0};
     const PlaneTable *const planes = ((PlaneTable *)native_game_image.page_plane_table);
-    uint8_t colour = native_game_image.current_colour_01;
+    uint8_t colour = (uint8_t)native_game_image.current_colour;
     int16_t column = (int16_t)(text->column * 2);
     int i, k;
 
