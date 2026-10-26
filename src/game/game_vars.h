@@ -12,32 +12,6 @@
 #include "audio/audio_records.h"
 #include "flight/record_layouts.h"
 
-/* Game variables in the 64 KB page at $000000, one field per address the code reads or writes. */
-#define Vars_00_base 0x000000u
-typedef struct GAME_PACKED Vars_00 {
-    uint8_t unknown_00[25856];
-    uint16_t var_006500; /* +6500 */
-    uint32_t var_006502; /* +6502 */
-    uint8_t unknown_6506[254];
-    uint32_t var_006604; /* +6604 */
-    uint8_t unknown_6608[248];
-    uint16_t var_006700; /* +6700 */
-    uint8_t unknown_6702[5];
-    uint8_t var_006707; /* +6707 */
-} Vars_00;
-GAME_RECORD_SIZE(Vars_00, 0x6708);
-GAME_FIELD_AT(Vars_00, var_006500, var_006500, 0x6500);
-GAME_FIELD_AT(Vars_00, var_006502, var_006502, 0x6502);
-GAME_FIELD_AT(Vars_00, var_006604, var_006604, 0x6604);
-GAME_FIELD_AT(Vars_00, var_006700, var_006700, 0x6700);
-GAME_FIELD_AT(Vars_00, var_006707, var_006707, 0x6707);
-
-
-
-
-
-
-
 /* The game's variables and tables, in address order from $C00000 to $C7FFFF. */
 typedef struct GAME_PACKED GameData {
     /* $C00000 */

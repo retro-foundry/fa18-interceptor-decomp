@@ -13,7 +13,7 @@ def main():
     names = re.findall(r'^\s{4}uint8_t (unknown_[0-9A-Za-z_]+)\[(\d+)\];', open(os.path.join(root, 'src/game/game_vars.h')).read(), re.M)
     with tempfile.TemporaryDirectory() as tmp:
         c = os.path.join(tmp, 'offs.c')
-        # the Vars_00 page is a separate struct: members the image does not have are dropped by retrying
+        # members the image does not have are dropped by retrying
         skip = set()
         while True:
             with open(c, 'w') as f:
