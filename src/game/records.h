@@ -46,34 +46,19 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t f02w; /* +02: state word (high byte, low byte) */
 #endif
     union GAME_PACKED {
-        uint32_t f04l;
+        uint32_t f04l; /* the first long of a list node (a link), over kind, state and cell_x */
         struct GAME_PACKED {
-            union GAME_PACKED {
-                uint16_t f04w;
-                struct GAME_PACKED {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-                    uint8_t kind;
-                    uint8_t state;
+            uint8_t kind;
+            uint8_t state;
+            uint16_t cell_z;
+            uint16_t cell_x;
 #else
-
-                    uint8_t state;
-                    uint8_t kind;
+            uint8_t state; /* +04 */
+            uint8_t kind; /* +05 */
+            uint16_t cell_x; /* +06 */
+            uint16_t cell_z; /* +08 */
 #endif
-};
-            };
-            union GAME_PACKED {
-                uint32_t f06l; /* the cell pair as one long, cell_x high */
-                struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-                    uint16_t cell_z;
-                    uint16_t cell_x;
-#else
-                    uint16_t cell_x; /* +06 */
-                    uint16_t cell_z; /* +08 */
-#endif
-                };
-            };
         };
     }; /* +04 */
     union GAME_PACKED {
@@ -166,11 +151,9 @@ GAME_RECORD_SIZE(ControlRecord, 0x200);
 GAME_FIELD_AT(ControlRecord, head, head, 0x00);
 GAME_FIELD_AT(ControlRecord, f02w, f02w, 0x02);
 GAME_FIELD_AT(ControlRecord, f04l, f04l, 0x04);
-GAME_FIELD_AT(ControlRecord, f04w, f04w, 0x04);
 GAME_FIELD_AT(ControlRecord, state, state, 0x04);
 GAME_FIELD_AT(ControlRecord, kind, kind, 0x05);
 GAME_FIELD_AT(ControlRecord, cell_x, cell_x, 0x06);
-GAME_FIELD_AT(ControlRecord, f06l, f06l, 0x06);
 GAME_FIELD_AT(ControlRecord, cell_z, cell_z, 0x08);
 GAME_FIELD_AT(ControlRecord, cell_square, cell_square, 0x0A);
 GAME_FIELD_AT(ControlRecord, f0Al, f0Al, 0x0A);

@@ -4,7 +4,7 @@
 #include <string.h>
 
 typedef struct { uint32_t offset, count; } PointerWords;
-#define WORDS(member) { (uint32_t)offsetof(union GameImage, member), sizeof(((union GameImage *)0)->member) / sizeof(void *) }
+#define WORDS(member) { (uint32_t)offsetof(struct GameImage, member), sizeof(((struct GameImage *)0)->member) / sizeof(void *) }
 static const PointerWords pointer_words[] = {
     WORDS( control_stream), WORDS(aux), WORDS(bound_record),
     WORDS( plane_table), WORDS(long_table), WORDS(list_end), WORDS(list_write),
@@ -24,7 +24,7 @@ static const PointerWords pointer_words[] = {
     WORDS( mode_table),
     WORDS( render_buffers_a),
     WORDS( render_buffers_b),
-    { (uint32_t)offsetof(union GameImage, descriptor_pointers), 11 },   /* the array is declared past its eleven packet pointers */
+    { (uint32_t)offsetof(struct GameImage, descriptor_pointers), 11 },   /* the array is declared past its eleven packet pointers */
     WORDS( poly_mask_source), WORDS(poly_mask_end), WORDS(circle_spans_ptr),
     WORDS( recorder_start),
     WORDS( recorder_cursor),

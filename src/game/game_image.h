@@ -2,8 +2,7 @@
 #define FA18_GAME_GAME_IMAGE_H
 
 /* The 512 KB source image ($C00000-$C7FFFF) as one object in BSS, laid out by
- * 64 KB page. Each page that has a game_vars.h struct is a union of it with the
- * raw bytes, so `native_game_image.view_mode` names the same bytes
+ * 64 KB page: `native_game_image.view_mode` names the bytes of the game's variables
  * as a plain field access. The object's address is fixed at link time, which
  * lets its members be addressed absolutely. */
 
@@ -22,11 +21,10 @@
     struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
 
 
-union GameImage {
-    uint8_t bytes[0x80000];
+struct GameImage {
     GameData;   /* anonymous: the game's variables and tables are members of the image itself */
 };
-GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
+GAME_STATIC_CHECK(GameImage_size_check, sizeof(struct GameImage) == 0x80000);
 
 /* A control record's game address (CONTROL_RECORDS + n * 0x200); a null pointer is address 0. */
 static inline uint32_t game_control_addr(const ControlRecord *record) {

@@ -567,7 +567,7 @@ resolve_zone:
         for(;;) {
             ControlRecord *zone_ref = ((ControlRecord *)w.viewer);
             value=zone_ref->head; if((int16_t)value<0) break;
-            working_word(&w.value,h,FC_VALUE_WORD,(uint16_t)(zone_ref->f04w)); w.value=narrow_word(w.value,w.value&255); if((uint16_t)w.value==native_game_image.stream_mode) goto publish_zone;
+            working_word(&w.value,h,FC_VALUE_WORD,(uint16_t)(((uint16_t)(((uint16_t)zone_ref->state << 8) | zone_ref->kind)))); w.value=narrow_word(w.value,w.value&255); if((uint16_t)w.value==native_game_image.stream_mode) goto publish_zone;
             w.viewer+=10;
         }
         working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->zone)); if((int8_t)w.value<=0) { native_game_image.error_code = 0x34; w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }
@@ -578,7 +578,7 @@ resolve_zone:
 publish_zone:
     working_word(&w.turn,h,FC_TURN_WORD,(uint16_t)(((ControlRecord *)w.viewer)->cell_x)); w.route=((uint8_t *)&native_game_image.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.turn)));
     const ControlRecord *route_row=((ControlRecord *)w.route);
-    w.turn=sign_word(route_row->head); w.x=sign_word(route_row->f02w); w.y=sign_word(route_row->f04w); w.z=sign_word(route_row->cell_x); w.rate=sign_word(route_row->cell_z); w.route+=10;
+    w.turn=sign_word(route_row->head); w.x=sign_word(route_row->f02w); w.y=sign_word(((uint16_t)(((uint16_t)route_row->state << 8) | route_row->kind))); w.z=sign_word(route_row->cell_x); w.rate=sign_word(route_row->cell_z); w.route+=10;
     w.record->view_a = (uint16_t)w.turn; w.record->view_b = (uint16_t)w.x; w.record->view_c = (uint16_t)w.y; w.record->view_d = (uint16_t)w.z; w.record->view_e = w.rate; w.record->view_link = 255; w.record->head &= (uint16_t)~1u; goto finish_pending;
 track_target:
     w.record->head = (uint16_t)(w.record->head|1); working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->view_link)); w.value=narrow_word(w.value,w.value&0x7f);

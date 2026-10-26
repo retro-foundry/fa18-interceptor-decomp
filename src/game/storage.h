@@ -8,7 +8,7 @@
 #if 1
 /* The source image is one object in BSS (game/game_image.h), not part of the
  * storage; `source` always points at it. */
-typedef union GameImage GameImage;
+typedef struct GameImage GameImage;
 extern GameImage native_game_image;
 #define NATIVE_GAME_IMAGE_BYTES ((uint8_t *)&native_game_image)
 typedef struct { uint8_t *source; uint8_t buffers[0x80000]; } NativeStorage;
