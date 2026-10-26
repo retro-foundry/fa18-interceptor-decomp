@@ -124,8 +124,7 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t turn_response_limit; /* +7E: the largest turn response the matrix update applies ($1400 at the start, halved for some types) */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     Matrix3 inverse; /* +92: the inverse orientation matrix */
-    int16_t part_offsets[4][3]; /* +A4: x, y, z offsets of four parts of the model, shifted down by detail_shift when used */
-    uint8_t unknown_BC[324];
+    Point3 points[58]; /* +A4: the record's bank of model vertices as words (x, y, z): the first four are the offsets of four parts of the model, shifted down by detail_shift when used; the rest are the working vertices the renderer derives (render/vertex_tail.c) */
 } ControlRecord;
 GAME_RECORD_SIZE(ControlRecord, 0x200);
 GAME_FIELD_AT(ControlRecord, head, head, 0x00);

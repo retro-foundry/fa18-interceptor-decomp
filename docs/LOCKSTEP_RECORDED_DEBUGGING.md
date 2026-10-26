@@ -487,3 +487,8 @@ a transform from the record's orientation to view-space values), and record 14 u
 the tail is a working area that differs by record index: it needs one named layout per use before it can be named, and the
 unknown_* filler there must not be treated as dead. Trap hits per routine: the log's `HIT` lines list the code addresses
 (first column) with their widths; map them with the image disassembly in `tools/native`.
+
+Resolved in part: from +A4 the record holds a bank of 58 model vertices (`ControlRecord.points`, three words each, 0x15C bytes to
+the end of the record). `render/vertex_tail.c` addresses it as `record + $A4` and derives the extra vertices from the first
+ones; the old `part_offsets` were its first four entries, and the trap hits at +BC.. in record 14 and the player record
+are vertex words. The remaining bytes (+3B, +5D, +62..+7D, +11A..) are still the open items above.
