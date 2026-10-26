@@ -418,3 +418,11 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   nose. Result (Space only): 3.1k / 5.8k / 5.2k away after the first three maneuvers (copying: 3.0k / 4.7k / 12.7k), but in the inside loop (4th) the bot dove inverted at
   speed 7198 from 1200 ft and crashed (back to the runway, so no further maneuvers): the ground guard (push when inverted, roll upright) did not recover, and whether the roll
   keys roll the way `angle_z` suggests (RIGHT lowers it) was never confirmed. Open: confirm key polarity (roll/pitch rate vs angle), a recovery that works inverted.
+- Input replay attempt (`tools/native/practice_bot_replay.patch`, not applied): record the lead's control byte (+$65: $10 stick up, $20 down, $04 right, $08 left, bits 0-1 throttle)
+  and press the same keys when the bot is at the same place / the same number of iterations behind (delay measured once from the nearest stored state, re-measured when 1500
+  away). It does not reproduce the lead's path (4.5k away after the first maneuver, 6.5k after the third, 24k after the fourth; altitude off by up to 28,000 ft):
+  - the same control bits give a different response from the keys: the bot's pitch went to -2800 against the lead's -2096 in the climb with the same $20 bits, and its throttle
+    ran to level 120 with the lead's $01 bits where the lead stopped at 97 (the lead's spool-up is not only those bits); level matching ($2B) fixes the throttle;
+  - a delay taken from the nearest position is unstable while the bot lags (older state, lower throttle, slower), so the delay must be measured once and held;
+  - once the bot is ahead of the lead's state the lead holds a stick ($10) for a long time (it seems to wait for the player).
+  So the keyboard path (rate accumulators) needs modelling, or the attitude feedback of the track-copying bot, to match a recorded stream.
