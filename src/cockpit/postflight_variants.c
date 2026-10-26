@@ -67,7 +67,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     int i;
     if (!native_game_image.postflight_prefix_gate) return 0;
 
-    work->table = ((uint8_t *)&native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x28u : 0u);
+    work->table = ((uint8_t *)native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x28u : 0u);
     cursor = (const GameWord *)work->table;
     native_game_image.current_colour = 0;
     for (i = 0; i < 11; ++i) {
@@ -204,7 +204,7 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     else category = category == 0 ? 2 : 1;
     native_game_image.current_colour = category;
 
-    if (work->table >= ((uint8_t *)&native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x50u : 0x28u))
+    if (work->table >= ((uint8_t *)native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x50u : 0x28u))
         return 1;
     screen_y = add_word(screen_y, native_game_image.redraw_state_word);
     work->submit_x = screen_x;
@@ -383,8 +383,8 @@ void draw_postflight_renderer_dispatch_with_hooks(const PostflightDispatchHooks 
     if (visible < 0) return;
 
     if (native_game_image.gauge_refresh > 1) {
-        native_game_image.postflight_point_table = 0xFFFFu;
-        native_game_image.postflight_point_table_28 = 0xFFFFu;
+        native_game_image.postflight_point_table[0][0] = 0xFFFFu;
+        native_game_image.postflight_point_table[1][0] = 0xFFFFu;
     } else if (native_game_image.gauge_refresh < 1) {
         uint16_t route = native_game_image.stream_skip & 0xEu;
         if (route == 0) {

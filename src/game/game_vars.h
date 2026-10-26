@@ -3538,10 +3538,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t *descriptor_pointers[11]; /* +D790: the eleven packet pointers */
     DescriptorPacket descriptor_packets[11]; /* $C4D7BC */
     uint8_t list_buffer_bytes[1120]; /* +E2BC: the level list buffer ($E2BC-$E71B) */
-    uint16_t postflight_point_table; /* +E71C */
-    uint8_t unknown_C4E71E[38];
-    uint16_t postflight_point_table_28; /* +E744 */
-    uint8_t unknown_C4E746[50];
+    uint16_t postflight_point_table[2][20]; /* +E71C: one 0x28-byte table of points per draw page */
+    uint8_t unknown_C4E76C[12];
     uint16_t depth_keys_source[22]; /* +E778: keys of this frame, negative = unused */
     uint32_t depth_keys[11]; /* +E7A4: working copy; values follow at +$2C */
     uint16_t depth_values[44]; /* +E7D0 */
@@ -4191,7 +4189,6 @@ GAME_FIELD_AT(GameData, clip_input, clip_input, 0x4BF90);
 GAME_FIELD_AT(GameData, segment_points, segment_points, 0x4C592);
 GAME_FIELD_AT(GameData, descriptor_pointers, descriptor_pointers, 0x4D790);
 GAME_FIELD_AT(GameData, postflight_point_table, postflight_point_table, 0x4E71C);
-GAME_FIELD_AT(GameData, postflight_point_table_28, postflight_point_table_28, 0x4E744);
 GAME_FIELD_AT(GameData, depth_keys_source, depth_keys_source, 0x4E778);
 GAME_FIELD_AT(GameData, depth_keys, depth_keys, 0x4E7A4);
 GAME_FIELD_AT(GameData, depth_values, depth_values, 0x4E7D0);
