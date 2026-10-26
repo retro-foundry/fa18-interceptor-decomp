@@ -266,9 +266,10 @@ GAME_FIELD_AT(Observer, offset_z, offset_z, 0x08);
 typedef struct GAME_PACKED Matrix3L {
     uint32_t m00; /* +00 */
     int32_t m01; /* +04 */
-    uint8_t unknown_08[8];
+    int32_t m02; /* +08 */
+    int32_t m10; /* +0C */
     int32_t m11; /* +10 */
-    uint8_t unknown_14[4];
+    int32_t m12; /* +14 */
     int32_t m20; /* +18 */
     uint32_t m21; /* +1C */
     int32_t m22; /* +20 */
@@ -276,7 +277,10 @@ typedef struct GAME_PACKED Matrix3L {
 GAME_RECORD_SIZE(Matrix3L, 0x24);
 GAME_FIELD_AT(Matrix3L, m00, m00, 0x00);
 GAME_FIELD_AT(Matrix3L, m01, m01, 0x04);
+GAME_FIELD_AT(Matrix3L, m02, m02, 0x08);
+GAME_FIELD_AT(Matrix3L, m10, m10, 0x0C);
 GAME_FIELD_AT(Matrix3L, m11, m11, 0x10);
+GAME_FIELD_AT(Matrix3L, m12, m12, 0x14);
 GAME_FIELD_AT(Matrix3L, m20, m20, 0x18);
 GAME_FIELD_AT(Matrix3L, m21, m21, 0x1C);
 GAME_FIELD_AT(Matrix3L, m22, m22, 0x20);
