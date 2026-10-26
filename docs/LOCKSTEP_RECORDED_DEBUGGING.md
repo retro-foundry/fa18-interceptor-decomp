@@ -459,3 +459,6 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   the source, rotation from C2DEE0, motion 40), 9 plays a programmed sound (C23186), 14 and above make a type $31 record (C23716: copy of the source, motion $DC). The eject
   toggle sets the nibble to $0A, the modified FLARE key to $0F (so it ends in the $31 path). The two spawn points are in spawn_points_type_3x ($C23A26). Whether $30 and $31 are
   what the game calls a flare or a missile is not settled by this; the fields are named by what the code does.
+- Type $30, further evidence (no flare/missile claim): the view code follows a "kind-$30 context record" (render/view.c followed_record, camera 4 units behind it), the matrix update runs a
+  class-$30 path (velocity tracking with the maneuver timer), its engine sound is the noise step (control_actions.c), the HUD cue and bound tests treat it apart. Type $31 only
+  appears as the product of command 14 and above. The alert frame's `loop_count` is the voice's loop counters (VOICE_LOOP_COUNTERS +24), set to 6 for both alerts.

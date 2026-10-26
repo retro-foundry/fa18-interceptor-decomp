@@ -18,7 +18,7 @@ typedef struct GAME_PACKED Voice {
     uint32_t period_slide; /* +18 */
     uint32_t volume_slide; /* +1C */
     uint8_t *next_voice; /* +20 */
-    uint8_t unknown_24[8];
+    uint32_t loop_counters[2]; /* +24: the program's loop counters (VOICE_LOOP_COUNTERS) */
     uint32_t delay; /* +2C */
     uint32_t program; /* +30 */
     uint32_t position; /* +34 */

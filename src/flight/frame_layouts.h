@@ -73,11 +73,11 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, vector_z, vector_z, 0x14);
  * below it. */
 typedef struct GAME_PACKED StartControlRecordAlertFrame {
     uint8_t unknown_00[8];
-    uint32_t count; /* +08: written into the voice program's field +24 (6 for both alerts) */
+    uint32_t loop_count; /* +08: written into the voice's loop counters (VOICE_LOOP_COUNTERS, +24): the alert repeats 6 times */
     uint32_t volume; /* +0C: the integer part of the alert's volume (30 or 22), written shifted into the volume step */
 } StartControlRecordAlertFrame;
 GAME_RECORD_SIZE(StartControlRecordAlertFrame, 0x10);
-GAME_FIELD_AT(StartControlRecordAlertFrame, count, count, 0x08);
+GAME_FIELD_AT(StartControlRecordAlertFrame, loop_count, loop_count, 0x08);
 GAME_FIELD_AT(StartControlRecordAlertFrame, volume, volume, 0x0C);
 
 #endif
