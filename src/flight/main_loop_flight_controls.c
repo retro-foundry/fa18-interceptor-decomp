@@ -181,7 +181,7 @@ continuing_contact:
     v=((uint16_t)native_game_image.control[0].speed);
     if(v) {
         v=((uint16_t)native_game_image.update_display_flags); if(!bit(h,v,1)) goto clear_inherited_height;
-        native_game_image.redraw_keep_state = 3; memory_bit(h, ((uint8_t *)&native_game_image.event_bits_02), 1, FC_MEMORY_BIT_SET); native_game_image.update_display_flags = (uint16_t)(v&0xfffd); goto clear_inherited_height;
+        native_game_image.redraw_keep_state = 3; native_game_image.event_bits |= 1u<<9; native_game_image.update_display_flags = (uint16_t)(v&0xfffd); goto clear_inherited_height;
     }
     v=((uint16_t)native_game_image.update_display_flags);
     if(!bit(h,v,1)) {

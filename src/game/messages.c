@@ -106,12 +106,12 @@ static void flash_message(uint16_t code) {
         /* Second phase: the next entry, or none for a timed flash. */
         clear_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
         native_game_image.message_shown = (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1);
-        if (native_game_image.message_sound) native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x08);
+        if (native_game_image.message_sound) native_game_image.event_bits |= 0x08u;
         return;
     }
     set_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
     native_game_image.message_shown = code;
-    if (native_game_image.message_sound) native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x04);
+    if (native_game_image.message_sound) native_game_image.event_bits |= 0x04u;
     if (native_game_image.mission_flags_b[7] && count_down()) end_message(native_game_image.message_shown & ENTRY, 1);
 }
 

@@ -440,3 +440,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   3501/3501 (k4), 3500 (k3), 3498 (k5), demo1 3001/3001 and identical RTG assembly.
 - Second batch: the other 41 `{ typed X_w[n]; uint8_t X[2n] }` unions (typed view named only by the generated initialiser) are flattened the same way; their bare uses of `X` got a
   `(uint8_t *)` cast, `&X` uses are unchanged. 38 unions remain in game_vars.h (the three-view at_C2366A, odd-tail tables, unknown_* and the structural ones).
+- Byte views of longs removed (values, not addresses): `sound_flags` / `command_gear_gate_02` (bytes 0 and 1 of command_gear_gate: `(uint8_t)x`, `(uint8_t)(x>>8)`, sets as
+  `|= 1u<<n`), `matrix_side_status` (low byte of warning_causes), `matrix_side_event_status` and `event_bits_02` (low byte and byte 1 of event_bits), the shadow_offset x/y/z fields
+  (now shadow_offset[0..2]), and the byte views of cockpit_flags / stream_skip. The event_bits pair was declared in memory order, so on the little-endian host
+  matrix_side_event_status was not the low byte of the long the other 19 users read: it is now (the original's layout). Replays unchanged (3501/3500/3498, demo1 3001).

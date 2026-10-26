@@ -1086,8 +1086,8 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
     {
         int down = (8 - frame_w(frame, F_SCALE)) & 63;
         int by = extra > 0 ? shift & 63 : 0;
-        int32_t x = frame_l(frame, F_POINT) + (((int32_t)native_game_image.shadow_offset_x) >> by);
-        int32_t z = frame_l(frame, F_POINT + 8) + (native_game_image.shadow_offset_z >> by);
+        int32_t x = frame_l(frame, F_POINT) + (((int32_t)native_game_image.shadow_offset[0]) >> by);
+        int32_t z = frame_l(frame, F_POINT + 8) + (native_game_image.shadow_offset[2] >> by);
         scaled_y = frame_l(frame, F_POINT + 4);
         frame_ref->l14 = (uint16_t)(x >> down);
         frame_store_w(frame, F_ORIGIN + 2, (uint16_t)(scaled_y >> down));

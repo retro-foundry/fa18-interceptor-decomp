@@ -74,7 +74,7 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
         queue(h,&cursor,0,0);
         current=byte_d0(h,((uint8_t *)&native_game_image.sequence_flag));
         if(!current) {
-            current=native_game_image.sound_flags;
+            current=((uint8_t)native_game_image.command_gear_gate);
             native_game_image.post_input_countdown = (uint16_t)((current&0x80u)?0xd2:0x96);
         } else native_game_image.post_input_countdown = (uint16_t)(0x96);
         callback(h,STAGE_ADVANCE_DELAYED_MENU); return;
@@ -120,7 +120,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
 
     if((uint16_t)mode>=3 && (uint16_t)mode<=8) consume(h,MENU_SOUND_PAIR,40);
     else {
-        uint8_t sound=native_game_image.sound_flags;
+        uint8_t sound=((uint8_t)native_game_image.command_gear_gate);
         consume(h,(sound&0x10u)?MENU_NOISE:MENU_SCRIPTED_NOISE,8);
     }
     native_game_image.line_last_row = (uint16_t)(0xb3); consume(h,MENU_DELAY_RESET,0);
@@ -157,7 +157,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
     refresh(h);
 }
 void start_menu_alert_pair(uint32_t argument,const MenuTransitionHooks *h) {
-    uint8_t enabled=native_game_image.command_gear_gate_02;
+    uint8_t enabled=((uint8_t)(native_game_image.command_gear_gate>>8));
 
     if(!(enabled&4u)) return;
     consume(h,MENU_PAIR_FIRST,argument); consume(h,MENU_PAIR_SECOND,argument);

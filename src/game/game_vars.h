@@ -3754,60 +3754,16 @@ typedef struct GAME_PACKED GameData {
     } u5B22; /* +5B22 */
     uint32_t postflight_bcd_tick; /* +5B26: long: postflight tape's BCD tick scratch */
     int16_t bound_offset_x[3]; /* +5B2A: word */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            uint32_t shadow_offset_x; /* +5B30: long: added (scaled) to a shadow's x */
-            int32_t shadow_offset_y; /* +5B34: long */
-            int32_t shadow_offset_z; /* +5B38: long: added (scaled) to a shadow's z */
-        };
-        int32_t shadow_offset[3]; /* the same three longs by axis */
-    };
+    int32_t shadow_offset[3]; /* +5B30: longs added (scaled) to a shadow's x, y and z */
     int32_t position_level; /* +5B3C: long: (+$18 + POSITION_BIAS) >> shift */
     int16_t magnitude; /* +5B40: word: the last magnitude3 result */
     uint16_t player_limit; /* +5B42: word: reset to $7FFF */
     int16_t postflight_range_last; /* +5B44: word: previous record +$4A used by the postflight rate */
     int16_t range_rate; /* +5B46: word: the change in the target's range (record +$4A) */
     uint8_t unknown_C45B48[8];
-    union GAME_PACKED {
-        uint32_t warning_causes; /* +5B50: long: low byte bit 0 low fuel, 1 fuel critical, 6 fuel exhausted, 7 stall */
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t matrix_side_status;
-            uint8_t unknown_C45B50[3];
-#else
-
-            uint8_t unknown_C45B50[3];
-            uint8_t matrix_side_status;
-#endif
- /* +5B53: byte: $C1342C state bits */
-        };
-    }; /* +5B50 */
-    union GAME_PACKED {
-        uint32_t event_bits; /* +5B54: long: event bits; low byte bit 2 message sound, bit 3 its flash-off sound */
-        struct GAME_PACKED {
-            uint8_t unknown_C45B54[2];
-            uint8_t event_bits_02;
-            uint8_t matrix_side_event_status; /* +5B57: byte: $C1342C bit 5 */
-        };
-    }; /* +5B54 */
-    union GAME_PACKED {
-        uint32_t command_gear_gate;
-        struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint8_t sound_flags;
-            uint8_t command_gear_gate_02;
-            uint8_t unknown_C45B58[2];
-#else
-
-            uint8_t unknown_C45B58[2];
-            uint8_t command_gear_gate_02;
-            uint8_t sound_flags;
-#endif
- /* +5B5B: byte: enables: bit 1 engine, 2 alert tone, 4 noise, 6 scripted */
-        };
-    }; /* +5B58 */
+    uint32_t warning_causes; /* +5B50: long: low byte bit 0 low fuel, 1 fuel critical, 6 fuel exhausted, 7 stall */ /* +5B50 */
+    uint32_t event_bits; /* +5B54: long: event bits; low byte bit 2 message sound, bit 3 its flash-off sound */ /* +5B54 */
+    uint32_t command_gear_gate; /* +5B58 */
     uint8_t unknown_C45B5C[2];
     uint16_t matrix_side_target_x; /* +5B5E: word: first table target */
     uint16_t matrix_side_target_y; /* +5B60: word: second table target */
@@ -4584,22 +4540,14 @@ GAME_FIELD_AT(GameData, display_value_bcd_02, u5B22.u5B24.display_value_bcd_02, 
 GAME_FIELD_AT(GameData, display_value_bcd_03, u5B22.u5B24.s5B24.display_value_bcd_03, 0x45B25);
 GAME_FIELD_AT(GameData, postflight_bcd_tick, postflight_bcd_tick, 0x45B26);
 GAME_FIELD_AT(GameData, bound_offset_x, bound_offset_x, 0x45B2A);
-GAME_FIELD_AT(GameData, shadow_offset_x, shadow_offset_x, 0x45B30);
-GAME_FIELD_AT(GameData, shadow_offset_y, shadow_offset_y, 0x45B34);
-GAME_FIELD_AT(GameData, shadow_offset_z, shadow_offset_z, 0x45B38);
 GAME_FIELD_AT(GameData, position_level, position_level, 0x45B3C);
 GAME_FIELD_AT(GameData, magnitude, magnitude, 0x45B40);
 GAME_FIELD_AT(GameData, player_limit, player_limit, 0x45B42);
 GAME_FIELD_AT(GameData, postflight_range_last, postflight_range_last, 0x45B44);
 GAME_FIELD_AT(GameData, range_rate, range_rate, 0x45B46);
 GAME_FIELD_AT(GameData, warning_causes, warning_causes, 0x45B50);
-GAME_FIELD_AT(GameData, matrix_side_status, matrix_side_status, 0x45B53);
 GAME_FIELD_AT(GameData, event_bits, event_bits, 0x45B54);
-GAME_FIELD_AT(GameData, event_bits_02, event_bits_02, 0x45B56);
-GAME_FIELD_AT(GameData, matrix_side_event_status, matrix_side_event_status, 0x45B57);
 GAME_FIELD_AT(GameData, command_gear_gate, command_gear_gate, 0x45B58);
-GAME_FIELD_AT(GameData, command_gear_gate_02, command_gear_gate_02, 0x45B5A);
-GAME_FIELD_AT(GameData, sound_flags, sound_flags, 0x45B5B);
 GAME_FIELD_AT(GameData, matrix_side_target_x, matrix_side_target_x, 0x45B5E);
 GAME_FIELD_AT(GameData, matrix_side_target_y, matrix_side_target_y, 0x45B60);
 GAME_FIELD_AT(GameData, matrix_side_target_z, matrix_side_target_z, 0x45B62);

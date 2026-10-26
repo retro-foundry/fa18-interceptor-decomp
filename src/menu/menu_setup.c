@@ -30,7 +30,7 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
     uint8_t flags;
 
     native_game_image.master_volume_target = (uint32_t)(0x1f0000);
-    flags=native_game_image.sound_flags;
+    flags=((uint8_t)native_game_image.command_gear_gate);
     if(flags&0x80u) {
         flags=native_game_image.volume_fading;
         if(!flags) native_game_image.master_volume = 0x1f0000;
@@ -48,12 +48,12 @@ void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
     uint8_t value=native_game_image.volume_fading;
 
     if(value) return;
-    value=native_game_image.sound_flags;
+    value=((uint8_t)native_game_image.command_gear_gate);
     if(value&0x80u) {
         consume(h,MENU_SOUND_FREE_BEFORE,0);
         consume(h,MENU_SOUND_FIXED_FIRST,63); consume(h,MENU_SOUND_FIXED_SECOND,63);
     } else {
-        value=native_game_image.command_gear_gate_02;
+        value=((uint8_t)(native_game_image.command_gear_gate>>8));
         if(!(value&4u)) { consume(h,MENU_SOUND_FREE_OTHER,0); return; }
         consume(h,MENU_SOUND_ARGUMENT_FIRST,volume); consume(h,MENU_SOUND_ARGUMENT_SECOND,volume);
     }

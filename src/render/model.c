@@ -646,7 +646,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     uint8_t *const workspaces=native_game_image.u8390.bytes,*output=workspaces;
     if(flat) {
         if(native_game_image.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
-        int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.shadow_offset_y));
+        int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.shadow_offset[1]));
         int16_t height=(int16_t)shift_long(y,8-difference);
         for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.m[row][1])>>8));
     }

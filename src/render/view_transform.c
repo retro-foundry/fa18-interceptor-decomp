@@ -101,11 +101,11 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     uint8_t mode = bound->draw_flags;
     TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
     int down = (8 - frame_ref->l06) & 63, shift = frame_ref->l08 & 63;
-    int32_t x = frame_ref->l20 + ((int32_t)native_game_image.shadow_offset_x);
-    int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.shadow_offset_z;
+    int32_t x = frame_ref->l20 + ((int32_t)native_game_image.shadow_offset[0]);
+    int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.shadow_offset[2];
 
     if (mode & 1) {
-        y += native_game_image.shadow_offset_y;
+        y += native_game_image.shadow_offset[1];
         x >>= down;
         y >>= down;
         z >>= down;

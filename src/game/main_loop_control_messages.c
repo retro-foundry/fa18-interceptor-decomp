@@ -110,7 +110,7 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
         } else {
             packed=((uint8_t)native_game_image.pause_a);
             if(!packed) {
-                if(bit(h,native_game_image.sound_flags,5)) {
+                if(bit(h,((uint8_t)native_game_image.command_gear_gate),5)) {
                     if((native_game_image.context_select != 0)) consume(h,MC_CONTROL_ALERT_FIRST); else consume(h,MC_CONTROL_ALERT_SECOND);
                 } else consume(h,MC_CONTROL_FALLBACK_TONE);
             }

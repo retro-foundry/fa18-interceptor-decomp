@@ -149,7 +149,7 @@ void start_menu_sound_pair(int32_t volume) {
 void start_sound_6(int32_t period, int32_t ticks) {
     Voice *voice = ((Voice *)native_game_image.sound_voices[6]);
     int32_t remainder;
-    if (!(native_game_image.command_gear_gate_02 & 1)) {
+    if (!(((uint8_t)(native_game_image.command_gear_gate>>8)) & 1)) {
         native_game_image.fire_state = 0xFA;
         native_game_image.fire_alert_countdown = 2;
         return;
@@ -168,7 +168,7 @@ void start_sound_6(int32_t period, int32_t ticks) {
 void start_sound_12(int32_t period) {
     Voice *voice = ((Voice *)native_game_image.sound_voices[12]);
     int32_t remainder;
-    if (!(native_game_image.command_gear_gate_02 & 2) || !voice) return;
+    if (!(((uint8_t)(native_game_image.command_gear_gate>>8)) & 2) || !voice) return;
     free_voice(2);
     native_game_image.sound_programs[26].value = (uint32_t)period << 16;
     native_game_image.sound_programs[27].value = long_divide((int32_t)(0u - ((uint32_t)(period - 1) << 16)), 60, &remainder);
@@ -179,7 +179,7 @@ void start_sound_12(int32_t period) {
 }
 
 void dispatch_event_sound(int16_t period, int16_t volume) {
-    if (native_game_image.command_gear_gate_02 & 2) {
+    if (((uint8_t)(native_game_image.command_gear_gate>>8)) & 2) {
         start_sound_12(volume);
         native_game_image.fire_alert_countdown = 0;
     } else {
@@ -189,7 +189,7 @@ void dispatch_event_sound(int16_t period, int16_t volume) {
 
 void play_alert_tone(int32_t volume) {
     Voice *voice;
-    if (!(native_game_image.sound_flags & 0x04)) return;
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x04)) return;
     if (native_game_image.script_record != ((uint16_t)native_game_image.view_record)) return;
     voice = ((Voice *)native_game_image.sound_voices[SOUND_ALERT]);
     if (!voice) return;
@@ -206,7 +206,7 @@ static Voice *sound_voice(int sound) {
 void play_engine(int32_t period, int32_t volume) {
     Voice *low;
     Voice *high;
-    if (!(native_game_image.sound_flags & 0x02) || !sound_voice(SOUND_ENGINE_HIGH)) return;
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x02) || !sound_voice(SOUND_ENGINE_HIGH)) return;
     low = sound_voice(SOUND_ENGINE_LOW);
     high = sound_voice(SOUND_ENGINE_HIGH);
     high->volume_slide = 0;
@@ -223,7 +223,7 @@ void slide_engine(int32_t period, int32_t volume, int32_t ticks) {
     Voice *high;
     Voice *low;
     int32_t remainder, step;
-    if (!(native_game_image.sound_flags & 0x02) || !native_game_image.voice_slots[1]) return;
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x02) || !native_game_image.voice_slots[1]) return;
     high = ((Voice *)native_game_image.voice_slots[1]);
     low = ((Voice *)native_game_image.voice_slots[0]);
     step = long_divide((int32_t)((uint32_t)period << 16) - ((int32_t)low->period), ticks, &remainder);
@@ -239,7 +239,7 @@ void slide_engine(int32_t period, int32_t volume, int32_t ticks) {
 }
 
 void play_noise(int32_t volume) {
-    if (!(native_game_image.sound_flags & 0x10)) {
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x10)) {
         free_voice(0);
         free_voice(1);
         return;
@@ -272,7 +272,7 @@ void play_programmed_sound(const int32_t a[9]) {
 
 void play_scripted_sound(int32_t volume) {
     Voice *voice;
-    if (!(native_game_image.sound_flags & 0x40)) return;
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x40)) return;
     if (native_game_image.script_record != ((uint16_t)native_game_image.view_record)) return;
     if (!sound_voice(SOUND_SCRIPTED)) return;
     free_voice(2);
@@ -287,7 +287,7 @@ void play_scripted_sound(int32_t volume) {
 void play_main_engine(int32_t period, int32_t volume) {
     Voice *low;
     Voice *high;
-    if (!(native_game_image.sound_flags & 0x01)) {
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 0x01)) {
         play_engine(period, volume >> 2);
         return;
     }
@@ -305,7 +305,7 @@ void play_main_engine(int32_t period, int32_t volume) {
 }
 
 void slide_main_engine(int32_t period, int32_t volume, int32_t ticks) {
-    slide_engine(period, (native_game_image.sound_flags & 0x01) ? volume : volume >> 2, ticks);
+    slide_engine(period, (((uint8_t)native_game_image.command_gear_gate) & 0x01) ? volume : volume >> 2, ticks);
 }
 
 void play_tone(int32_t kind, int32_t pitch) {
@@ -369,7 +369,7 @@ void free_all_voices(void) {
 
 void sound_chosen_record_alert(int32_t volume) {
     Voice *voice = ((Voice *)native_game_image.sound_voices[5]);
-    if (!(native_game_image.sound_flags & 4) || native_game_image.script_record != ((uint16_t)native_game_image.view_record) || !voice) return;
+    if (!(((uint8_t)native_game_image.command_gear_gate) & 4) || native_game_image.script_record != ((uint16_t)native_game_image.view_record) || !voice) return;
     voice->period = 0x1360000;
     voice->period_slide = 0xFFFE0000u;
     voice->repetitions = 1;

@@ -188,8 +188,8 @@ void update_control_actions(ControlSoundSink sink,void *context) {
             sound(sink,context,CONTROL_ENGINE,2,period+22,twice,0);break;
         }
         default:
-            if(native_game_image.fire_alert_countdown) magnitude=(native_game_image.sound_flags&1)?10:40;
-            else if((*header&8) && (native_game_image.sound_flags&1))
+            if(native_game_image.fire_alert_countdown) magnitude=(((uint8_t)native_game_image.command_gear_gate)&1)?10:40;
+            else if((*header&8) && (((uint8_t)native_game_image.command_gear_gate)&1))
                 magnitude=(int16_t)((magnitude>>2)+(magnitude>>3));
             sound(sink,context,CONTROL_MAIN_ENGINE_SLIDE,3,period,magnitude,32);break;
         }

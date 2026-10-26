@@ -520,7 +520,7 @@ static int16_t matrix_side_target(const int16_t *table, int16_t lane) {
 }
 
 static void clear_matrix_side_status(void) {
-    native_game_image.matrix_side_status = (uint8_t)(native_game_image.matrix_side_status & (uint8_t)~0x80u);
+    native_game_image.warning_causes &= ~0x80u;
 }
 
 void update_matrix_side_record(void) {
@@ -543,16 +543,16 @@ void update_matrix_side_record(void) {
     if (index == 0) {
         if ((*(int32_t *)&native_game_image.control[0].fuel) <= 0) {
             (*(int32_t *)&native_game_image.control[0].fuel) = 0;
-            if (!(native_game_image.matrix_side_status & 0x40)) {
+            if (!(((uint8_t)native_game_image.warning_causes) & 0x40)) {
                 native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFFCu) | 0x40u;
                 (*header) = (uint16_t)((*header) & 0xFFF7);
                 native_game_image.bar_redraws_a = 2;
             }
         } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0x70800) {
-            if (!(native_game_image.matrix_side_status & 0x02))
+            if (!(((uint8_t)native_game_image.warning_causes) & 0x02))
                 native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFBEu) | 0x02u;
         } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0xBB800) {
-            if (!(native_game_image.matrix_side_status & 0x01))
+            if (!(((uint8_t)native_game_image.warning_causes) & 0x01))
                 native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFBDu) | 0x01u;
         } else {
             native_game_image.warning_causes = native_game_image.warning_causes & 0xFFFFFFBCu;
@@ -636,9 +636,9 @@ void update_matrix_side_record(void) {
     if (index != 0) return;
     if ((native_game_image.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].fuel) != 0 &&
         (record->status & 0x04) && !((*header) & 0x80)) {
-        if (!(native_game_image.matrix_side_status & 0x80)) {
-            native_game_image.matrix_side_status = (uint8_t)(native_game_image.matrix_side_status | 0x80);
-            native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x20);
+        if (!(((uint8_t)native_game_image.warning_causes) & 0x80)) {
+            native_game_image.warning_causes |= 0x80u;
+            native_game_image.event_bits |= 0x20u;
         } else if (((int16_t)native_game_image.matrix_side_response) < 0) {
             native_game_image.matrix_side_response = 2;
         }

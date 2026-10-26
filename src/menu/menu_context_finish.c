@@ -74,7 +74,7 @@ native_game_image.origin_adjustment_mode = (uint8_t)(0);
     if((int8_t)mode>=3) {
 
         if((int8_t)mode<=8) {
-            flags=native_game_image.sound_flags;
+            flags=((uint8_t)native_game_image.command_gear_gate);
 consume(h,(flags&16)?MC_NOISE:MC_ENGINE);
         }
     }
