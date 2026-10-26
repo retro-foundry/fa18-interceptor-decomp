@@ -462,3 +462,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Type $30, further evidence (no flare/missile claim): the view code follows a "kind-$30 context record" (render/view.c followed_record, camera 4 units behind it), the matrix update runs a
   class-$30 path (velocity tracking with the maneuver timer), its engine sound is the noise step (control_actions.c), the HUD cue and bound tests treat it apart. Type $31 only
   appears as the product of command 14 and above. The alert frame's `loop_count` is the voice's loop counters (VOICE_LOOP_COUNTERS +24), set to 6 for both alerts.
+- Type $30/$31 launch trace, attempted: the native demo (22,201 flight-trace iterations, whole demo) never spawns a $30 or $31 record, and the practice (key 4), free flight (key 2)
+  and mission (F1) entries driven through the lockstep peer with the FLARE (Shift+F), CHAFF, Space and Return keys also spawned none within 5,600 steps (the missions need the
+  briefing and take-off first). The names stay `spawn_points_type_3x` and `command_flags` with the nibble map above, which comes from the original's code, not from a game
+  observation. Field-name review: finished for what the code determines (see the state entry above).
