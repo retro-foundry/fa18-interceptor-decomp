@@ -85,7 +85,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t view_link; /* +38 */
     uint8_t trim_period; /* +39: low nibble the throttle trim count, high nibble a period counter */
     uint8_t view_entry; /* +3A: index into the view parameter table */
-    uint8_t unknown_3B[1];
+    uint8_t gun_cooldown; /* +3B: the gun cooldown, counted down once per source quantum; the message loop stays active while it is positive */
     uint8_t damage_hits; /* +3C: low nibble the hits taken (3 destroys it) */
     uint8_t history_length; /* +3D: samples in the position history */
     int32_t velocity[3]; /* +3E: the direction it steers along, by axis (the matrix update tracks it, range $7D0) */
@@ -155,6 +155,7 @@ GAME_FIELD_AT(ControlRecord, view_e, view_e, 0x34);
 GAME_FIELD_AT(ControlRecord, view_link, view_link, 0x38);
 GAME_FIELD_AT(ControlRecord, trim_period, trim_period, 0x39);
 GAME_FIELD_AT(ControlRecord, view_entry, view_entry, 0x3A);
+GAME_FIELD_AT(ControlRecord, gun_cooldown, gun_cooldown, 0x3B);
 GAME_FIELD_AT(ControlRecord, damage_hits, damage_hits, 0x3C);
 GAME_FIELD_AT(ControlRecord, history_length, history_length, 0x3D);
 GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
@@ -187,6 +188,7 @@ GAME_FIELD_AT(ControlRecord, speed_offset, speed_offset, 0x78);
 GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
 GAME_FIELD_AT(ControlRecord, model_flags, model_flags, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
+GAME_FIELD_AT(ControlRecord, points, points, 0xA4);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
 GAME_FIELD_AT(ControlRecord, turn_response_limit, turn_response_limit, 0x7E);
 

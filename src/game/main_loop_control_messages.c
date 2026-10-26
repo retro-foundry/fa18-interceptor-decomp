@@ -11,7 +11,7 @@
 #undef CONTROL_RECORDS /* this file's table, not globals.h's control records */
 #define CONTROL_RECORDS 0xc45c72u
 #define CONTROL_REQUEST 0xc46201u
-#define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.control[0].unknown_3B[0])
+#define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.control[0].gun_cooldown)
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
 #define MESSAGE_SELECTORS ((uint8_t *)native_game_image.message_queue)
