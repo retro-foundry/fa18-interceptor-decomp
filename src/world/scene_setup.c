@@ -37,12 +37,12 @@ static void take_scene_pointers(uint8_t input) {
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
     uint8_t *scene = native_game_image.model_descriptors[16].data;
-    Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
-    int16_t word = scene_ref->w0, at;
+    SceneDescriptor *scene_ref = ((SceneDescriptor *)scene);
+    int16_t word = scene_ref->x, at;
 
-    if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
+    if (word >= 0) word = (word & 0x4000) ? scene_ref->y : scene_ref->z;
     at = (int16_t)(word & 0xFFF);
-    player_record()->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((Shape_w0_w2_w4_b6 *)(scene))->b6 + ((int32_t)at))) & 0x0F);
+    player_record()->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((SceneDescriptor *)(scene))->attributes + ((int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */
@@ -84,8 +84,8 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
-    x += (int32_t)((uint32_t)(int32_t)((Shape_w0_w2 *)pair)->w0 << 10);
-    z += (int32_t)((uint32_t)(int32_t)((Shape_w0_w2 *)pair)->w2 << 10);
+    x += (int32_t)((uint32_t)(int32_t)((Point2 *)pair)->x << 10);
+    z += (int32_t)((uint32_t)(int32_t)((Point2 *)pair)->y << 10);
     dx = (int32_t)((uint32_t)(int32_t)v[3] << 10) + (int32_t)((uint32_t)(int32_t)tail[0] << 4);
     dz = (int32_t)((uint32_t)(int32_t)v[4] << 10) + (int32_t)((uint32_t)(int32_t)tail[1] << 4);
     record->position[1] = 0x708;

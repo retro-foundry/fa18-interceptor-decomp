@@ -219,7 +219,7 @@ static int polygon_contains_record(ControlRecord *record, const Point2 *vertices
 static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint16_t offset = 0;
     for (;;) {
-        Shape_w0_w2 *entry = (((Shape_w0_w2 *)(((uint8_t *)native_game_image.region_shape_table) + ((int32_t)(int16_t)offset))));
+        const RegionShapeEntry *entry = (((const RegionShapeEntry *)(((uint8_t *)native_game_image.region_shape_table) + ((int32_t)(int16_t)offset))));
         int16_t fields[5];
         RegionShapePosition position;
         uint32_t magnitude;
@@ -227,7 +227,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         uint32_t polygon_address;
         const Point2 *polygon;
         unsigned i;
-        for (i = 0; i < 5; ++i) fields[i] = (*(GameWord *)((uint8_t *)&((Shape_w0_w2 *)(entry))->w2 + (2u * i)));
+        for (i = 0; i < 5; ++i) fields[i] = (*(GameWord *)((const uint8_t *)&entry->cell_x + (2u * i)));
         if (hooks && hooks->shape) hooks->shape(hooks->context, offset, fields);
         if (fields[0] == -1) {
             set_record_bit(record, 2, 0);
@@ -251,7 +251,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         magnitude = abs_long(arithmetic_right(position.origin[1] - record->position[2], 8));
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
-        selector = entry->w0;
+        selector = entry->descriptor_selector;
         polygon_address = (*(uint32_t *)((uint8_t *)&native_game_image.model_descriptors[16] + (int32_t)selector + 0x10u));
         polygon = (const Point2 *)((uint8_t *)(uintptr_t)(polygon_address));
         if (hooks && hooks->stream) hooks->stream(hooks->context, selector, (const uint8_t *)polygon);

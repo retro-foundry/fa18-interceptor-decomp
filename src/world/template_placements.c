@@ -83,7 +83,7 @@ static int16_t table_word(const void *table, int32_t offset) { return ((const Ta
 /* $C1D10C-$C1D272: three source-owned packs share the helper maps. */
 static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     TemplateContext c;
-    Shape_w0_w2 *terms;
+    Point2 *terms;
     int16_t mapped;
     c.hooks = hooks;
     native_game_image.derived_root = 0;
@@ -92,7 +92,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
         c.cache = ((uint8_t *)&native_game_image.alternate_list); c.context = ((uint16_t *)&native_game_image.alternate_offset_59B0);
         c.templates = template_directory[2]; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_z));
         c.origin_pairs = native_game_image.origin_pairs_b; c.translation_pairs = native_game_image.translation_pairs_b;
-        terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.grid_origin_x)); c.selector = ((int8_t)native_game_image.selector_b);
+        terms = ((Point2 *)((uint8_t *)&native_game_image.grid_origin_x)); c.selector = ((int8_t)native_game_image.selector_b);
     } else {
         c.root = &native_game_image.root_normal;
         if (!native_game_image.refresh_alternate && ((int32_t)native_game_image.target_point.l[1]) > -0xA000) {
@@ -106,9 +106,9 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.primary_list)); c.context = ((uint16_t *)&native_game_image.primary_offset);
         }
         c.origin_pairs = native_game_image.origin_pairs_a; c.translation_pairs = native_game_image.grid_adjust_words;
-        terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.condition_key_a)); c.selector = native_game_image.condition_byte_a;
+        terms = ((Point2 *)((uint8_t *)&native_game_image.condition_key_a)); c.selector = native_game_image.condition_byte_a;
     }
-    c.column_term = terms->w0; c.row_term = terms->w2;
+    c.column_term = terms->x; c.row_term = terms->y;
     mapped = table_byte(native_game_image.selector_map, c.selector);
     c.row_helpers = table_at(native_game_image.row_helpers, mapped * 8);
     c.group_helpers = table_at(native_game_image.group_helpers, mapped * 16);

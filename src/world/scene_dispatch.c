@@ -25,7 +25,7 @@ static uint8_t template_kind(const uint8_t *descriptor) {
 
     if (selector >= 0) selector = (selector & 0x4000) ? *(const int16_t *)(descriptor + 2) : *(const int16_t *)(descriptor + 4);
     offset = (uint16_t)selector & 0x0FFFu;
-    return (*(const uint8_t *)((const uint8_t *)&((const Shape_w0_w2_w4_b6 *)descriptor)->b6 + (offset))) & 15u;
+    return (*(const uint8_t *)((const uint8_t *)&((const SceneDescriptor *)descriptor)->attributes + (offset))) & 15u;
 }
 
 static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {

@@ -23,9 +23,9 @@ static void prepare_candidates(const Matrix3 *matrix) {
     int16_t y = (int16_t)((int16_t)((uint32_t)native_game_image.target_point.l[1] >> 16) >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
-        Shape_w0_w2 *input = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.display_candidate_inputs) + ((i * 4)))));
+        Point2 *input = (((Point2 *)(((uint8_t *)&native_game_image.display_candidate_inputs) + ((i * 4)))));
         uint8_t *out = ((uint8_t *)native_game_image.poly_vertex_words) + i * 0x20;
-        int16_t x = input->w0, z = input->w2;
+        int16_t x = input->x, z = input->y;
         for (row = 0; row < 3; ++row)
             (*(GameWord *)(out + ((int32_t)(row * 2))) = (int16_t)(rounded_product(x, y, z, (MatrixRow *)matrix->m[row])));
     }
@@ -41,8 +41,8 @@ static void output_pair(uint16_t **at, int16_t x, int16_t y) {
 static void relative_pairs(uint16_t **at, int16_t first, int16_t second) {
     uint8_t *a = ((uint8_t *)native_game_image.corner_screen + (int32_t)(int16_t)(first * 8));
     uint8_t *b = ((uint8_t *)native_game_image.corner_screen + (int32_t)(int16_t)(second * 8));
-    output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)a)->w0), (int16_t)(179 - ((Shape_w0_w2 *)a)->w2));
-    output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)b)->w0), (int16_t)(179 - ((Shape_w0_w2 *)b)->w2));
+    output_pair(at, (int16_t)(319 - ((Point2 *)a)->x), (int16_t)(179 - ((Point2 *)a)->y));
+    output_pair(at, (int16_t)(319 - ((Point2 *)b)->x), (int16_t)(179 - ((Point2 *)b)->y));
 }
 
 static int finish_selection(int accepted) {

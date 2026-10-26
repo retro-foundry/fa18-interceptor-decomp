@@ -35,15 +35,24 @@ GAME_FIELD_AT(LineSegment, y0, y0, 0x02);
 GAME_FIELD_AT(LineSegment, x1, x1, 0x04);
 GAME_FIELD_AT(LineSegment, y1, y1, 0x06);
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w2 {
-    int16_t w0; /* +00 */
-    int16_t w2; /* +02 */
-} Shape_w0_w2;
-GAME_RECORD_SIZE(Shape_w0_w2, 0x04);
-GAME_FIELD_AT(Shape_w0_w2, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w2, w2, w2, 0x02);
+/* A 16-byte entry of the region shape table (the polygons a region is made of): the selector of its model descriptor, then its position
+ * in cells, the index of its adjustment pair and its offsets; a cell of -1 ends the table and any other negative cell skips the entry. */
+typedef struct GAME_PACKED RegionShapeEntry {
+    int16_t descriptor_selector; /* +00: offset into the model descriptors */
+    int16_t cell_x; /* +02 */
+    int16_t cell_z; /* +04 */
+    int16_t adjustment; /* +06: index (times 4) into grid_adjust_words */
+    int16_t offset_x; /* +08 */
+    int16_t offset_z; /* +0A */
+    uint8_t unknown_0C[4];
+} RegionShapeEntry;
+GAME_RECORD_SIZE(RegionShapeEntry, 0x10);
+GAME_FIELD_AT(RegionShapeEntry, descriptor_selector, descriptor_selector, 0x00);
+GAME_FIELD_AT(RegionShapeEntry, cell_x, cell_x, 0x02);
+GAME_FIELD_AT(RegionShapeEntry, cell_z, cell_z, 0x04);
+GAME_FIELD_AT(RegionShapeEntry, adjustment, adjustment, 0x06);
+GAME_FIELD_AT(RegionShapeEntry, offset_x, offset_x, 0x08);
+GAME_FIELD_AT(RegionShapeEntry, offset_z, offset_z, 0x0A);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
@@ -224,19 +233,18 @@ GAME_RECORD_SIZE(Shape_w0_b7, 0x08);
 GAME_FIELD_AT(Shape_w0_b7, w0, w0, 0x00);
 GAME_FIELD_AT(Shape_w0_b7, b7, b7, 0x07);
 
-/* Placeholder: the offsets and widths the code reads through a pointer;
- * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w2_w4_b6 {
-    int16_t w0; /* +00 */
-    int16_t w2; /* +02 */
-    int16_t w4; /* +04 */
-    uint8_t b6; /* +06 */
-} Shape_w0_w2_w4_b6;
-GAME_RECORD_SIZE(Shape_w0_w2_w4_b6, 0x07);
-GAME_FIELD_AT(Shape_w0_w2_w4_b6, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w2_w4_b6, w2, w2, 0x02);
-GAME_FIELD_AT(Shape_w0_w2_w4_b6, w4, w4, 0x04);
-GAME_FIELD_AT(Shape_w0_w2_w4_b6, b6, b6, 0x06);
+/* A scene descriptor: the position of the scene (x, y, z) and then a table of attribute bytes (the low nibble is the detail shift). */
+typedef struct GAME_PACKED SceneDescriptor {
+    int16_t x; /* +00 */
+    int16_t y; /* +02 */
+    int16_t z; /* +04 */
+    uint8_t attributes[1]; /* +06: indexed by the entry's offset */
+} SceneDescriptor;
+GAME_RECORD_SIZE(SceneDescriptor, 0x07);
+GAME_FIELD_AT(SceneDescriptor, x, x, 0x00);
+GAME_FIELD_AT(SceneDescriptor, y, y, 0x02);
+GAME_FIELD_AT(SceneDescriptor, z, z, 0x04);
+GAME_FIELD_AT(SceneDescriptor, attributes, attributes, 0x06);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */

@@ -95,8 +95,8 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   native_game_image.line_style = (native_game_image.line_style & 0xFFFFu) | ((uint32_t)(uint16_t)(15) << 16);native_game_image.line_style = (native_game_image.line_style & 0xFFFF0000u) | (uint16_t)(0xffff);native_game_image.poly_complement = 0;
   for(unsigned pair=0;pair<3;++pair) {
    for(unsigned point=0;point<2;++point) {
-    w.x=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w0)+origin[0]);w.y=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w2)+origin[1]);
-    w.z=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w4)+origin[2]);stream+=6;
+    w.x=(uint16_t)(((uint16_t)((Point3 *)stream)->x)+origin[0]);w.y=(uint16_t)(((uint16_t)((Point3 *)stream)->y)+origin[1]);
+    w.z=(uint16_t)(((uint16_t)((Point3 *)stream)->z)+origin[2]);stream+=6;
     w=corner_rotate_view(w,NULL);
     ((int16_t *)&native_game_image.segment_points)[3*point] = (uint16_t)w.scratch;
     ((int16_t *)&native_game_image.segment_points)[3*point + 1] = (uint16_t)w.depth;((int16_t *)&native_game_image.segment_points)[3*point + 2] = (uint16_t)w.z;

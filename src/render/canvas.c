@@ -602,10 +602,10 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
     }
 #endif
     for(unsigned i=0;i<count;++i) {
-        Shape_w0_w2_w4 *const at = (((Shape_w0_w2_w4 *)((uint8_t *)&native_game_image.clip_input.vertex[i])));
-        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w0<<shift);
-        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w2<<shift);
-        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w4<<shift);
+        Point3 *const at = (((Point3 *)((uint8_t *)&native_game_image.clip_input.vertex[i])));
+        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->x<<shift);
+        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->y<<shift);
+        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->z<<shift);
     }
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     CanvasGeometry *geometry=NULL;

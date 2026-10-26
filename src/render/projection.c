@@ -194,7 +194,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
         uint16_t set = native_game_image.shape_point_sets[part + scale];
-        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)native_game_image.poly_vertex_words) + (2))));
+        Point2 *out = (((Point2 *)(((uint8_t *)native_game_image.poly_vertex_words) + (2))));
         int visible = 1;
 
         native_game_image.current_colour = kind ? k.colours[part] : 13;
@@ -211,8 +211,8 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
                 visible = 0;
                 break;
             }
-            out->w0 = (uint16_t)sx;
-            out->w2 = (uint16_t)sy;
+            out->x = (uint16_t)sx;
+            out->y = (uint16_t)sy;
             ++out;
         } while (kind != 3 && native_address((uint32_t)(uintptr_t)(out)) < POLY_VERTICES + 14);
         if (!visible) continue;

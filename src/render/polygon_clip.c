@@ -274,7 +274,7 @@ static int project(const ClipOutput *out) {
     const Point3 *src = ((Point3 *)native_game_image.corner_screen);
     uint8_t *dst = ((uint8_t *)native_game_image.poly_vertex_words);
     int i;
-    ((Shape_w0_w2 *)dst)->w0 = out->count;
+    ((Point2 *)dst)->x = out->count;
     dst += 2;
     for (i = 0; i < out->count; i++, src++) {
         ClipPoint p = get(src);
@@ -286,9 +286,9 @@ static int project(const ClipOutput *out) {
         divs_w((int32_t)p.y * 0x5A, p.z, &q, &r);
         y = (int16_t)(q + 0x5A);
         if (y < 0) y = 0; else if (y >= 0xB4) y = 0xB3;
-        Shape_w0_w2 *dst_ref = ((Shape_w0_w2 *)dst);
-        dst_ref->w0 = (int16_t)(0x13F - x);
-        dst_ref->w2 = (int16_t)(0xB3 - y);
+        Point2 *dst_ref = ((Point2 *)dst);
+        dst_ref->x = (int16_t)(0x13F - x);
+        dst_ref->y = (int16_t)(0xB3 - y);
         dst += 4;
     }
     return 1;
