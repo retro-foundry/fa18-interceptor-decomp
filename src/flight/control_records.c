@@ -86,9 +86,11 @@ void reset_player_record(void) {
     p->direction_x = 0;
     p->direction_y = 0;
     p->direction_z = 0;
-    p->pitch_yaw_rates = 0;
+    p->pitch_rate = 0;
+    p->yaw_rate = 0;
     p->roll_rate = 0;
-    p->pending_long = 0;
+    p->pending = 0;
+    p->previous_pending = 0;
     p->pending_sign = 0;
     p->controls = 0;
     p->phase_byte = 9;

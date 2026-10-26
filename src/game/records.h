@@ -249,21 +249,11 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t range; /* +4A */
     uint16_t maneuver_timer; /* +4C */
     uint16_t ground_height; /* +4E: height of the ground under the record (first probe) */
-    union GAME_PACKED {
-        uint32_t pending_long;
-        struct GAME_PACKED {
-            uint16_t pending;
-            uint16_t previous_pending;
-};
-    }; /* +50 */
+    uint16_t pending; /* +50 */
+    uint16_t previous_pending; /* +52 */
     int16_t pending_sign; /* +54 */
-    union GAME_PACKED {
-        uint32_t pitch_yaw_rates;
-        struct GAME_PACKED {
-            uint16_t pitch_rate;
-            int16_t yaw_rate;
-};
-    }; /* +56 */
+    uint16_t pitch_rate; /* +56 */
+    int16_t yaw_rate; /* +58 */
     uint16_t roll_rate; /* +5A */
     uint8_t unknown_5C[1];
     uint8_t zone; /* +5D */
@@ -380,10 +370,8 @@ GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
 GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
 GAME_FIELD_AT(ControlRecord, ground_height, ground_height, 0x4E);
 GAME_FIELD_AT(ControlRecord, pending, pending, 0x50);
-GAME_FIELD_AT(ControlRecord, pending_long, pending_long, 0x50);
 GAME_FIELD_AT(ControlRecord, previous_pending, previous_pending, 0x52);
 GAME_FIELD_AT(ControlRecord, pending_sign, pending_sign, 0x54);
-GAME_FIELD_AT(ControlRecord, pitch_yaw_rates, pitch_yaw_rates, 0x56);
 GAME_FIELD_AT(ControlRecord, pitch_rate, pitch_rate, 0x56);
 GAME_FIELD_AT(ControlRecord, yaw_rate, yaw_rate, 0x58);
 GAME_FIELD_AT(ControlRecord, roll_rate, roll_rate, 0x5A);

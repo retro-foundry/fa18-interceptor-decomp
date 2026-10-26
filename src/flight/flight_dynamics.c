@@ -312,7 +312,7 @@ candidate:
 resume_candidate: w=restore_rates(w,saved,h);
     if(w.child_equal) goto no_collision;
     w.detail=low_word(w.detail,(uint16_t)(native_game_image.stream_mode));
-    if(w.primary&32) { w.record->pitch_yaw_rates = 0; w.record->roll_rate = 0; }
+    if(w.primary&32) { w.record->pitch_rate = 0; w.record->yaw_rate = 0; w.record->roll_rate = 0; }
     if((uint16_t)w.primary==16) goto collision_position; if((uint16_t)w.primary!=32) goto collision_position;
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if(!(uint8_t)w.x) goto collision_position;
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); 
