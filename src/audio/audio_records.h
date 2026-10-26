@@ -51,8 +51,8 @@ typedef struct GAME_PACKED ChannelRecord {
     uint8_t **slot; /* +04: the VOICE_SLOTS entry of the channel */
     uint8_t *f08; /* +08 */
     uint32_t f0C; /* +0C */
-    uint16_t f10; /* +10 */
-    uint16_t f12; /* +12 */
+    uint16_t dma_on; /* +10: the DMACON word that starts the channel (SET, DMAEN and its AUD bit) */
+    uint16_t dma_off; /* +12: the DMACON word that stops it (its AUD bit) */
     uint16_t interrupt; /* +14 */
     uint16_t f16; /* +16 */
     uint32_t f18; /* +18 */
