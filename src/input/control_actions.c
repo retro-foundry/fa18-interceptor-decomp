@@ -145,7 +145,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
     if((record->object_type&0xf0)==0x30) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
-    int16_t phase=absolute_word(((int8_t)record->phase_byte));
+    int16_t phase=absolute_word(((int8_t)record->throttle_level));
     int16_t maximum=61,magnitude=control_sound_magnitude(record, phase);
     if(!magnitude) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;

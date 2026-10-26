@@ -172,7 +172,7 @@ void draw_record_72_readout(void) {
 }
 
 void draw_record_2b_readout(void) {
-    int16_t value = (int16_t)((int8_t)viewed()->phase_byte << 8);
+    int16_t value = (int16_t)((int8_t)viewed()->throttle_level << 8);
 
     if (value < 0) value = (int16_t)-value;
     value = display_value_to_draw(&native_game_image.byte_2b_shown, divu_word(value, 0x133));

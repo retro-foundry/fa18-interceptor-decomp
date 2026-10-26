@@ -158,7 +158,7 @@ void place_scene_root(void) {
     prepare_player_record();
     reset_player_record();
     native_game_image.context_record = 0;
-    player_record()->phase_byte = 9;
+    player_record()->throttle_level = 9;
     native_game_image.input_ticks[2] = 9 << 3;
     native_game_image.control_accumulator_companion = 9 << 3;
     native_game_image.fire_state = 0xFE;

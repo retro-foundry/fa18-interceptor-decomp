@@ -50,7 +50,7 @@ void native_practice_bot_update(NativeFrontend *game) {
     const int alt=(int)(me->position[1]>>8),lead_alt=(int)(lead->position[1]>>8);
     ++bot.decisions;
     if(!bot.started) { bot.started=1;bot.my_ground=alt;bot.lead_ground=lead_alt; }
-    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->angle_x),me->speed,me->phase_byte,lead->phase_byte,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01);
+    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->angle_x),me->speed,me->throttle_level,lead->throttle_level,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01);
     /* thrust: F8 is level 80%; presses while the flight starts are lost, so repeat until the aircraft moves */
     if(me->speed<500 && bot.decisions%20==1) { native_frontend_event(game,KEY_F8,1);native_frontend_event(game,KEY_F8,0); }
     /* The bot is behind the lead, so it copies a move when it reaches the place where the lead made it: the lead's states of the last
@@ -58,7 +58,7 @@ void native_practice_bot_update(NativeFrontend *game) {
      * heading corrected by the drift in altitude and heading. */
     Track *now=&bot.track[bot.decisions%HISTORY];
     now->x=(int32_t)lead->position[0]>>8;now->y=lead_alt;now->z=(int32_t)lead->position[2]>>8;
-    now->throttle=lead->phase_byte;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
+    now->throttle=lead->throttle_level;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
     const int32_t mx=(int32_t)me->position[0]>>8,mz=(int32_t)me->position[2]>>8;
     const Track *copy=now;int64_t best=-1;
     for(unsigned age=bot.decisions<HISTORY?bot.decisions-1:HISTORY-1;;--age) {
@@ -88,7 +88,7 @@ void native_practice_bot_update(NativeFrontend *game) {
     roll_to(game,me,bank);pitch_to(game,me,nose);
     /* throttle: once rolling (F8 got the aircraft moving, which is what starts the lead), copy the lead's throttle setting where it set it;
      * '=' raises and '-' lowers it */
-    if(me->speed>=500 && bot.mode==FOLLOW) { const int terr=copy->throttle-(int)me->phase_byte;hold(game,KEY_THROTTLE_UP,terr>2);hold(game,KEY_THROTTLE_DOWN,terr<-2); }
+    if(me->speed>=500 && bot.mode==FOLLOW) { const int terr=copy->throttle-(int)me->throttle_level;hold(game,KEY_THROTTLE_UP,terr>2);hold(game,KEY_THROTTLE_DOWN,terr<-2); }
     /* gear up once the lead and the bot are both off the ground */
     if(!bot.gear_up && lead_alt>bot.lead_ground+AIRBORNE_FT && alt>bot.my_ground+AIRBORNE_FT) { native_frontend_event(game,KEY_GEAR,1);native_frontend_event(game,KEY_GEAR,0);bot.gear_up=1; }
     /* The game prompts "TRIGGER FOR: <maneuver>" (messages $2E..$34, one per maneuver): the bot answers with the trigger, Space,

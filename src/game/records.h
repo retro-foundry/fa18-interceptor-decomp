@@ -76,7 +76,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t pitch_ramp; /* +28: stick Y response ramp, limit 20 */
     uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
     uint8_t roll_ramp; /* +2A: stick X response ramp, limit 60 */
-    uint8_t phase_byte; /* +2B */
+    uint8_t throttle_level; /* +2B: the throttle position, 0 to $78 (100%); the F keys set multiples of 12, a stream start sets $60 (80%) */
     uint16_t view_a; /* +2C */
     uint16_t view_b; /* +2E */
     uint16_t view_c; /* +30 */
@@ -155,7 +155,7 @@ GAME_FIELD_AT(ControlRecord, pitch_advance, pitch_advance, 0x26);
 GAME_FIELD_AT(ControlRecord, pitch_ramp, pitch_ramp, 0x28);
 GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
 GAME_FIELD_AT(ControlRecord, roll_ramp, roll_ramp, 0x2A);
-GAME_FIELD_AT(ControlRecord, phase_byte, phase_byte, 0x2B);
+GAME_FIELD_AT(ControlRecord, throttle_level, throttle_level, 0x2B);
 GAME_FIELD_AT(ControlRecord, view_a, view_a, 0x2C);
 GAME_FIELD_AT(ControlRecord, view_b, view_b, 0x2E);
 GAME_FIELD_AT(ControlRecord, view_c, view_c, 0x30);

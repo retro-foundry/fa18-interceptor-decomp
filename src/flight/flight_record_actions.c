@@ -69,13 +69,13 @@ static void play_flight_record_stream(FlightActionState w,const FlightActionHook
     if(!native_game_image.text_always) return;
     old=(uint8_t)(player_record()->f02w >> 8); player_record()->f02w &= (uint16_t)~(1u<<11); if(!(old&8)) goto choose_stream;
     saved_record = w.record; w.record->head = 0; w=consume_input(h,FA_RESET_STREAM_RECORD,w);
-w.record= saved_record; w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 0)) << 8); w.record->phase_byte = 0x60; w=consume_input(h,FA_BEGIN_STREAM,w);
+w.record= saved_record; w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 0)) << 8); w.record->throttle_level = 0x60; w=consume_input(h,FA_BEGIN_STREAM,w);
     w.stream=((uint8_t *)(uintptr_t)(native_game_image.maneuver_streams)); w.primary=byte_half(w.primary,(uint8_t)(native_game_image.player_phase_01)); w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary<<(3))); goto read_stream;
 choose_stream:
     w.stream=((uint8_t *)(uintptr_t)(native_game_image.maneuver_streams)); w.primary=byte_half(w.primary,(uint8_t)(native_game_image.player_phase_01)); w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary<<(3)));
     if((int16_t)w.primary>0) goto read_stream;
     if(native_game_image.mode_select!=2) goto read_stream;
-    w.record->phase_byte = 0x60; native_game_image.fire_state = (uint8_t)(0xfe); w.primary=(uint32_t)((*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary))));
+    w.record->throttle_level = 0x60; native_game_image.fire_state = (uint8_t)(0xfe); w.primary=(uint32_t)((*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary))));
     if(!w.primary) return; if((int32_t)w.primary<0) goto stream_end;
     if(((int16_t)native_game_image.menu_return_word)>20) goto stream_end; goto read_command;
 read_stream:
@@ -99,7 +99,7 @@ begin_next:
     native_game_image.command_status_byte = 0; 
     if(((int8_t)native_game_image.player_phase_01)>=7) {
         saved_record = w.record; w.record->head = 0; w=consume_input(h,FA_RESET_NEXT_RECORD,w);
-w.record= saved_record; w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 0)) << 8); w.record->phase_byte = 0x60;
+w.record= saved_record; w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 0)) << 8); w.record->throttle_level = 0x60;
     }
     w=consume_input(h,FA_NEXT_STREAM,w); goto choose_stream;
 }

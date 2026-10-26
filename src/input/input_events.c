@@ -132,7 +132,7 @@ void consume_changed_buttons(const InputEventHooks *h) {
         native_game_image.function_key_level = 0x77;
 
     } else {
-        level=native_game_image.control[0].phase_byte;
+        level=native_game_image.control[0].throttle_level;
 
         if ((int8_t)level>=0x78) {
             native_game_image.function_key_level = 0x79;

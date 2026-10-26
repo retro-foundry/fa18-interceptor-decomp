@@ -119,14 +119,14 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
             if (function && mode != 3 && mode != 1) {
                 if (function < 0) function = 0;
                 uint8_t trim = player->trim_period & 0x0F;
-                int8_t difference = (int8_t)(function - player->phase_byte);
+                int8_t difference = (int8_t)(function - player->throttle_level);
                 if (difference < 0) {
                     if (difference < -8 || trim < 2) set_throttle_input(2);
                     else set_throttle_input(0);
                 } else if (difference > 0) {
                     if (difference > 8 || trim < 2) set_throttle_input(1);
                     else set_throttle_input(0);
-                } else if (((int8_t)player->phase_byte) < 0x78 ||
+                } else if (((int8_t)player->throttle_level) < 0x78 ||
                            (((uint8_t)player->f02w) & 8) || !(((uint8_t)(player->f02w >> 8)) & 0x20)) {
                     release_throttle_keys();
                 }

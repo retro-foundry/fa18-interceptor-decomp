@@ -1038,7 +1038,7 @@ toggle_phase:
 /* Maneuver sequence arms. Shared countdown and attitude tests retain the
  * source's signed word comparisons and overlapping record-byte flags. */
 throttle_phase:
-    if(((int8_t)w.record->phase_byte)<96) (w.record->controls |= 1); else (w.record->controls &= 0xfc);
+    if(((int8_t)w.record->throttle_level)<96) (w.record->controls |= 1); else (w.record->controls &= 0xfc);
     if(((int16_t)w.record->speed)>=0x840) { w.record->kind = 36; w.record->maneuver_timer = 60; } goto toggle_phase;
 loop_countdown:
     ((void)0); if(((int16_t)w.record->maneuver_timer)>=0) goto toggle_phase;

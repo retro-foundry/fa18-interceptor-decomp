@@ -347,7 +347,7 @@ if((int16_t)w.value>=(int16_t)w.x) { working_add_word(&w.turn,h,FC_TURN_ADD_WORD
 if((int16_t)w.speed==(int16_t)w.record->target_speed) goto unchanged_heading;
     working_long(&w.turn,h,FC_TURN_LONG,(uint32_t)((int16_t)w.speed<(int16_t)w.record->target_speed?2:1)); goto publish_heading;
 no_heading:
-    w.record->phase_byte = 0;
+    w.record->throttle_level = 0;
 unchanged_heading:
     working_long(&w.turn,h,FC_TURN_LONG,0);
 publish_heading:

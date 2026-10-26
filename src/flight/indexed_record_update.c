@@ -10,8 +10,8 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-static uint8_t phase(ControlRecord *record) { return record->phase_byte; }
-static void set_phase(ControlRecord *record, uint8_t value) { record->phase_byte = value; }
+static uint8_t phase(ControlRecord *record) { return record->throttle_level; }
+static void set_phase(ControlRecord *record, uint8_t value) { record->throttle_level = value; }
 static uint16_t header(ControlRecord *record) { return record->f02w; }
 static void set_header(ControlRecord *record, uint16_t value) { record->f02w = value; }
 
@@ -136,7 +136,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
             else if (controls == 2) phase_fall(record, index, step);
 
             if (index == 0) {
-                int16_t clipped = ((int8_t)record->phase_byte);
+                int16_t clipped = ((int8_t)record->throttle_level);
                 if (clipped < 0) clipped = 0;
                 if (native_game_image.player_ready &&
                     (((int16_t)native_game_image.input_ticks[2]) >= 0x3C0 || distance < 0x10)) {
@@ -151,7 +151,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     }
 
     work->reference_distance = distance;
-    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)((int8_t)record->phase_byte) << 8);
+    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)((int8_t)record->throttle_level) << 8);
 }
 
 IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
@@ -244,7 +244,7 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
     uint8_t flags = record->state;
 
     bound = (int16_t)(bound - (bound >> 2));
-    if (!(flags & 0x08u) && ((int8_t)record->phase_byte) < 0x0C) bound = 0;
+    if (!(flags & 0x08u) && ((int8_t)record->throttle_level) < 0x0C) bound = 0;
     if (!(flags & 0x44u)) bound = (int16_t)(bound >> 1);
     else if (record->status & 1u) bound = 0;
     work->comparison_bound = bound;
@@ -342,7 +342,7 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     else *word_6c = (int16_t)value;
 
     if (use_bounded_decay) {
-        int32_t phase_value = ((int8_t)record->phase_byte);
+        int32_t phase_value = ((int8_t)record->throttle_level);
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
         else *word_6c = (int16_t)value;
     }

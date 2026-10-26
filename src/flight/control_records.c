@@ -93,7 +93,7 @@ void reset_player_record(void) {
     p->previous_pending = 0;
     p->pending_sign = 0;
     p->controls = 0;
-    p->phase_byte = 9;
+    p->throttle_level = 9;
     p->head = (uint16_t)(p->head & 0x7FFF);
     native_game_image.warning_causes = 0;
     native_game_image.event_bits = 0;
