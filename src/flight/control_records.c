@@ -827,10 +827,10 @@ void resolve_record_zone_view(ControlRecord *record) {
     if (!(((uint8_t)(record->head >> 8)) & 0x10u)) goto done;
     list = ((ZoneEntry *)native_game_image.post_input_record_list);
     for (;;) {
-        while (list->f00 >= 0) {
-            if ((list->f04 & 0xFFu) == native_game_image.stream_mode) {
+        while (list->marker >= 0) {
+            if ((list->record_index & 0xFFu) == native_game_image.stream_mode) {
                 Waypoint *view = (Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) +
-                             (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
+                             (int32_t)native_game_image.view_parameter_table[((int32_t)list->view_offset) / 2]);
                 set_record_view(record, view->cell_x, view->cell_z, view->x_fraction, view->z_fraction, (uint32_t)(int32_t)view->height);
                 record->view_link = 0xFF;
                 record->head = (uint16_t)((record->head & 0xFF00u) | (uint8_t)((uint8_t)(((uint8_t)record->head) & ~1u)));
@@ -1015,8 +1015,8 @@ int update_record_view(ControlRecord *record, ControlRecord *incoming_viewer, ui
     return 1;
 }
 
-void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
-    int16_t select = (int16_t)source->f04;
+void aim_record_at_view(ControlRecord *record, const SceneStreamEntry *source) {
+    int16_t select = (int16_t)source->source_word;
     int32_t elevation = 0, azimuth = 0, x, z;
 
     if (select < 0) {

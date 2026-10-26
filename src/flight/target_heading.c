@@ -27,8 +27,8 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     unsigned carry=0,i;
 
     for(;;) {
-        if(item->f00<0) { return -1; }
-        index=item->f04; ++item;
+        if(item->marker<0) { return -1; }
+        index=item->record_index; ++item;
         record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0])+(int32_t)(int16_t)(uint16_t)(index<<9));
         type=record->object_type; 
         if(type==0x15) continue;

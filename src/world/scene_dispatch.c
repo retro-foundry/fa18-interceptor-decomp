@@ -128,17 +128,17 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     set_record_orientation(record, 0, 0, 0);
 }
 
-int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previous_status) {
+int dispatch_scene_records(const SceneStreamEntry *entry, uint16_t count, int8_t previous_status) {
     uint32_t remaining = (uint32_t)count + 1u;
     int status = previous_status;
 
     while (remaining--) {
         int8_t incoming_status = previous_status;
-        const ZoneEntry *current = entry;
-        int16_t template_offset = current->f00;
-        uint8_t type = (uint8_t)current->f02;
-        uint16_t source_word = current->f04;
-        uint16_t flags = (uint16_t)current->f08;
+        const SceneStreamEntry *current = entry;
+        int16_t template_offset = current->template_offset;
+        uint8_t type = (uint8_t)current->type_word;
+        uint16_t source_word = current->source_word;
+        uint16_t flags = (uint16_t)current->flags_word;
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = control_record_at((int32_t)record_offset(index));
         ModelDescriptor *slot;
@@ -162,17 +162,17 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if (record->object_type == 0x15 && record->cell_x) continue;
         if (((uint8_t)record->head) & 0x40u) continue;
 
-        create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->f06), incoming_status);
+        create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->geometry_offset), incoming_status);
         status = 0;
         previous_status = 0;
     }
     return status;
 }
 
-int initialize_scene_record(const ZoneEntry *stream) {
+int initialize_scene_record(const SceneStreamEntry *stream) {
     int status = dispatch_scene_records(stream, 0, -2);
     if (status >= 0) {
-        uint16_t index = stream->f04 & 0x7Fu;
+        uint16_t index = stream->source_word & 0x7Fu;
         ControlRecord *record = control_record_at((int32_t)record_offset(index));
         aim_record_at_view(record, stream);
     }
@@ -213,7 +213,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     int16_t mode, variant, entry_offset, shift;
     const uint8_t *block;
     uint8_t *stream;
-    const ZoneEntry *entry;
+    const SceneStreamEntry *entry;
     int first = 1;
 
     format_date_line();
@@ -240,16 +240,16 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     shift = mode_offset();
     stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
     native_game_image.post_input_record_list = stream;
-    entry = (const ZoneEntry *)stream;
+    entry = (const SceneStreamEntry *)stream;
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
     for (;;) {
-        int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.scene_dispatch_limit);
+        int accepted = first || (int8_t)((uint16_t)entry->flags_word & 0x7Fu) <= ((int8_t)native_game_image.scene_dispatch_limit);
         if (hooks && hooks->scan) hooks->scan(entry, accepted, first, hooks->context);
         else if (accepted) (void)initialize_scene_record(entry);
         first = 0;
         ++entry;
-        if (entry->f00 < 0) break;
+        if (entry->template_offset < 0) break;
     }
     if (hooks && hooks->finished) hooks->finished(entry, hooks->context);
 }

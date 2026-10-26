@@ -82,7 +82,7 @@ void mark_record_pending(ControlRecord *record);
  * whose index goes to +$38 with bit 7. The record is then turned toward
  * that target's x and z, and nothing happens at all when the selector is
  * empty or the named record is not active (+$0 bit 6). */
-void aim_record_at_view(ControlRecord *record, const ZoneEntry *source);
+void aim_record_at_view(ControlRecord *record, const SceneStreamEntry *source);
 
 /* Store view parameters into a record at +$2C..+$37. */
 void set_record_view(ControlRecord *record, int16_t a, int16_t b, int16_t c, int16_t d, uint32_t e);

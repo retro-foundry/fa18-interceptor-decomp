@@ -248,8 +248,8 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
     for(;;) {
         uint16_t offset; ControlRecord *record;
 
-        if(list->f00<0) break;
-        offset=(uint16_t)(list->f04<<9); ++list;
+        if(list->marker<0) break;
+        offset=(uint16_t)(list->record_index<<9); ++list;
         record=control_record_at((int32_t)(int16_t)offset);
 
         if((record->object_type&0xf0u)!=0x10u) continue;

@@ -22,22 +22,36 @@ GAME_FIELD_AT(Waypoint, x_fraction, x_fraction, 0x04);
 GAME_FIELD_AT(Waypoint, z_fraction, z_fraction, 0x06);
 GAME_FIELD_AT(Waypoint, height, height, 0x08);
 
-/* A 10-byte zone entry. The first of a zone's entries holds its bounds (f00
- * left, f02 right, f04 top, f06 bottom) and the exit count (f08); each exit
- * that follows holds a record index in f04 and a view offset in f06. */
+/* A 10-byte zone entry. The first of a zone's entries is its header (bounds: left +00, right +02, top +04, bottom +06, and the exit
+ * count +08); each exit that follows holds a record index and a view offset, and a negative first word ends a list. */
 typedef struct GAME_PACKED ZoneEntry {
-    int16_t f00; /* +00 */
-    int16_t f02; /* +02 */
-    uint16_t f04; /* +04 */
-    int16_t f06; /* +06 */
-    int16_t f08; /* +08 */
+    int16_t marker; /* +00: negative ends the list (the header's left bound) */
+    int16_t reserved_02; /* +02: the header's right bound */
+    uint16_t record_index; /* +04: the exit's record (the low byte also names a stream mode); the header's top bound */
+    int16_t view_offset; /* +06: the exit's view offset in the view parameter table; the header's bottom bound */
+    int16_t reserved_08; /* +08: the header's exit count */
 } ZoneEntry;
 GAME_RECORD_SIZE(ZoneEntry, 0x0A);
-GAME_FIELD_AT(ZoneEntry, f00, f00, 0x00);
-GAME_FIELD_AT(ZoneEntry, f02, f02, 0x02);
-GAME_FIELD_AT(ZoneEntry, f04, f04, 0x04);
-GAME_FIELD_AT(ZoneEntry, f06, f06, 0x06);
-GAME_FIELD_AT(ZoneEntry, f08, f08, 0x08);
+GAME_FIELD_AT(ZoneEntry, marker, marker, 0x00);
+GAME_FIELD_AT(ZoneEntry, reserved_02, reserved_02, 0x02);
+GAME_FIELD_AT(ZoneEntry, record_index, record_index, 0x04);
+GAME_FIELD_AT(ZoneEntry, view_offset, view_offset, 0x06);
+GAME_FIELD_AT(ZoneEntry, reserved_08, reserved_08, 0x08);
+
+/* A 10-byte entry of a scene record stream (the placements a scene is built from); a negative first word ends the stream. */
+typedef struct GAME_PACKED SceneStreamEntry {
+    int16_t template_offset; /* +00: the template's offset; negative ends the stream */
+    int16_t type_word; /* +02: the record type in the low byte */
+    uint16_t source_word; /* +04: kind and source index */
+    int16_t geometry_offset; /* +06: the geometry table offset */
+    int16_t flags_word; /* +08: flags; the low seven bits are the admission rank */
+} SceneStreamEntry;
+GAME_RECORD_SIZE(SceneStreamEntry, 0x0A);
+GAME_FIELD_AT(SceneStreamEntry, template_offset, template_offset, 0x00);
+GAME_FIELD_AT(SceneStreamEntry, type_word, type_word, 0x02);
+GAME_FIELD_AT(SceneStreamEntry, source_word, source_word, 0x04);
+GAME_FIELD_AT(SceneStreamEntry, geometry_offset, geometry_offset, 0x06);
+GAME_FIELD_AT(SceneStreamEntry, flags_word, flags_word, 0x08);
 
 /* A row of the in-sight status table at $C2BB98: the word stored to a
  * record's +$4C and the kind it takes. */
