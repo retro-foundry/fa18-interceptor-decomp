@@ -95,7 +95,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
         terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.grid_origin_x)); c.selector = ((int8_t)native_game_image.selector_b);
     } else {
         c.root = &native_game_image.root_normal;
-        if (!native_game_image.refresh_alternate && ((int32_t)native_game_image.target_point.y) > -0xA000) {
+        if (!native_game_image.refresh_alternate && ((int32_t)native_game_image.target_point.l[1]) > -0xA000) {
             c.root = &native_game_image.root_derived; native_game_image.derived_root = 1;
         } else if (native_game_image.attitude_latch) c.root = &native_game_image.root_route;
         if (native_game_image.refresh_alternate) {

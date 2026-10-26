@@ -353,9 +353,9 @@ void transform_postflight_record(void) {
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->position[0]) >> 8);
-    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.y) - ((uint32_t)record->position[1])) >> 8);
-    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.z - record->position[2]) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.l[0]) - record->position[0]) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.l[1]) - ((uint32_t)record->position[1])) >> 8);
+    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.l[2] - record->position[2]) >> 8);
     {
         int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[1]));
         int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[2]));
@@ -382,12 +382,12 @@ void transform_postflight_record(void) {
     current[0] = (int32_t)((uint32_t)current[0] + record->position[0]);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position[1]));
     current[2] = (int32_t)((uint32_t)current[2] + record->position[2]);
-    native_game_image.postflight_vector_previous.x = ((uint32_t)native_game_image.postflight_vector_current.x);
-    native_game_image.postflight_vector_previous.y = ((uint32_t)native_game_image.postflight_vector_current.y);
-    native_game_image.postflight_vector_previous.z = native_game_image.postflight_vector_current.z;
-    native_game_image.postflight_vector_current.x = (uint32_t)current[0];
-    native_game_image.postflight_vector_current.y = (uint32_t)current[1];
-    native_game_image.postflight_vector_current.z = (uint32_t)current[2];
+    native_game_image.postflight_vector_previous.l[0] = ((uint32_t)native_game_image.postflight_vector_current.l[0]);
+    native_game_image.postflight_vector_previous.l[1] = ((uint32_t)native_game_image.postflight_vector_current.l[1]);
+    native_game_image.postflight_vector_previous.l[2] = native_game_image.postflight_vector_current.l[2];
+    native_game_image.postflight_vector_current.l[0] = (uint32_t)current[0];
+    native_game_image.postflight_vector_current.l[1] = (uint32_t)current[1];
+    native_game_image.postflight_vector_current.l[2] = (uint32_t)current[2];
 }
 
 void draw_postflight_variant(void) {

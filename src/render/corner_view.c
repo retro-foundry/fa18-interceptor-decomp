@@ -57,7 +57,7 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
  const ControlRecord *r=(const ControlRecord *)w.workspaces;
  const uint16_t projection_x=native_game_image.projection_words[0],projection_z=native_game_image.projection_words[2];
- const int32_t bias=(int32_t)native_game_image.target_point.y,height=(int32_t)r->f04l;
+ const int32_t bias=(int32_t)native_game_image.target_point.l[1],height=(int32_t)r->f04l;
  int32_t fraction_x=(int32_t)r->f00l>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
  uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_c-native_game_image.grid_origin_x)<<14);
  uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->view_d-native_game_image.grid_origin_z)<<14);

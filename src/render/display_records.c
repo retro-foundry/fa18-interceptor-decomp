@@ -20,7 +20,7 @@ static int16_t rounded_product(int16_t x, int16_t y, int16_t z, MatrixRow *row) 
 }
 
 static void prepare_candidates(const Matrix3 *matrix) {
-    int16_t y = (int16_t)((int16_t)((uint32_t)native_game_image.target_point.y >> 16) >> 2);
+    int16_t y = (int16_t)((int16_t)((uint32_t)native_game_image.target_point.l[1] >> 16) >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
         Shape_w0_w2 *input = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.display_candidate_inputs) + ((i * 4)))));

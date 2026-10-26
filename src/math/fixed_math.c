@@ -377,13 +377,13 @@ int flagged_slot_in_range(void) {
         if (!(slot->flags & 0x0001)) continue;
         if (!(slot->flags & 0x2000) && !native_game_image.context_select) return 0;
         record = control_record_at((int32_t)(int16_t)(slot->record << 9));
-        near = (int16_t)magnitude3(distance_part(((int32_t)record->position[0]), observer->position_x),
-                                   distance_part(record->position[1], observer->position_y),
-                                   distance_part(((int32_t)record->position[2]), observer->position_z));
+        near = (int16_t)magnitude3(distance_part(((int32_t)record->position[0]), observer->position[0]),
+                                   distance_part(record->position[1], observer->position[1]),
+                                   distance_part(((int32_t)record->position[2]), observer->position[2]));
         far = (int16_t)magnitude3(
-            distance_part(slot->x + (int32_t)((uint32_t)(int32_t)slot->cell_x << 22), observer->position_x),
-            distance_part(slot->y, observer->position_y),
-            distance_part(slot->z + (int32_t)((uint32_t)(int32_t)slot->cell_z << 22), observer->position_z));
+            distance_part(slot->x + (int32_t)((uint32_t)(int32_t)slot->cell_x << 22), observer->position[0]),
+            distance_part(slot->y, observer->position[1]),
+            distance_part(slot->z + (int32_t)((uint32_t)(int32_t)slot->cell_z << 22), observer->position[2]));
         return near > far ? 0 : 1;
     }
     return 0;

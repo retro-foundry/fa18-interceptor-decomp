@@ -84,7 +84,7 @@ if (index <= 0) return;
         e.header=half;
         e.shift=(uint16_t)(int16_t)native_game_image.shift_table[half];
         native_game_image.bound_shift = e.shift;
-        e.value=shifted(add32(e.record->position[1],((int32_t)native_game_image.target_point.y)),e.shift);
+        e.value=shifted(add32(e.record->position[1],((int32_t)native_game_image.target_point.l[1])),e.shift);
         native_game_image.position_level = e.value; native_game_image.position_valid = 1;
         e.prior_result=e.value; /* C1CDD0; distance leaves this value intact. */
         e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position[1],e.shift);
@@ -111,7 +111,7 @@ if (header==0xffffu) return;
         e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const ModelDescriptor *alternate_ref = (const ModelDescriptor *)e.descriptor;
         if ((int32_t)alternate_ref->routine<0 ||
-            (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
+            (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.l[1])<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
         native_game_image.extra = ((PlacementEntry *)record)->extra; native_game_image.stream_mode = header>>8; native_game_image.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;

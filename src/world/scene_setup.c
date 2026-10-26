@@ -93,9 +93,9 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
     z += dz;
     record->position[0] = (uint32_t)x;
     record->position[2] = (uint32_t)z;
-    native_game_image.target_point.x = (uint32_t)-dx;
-    native_game_image.target_point.z = (uint32_t)-dz;
-    native_game_image.target_point.y = 0xFFFFF8F8u;
+    native_game_image.target_point.l[0] = (uint32_t)-dx;
+    native_game_image.target_point.l[2] = (uint32_t)-dz;
+    native_game_image.target_point.l[1] = 0xFFFFF8F8u;
     record->x_fraction = (int16_t)(dx >> 8);
     record->z_fraction = (int16_t)(dz >> 8);
     record->height = 0xFFFFFFF9u;

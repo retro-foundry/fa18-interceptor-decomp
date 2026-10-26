@@ -628,9 +628,9 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
         a->object_fog_only=(flags&1) && (native_storage_load16(frame_bytes-0x80)&1);
-        const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.y);
+        const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.l[1]);
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
-        native_atmosphere_world_primitive(a,native_game_image.target_point.x,native_game_image.target_point.y,((int32_t)native_game_image.target_point.z));
+        native_atmosphere_world_primitive(a,native_game_image.target_point.l[0],native_game_image.target_point.l[1],((int32_t)native_game_image.target_point.l[2]));
     }
     if(native_game_image.projection_y>-0x140 && !native_game_image.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.distance_gate)<=0 || !(native_game_image.visit_clock&3)) &&
@@ -693,7 +693,7 @@ static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
 
 static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     /* C096CA: separate absolute ground descriptor and command stream. */
-    if(native_game_image.target_point.y<minimum_height) return 0;
+    if(native_game_image.target_point.l[1]<minimum_height) return 0;
     native_game_image.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.magnitude);
     native_storage_store16(frame_bytes-0x28,scaled_range());
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);int16_t code;
@@ -712,7 +712,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
     int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words[0]),shift),
-        (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words[2]),shift)};
+        (int16_t)shift_long(native_game_image.target_point.l[1]>>8,shift),shift_word(((int16_t)native_game_image.projection_words[2]),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     native_game_image.clip_input.shift = 0;
     for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
@@ -816,7 +816,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         return call->prior_result;
     }
     if(call->routine==PLACEMENT_MODEL_BELOW_CEILING) {
-        if(native_game_image.target_point.y>=-0x280000) return 0;
+        if(native_game_image.target_point.l[1]>=-0x280000) return 0;
         return native_model_draw(call->parameters,MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_GROUND_LOW) return ground_draw(MODEL_FRAME,-0x800000);

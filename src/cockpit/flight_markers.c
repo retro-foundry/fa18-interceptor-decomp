@@ -232,7 +232,7 @@ SceneLabelResult draw_scene_position_labels(void) {
     SceneLabelResult result = {0};
     if (V.mode_select != 1) return result;
     if ((int8_t)V.context_state < 5) return result;
-    if ((int32_t)V.target_point.y >= (int32_t)0xfe800000u) return result;
+    if ((int32_t)V.target_point.l[1] >= (int32_t)0xfe800000u) return result;
     ++V.postflight_prefix_tick;
 
     /* The labels are measured from the map origin, or from the viewed record's

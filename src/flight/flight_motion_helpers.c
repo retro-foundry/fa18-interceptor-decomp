@@ -29,7 +29,7 @@ static void add_projection(const MotionHooks *h,uint32_t *a,uint32_t v) {
 }
 static void load_position(MotionState *w,const void *a,const MotionHooks *h) {
     const Point3L *a_ref = a;
-    w->x=a_ref->x; w->y=a_ref->y; w->z=a_ref->z;
+    w->x=a_ref->l[0]; w->y=a_ref->l[1]; w->z=a_ref->l[2];
 }
 static void load_normal(MotionState *w,const void *a,const MotionHooks *h) {
     const Point3 *a_ref = a;

@@ -21,7 +21,7 @@ static void refresh_templates(const ContextRefreshHooks *hooks,unsigned bit) {
     hooks->consume(hooks->context,CONTEXT_REFRESH_TEMPLATES);
 }
 void refresh_context_packet(const ContextRefreshHooks *hooks) {
-    uint32_t guard=native_game_image.target_point.y;
+    uint32_t guard=native_game_image.target_point.l[1];
     uint8_t requests;
     if(!hooks || !hooks->consume) abort();
 

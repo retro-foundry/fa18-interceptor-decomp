@@ -386,7 +386,7 @@ void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, in
     *x = (int32_t)(((uint32_t)*x << 8) + ((record->position[0] & 0xFFFFF) >> shift));
     *z = (int32_t)(((uint32_t)*z << 8) + ((record->position[2] & 0xFFFFF) >> shift));
     *y = level >> shift;
-    native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.target_point.y) >> shift;
+    native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.target_point.l[1]) >> shift;
     native_game_image.position_valid = 1;
 }
 

@@ -603,8 +603,8 @@
 #define ORIGIN_ANGLE_HISTORY        0xC4592Au
 #define ORIGIN_CANDIDATE_TRIPLE     0xC45C56u
 #define SELECTOR_ORIGIN             0xC45C3Eu
-#define SELECTOR_ORIGIN_MIDDLE      ((uint8_t *)&native_game_image.observer.position_y)
-#define SELECTOR_ORIGIN_THIRD       ((uint8_t *)&native_game_image.observer.position_z)
+#define SELECTOR_ORIGIN_MIDDLE      ((uint8_t *)&native_game_image.observer.position[1])
+#define SELECTOR_ORIGIN_THIRD       ((uint8_t *)&native_game_image.observer.position[2])
 #define ORIGIN_NEGATED_COMPANION    0xC45C32u
 #define ORIGIN_SMOOTHED_DELTA       0xC45C4Au
 #define ORIGIN_AUXILIARY_DELTA      0xC45C4Eu

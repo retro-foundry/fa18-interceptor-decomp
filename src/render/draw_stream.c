@@ -1012,7 +1012,7 @@ int draw_square_faces(StreamPtr *stream) {
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
 static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height) {
-    int32_t level = ((int32_t)native_game_image.target_point.y), floor;
+    int32_t level = ((int32_t)native_game_image.target_point.l[1]), floor;
     uint8_t kind = record->state & 0xC0;
 
     if (kind != 0 && kind != 0xC0) return 0;

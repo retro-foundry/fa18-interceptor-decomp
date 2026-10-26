@@ -302,19 +302,9 @@ GAME_FIELD_AT(ControlRecord, fB8, fB8, 0xB8);
 
 /* A signed 32-bit point (a long[3] block such as TARGET_POINT). */
 typedef struct GAME_PACKED Point3L {
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            int32_t x; /* +00 */
-            int32_t y; /* +04 */
-            uint32_t z; /* +08 */
-        };
-        int32_t l[3]; /* x, y, z by index */
-    };
+    int32_t l[3]; /* x +00, y +04, z +08 */
 } Point3L;
 GAME_RECORD_SIZE(Point3L, 0x0C);
-GAME_FIELD_AT(Point3L, x, x, 0x00);
-GAME_FIELD_AT(Point3L, y, y, 0x04);
-GAME_FIELD_AT(Point3L, z, z, 0x08);
 
 /* One row of a 3x3 word matrix (8 fraction bits). */
 typedef struct GAME_PACKED MatrixRow {
@@ -374,22 +364,12 @@ typedef struct GAME_PACKED Observer {
     int32_t offset_x; /* +00 */
     int32_t offset_y; /* +04 */
     int32_t offset_z; /* +08 */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            int32_t position_x; /* +0C */
-            int32_t position_y; /* +10 */
-            int32_t position_z; /* +14 */
-        };
-        uint32_t position[3]; /* the same three longs by index */
-    };
+    int32_t position[3]; /* +0C: the world position, x +0C, y +10, z +14 */
 } Observer;
 GAME_RECORD_SIZE(Observer, 0x18);
 GAME_FIELD_AT(Observer, offset_x, offset_x, 0x00);
 GAME_FIELD_AT(Observer, offset_y, offset_y, 0x04);
 GAME_FIELD_AT(Observer, offset_z, offset_z, 0x08);
-GAME_FIELD_AT(Observer, position_x, position_x, 0x0C);
-GAME_FIELD_AT(Observer, position_y, position_y, 0x10);
-GAME_FIELD_AT(Observer, position_z, position_z, 0x14);
 
 /* A 3x3 matrix of longs, row by row (MATRIX_TRANSFORM_PRODUCT). */
 typedef struct GAME_PACKED Matrix3L {

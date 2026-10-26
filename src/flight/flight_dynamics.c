@@ -409,7 +409,7 @@ static DynamicsState damp_scene_velocity(DynamicsState w,uint8_t *address,uint32
 }
 static DynamicsState step_scene_velocity(DynamicsState w,uint8_t *address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
     const Point3L *velocity=(const Point3L *)address;
-    const uint32_t old[3]={(uint32_t)velocity->x,(uint32_t)velocity->y,velocity->z};
+    const uint32_t old[3]={(uint32_t)velocity->l[0],(uint32_t)velocity->l[1],velocity->l[2]};
     w=damp_scene_velocity(w,address,gravity,duplicate_x,h);
     w.primary=native_simulation_long(address,old[0],w.primary);
     w.detail=native_simulation_long((uint8_t *)(address)+4,old[1],w.detail);
