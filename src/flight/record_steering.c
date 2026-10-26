@@ -21,10 +21,10 @@ RecordSteeringState select_record_turn(RecordSteeringState w){
  if((uint8_t)w.selection==0x60){
   if(!(uint16_t)w.turn){return select_record_neutral(w);}
   if((int16_t)w.turn<0){
-   if((int16_t)w.turn>=w.record->f58){return select_record_neutral(w);}
+   if((int16_t)w.turn>=w.record->yaw_rate){return select_record_neutral(w);}
    w.selection=byte_part(w.selection,(0x40));
   }else{
-   if((int16_t)w.turn<=w.record->f58){return select_record_neutral(w);}
+   if((int16_t)w.turn<=w.record->yaw_rate){return select_record_neutral(w);}
    w.selection=byte_part(w.selection,(0x80));
   }
   w.turn=word_part(w.turn,(w.record->angle_z));
@@ -42,8 +42,8 @@ RecordSteeringState select_record_turn(RecordSteeringState w){
  return select_record_roll(w);
 }
 static RecordSteeringState pitch_selection(RecordSteeringState w){
- if((int16_t)w.turn<0)w.selection=(uint32_t)((int16_t)w.turn<((int16_t)w.record->f56w)?0x20:0);
- else w.selection=(uint32_t)((int16_t)w.turn>((int16_t)w.record->f56w)?0x10:0);
+ if((int16_t)w.turn<0)w.selection=(uint32_t)((int16_t)w.turn<((int16_t)w.record->pitch_rate)?0x20:0);
+ else w.selection=(uint32_t)((int16_t)w.turn>((int16_t)w.record->pitch_rate)?0x10:0);
  w.controls=byte_part(w.controls,(w.record->controls));
  w.controls=byte_part(w.controls,w.controls&((int16_t)w.controls<0?0xcf:3));w.controls=byte_part(w.controls,w.controls|(w.selection));
  w.record->controls = (uint8_t)w.controls;

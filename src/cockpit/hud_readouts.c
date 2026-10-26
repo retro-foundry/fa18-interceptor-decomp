@@ -258,7 +258,7 @@ void draw_load_readout(void) {
         rows = 0x12F2;
         x_origin = 0xA;
     }
-    load = ((int16_t)record->f56w);
+    load = ((int16_t)record->pitch_rate);
     load = (int16_t)(load + (load >> 3));
     if ((trim < 0 ? (int16_t)-trim : trim) > 1) load = (int16_t)(load + trim);
     load = (int16_t)(load >> 3);

@@ -312,7 +312,7 @@ candidate:
 resume_candidate: w=restore_rates(w,saved,h);
     if(w.child_equal) goto no_collision;
     w.detail=low_word(w.detail,(uint16_t)(native_game_image.stream_mode));
-    if(w.primary&32) { w.record->f56l = 0; w.record->f5A = 0; }
+    if(w.primary&32) { w.record->pitch_yaw_rates = 0; w.record->roll_rate = 0; }
     if((uint16_t)w.primary==16) goto collision_position; if((uint16_t)w.primary!=32) goto collision_position;
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if(!(uint8_t)w.x) goto collision_position;
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); 
@@ -986,17 +986,17 @@ apply_turn:
 turn_child: AP_WAIT(AP_AFTER_TURN);
 publish_turn:
     w.detail=low_byte(w.detail,(uint8_t)(w.record->object_type)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); 
-    if((uint8_t)w.detail!=16) { w.record->pending_sign = (uint16_t)w.y; w.record->f52 = 0; w.record->pending = 0; }
+    if((uint8_t)w.detail!=16) { w.record->pending_sign = (uint16_t)w.y; w.record->previous_pending = 0; w.record->pending = 0; }
     if(w.record->kind==8) w.primary=low_word(w.primary,asr_word(w.primary,1));
     w.record->f7E = (uint16_t)w.primary; goto finished;
 choose_roll_input:
     ((void)0);
     if(!(uint16_t)w.y) w.x=0;
-    else if((int16_t)w.y>0) { if((int16_t)w.y>w.record->f58) w.x=low_byte(w.x,(uint8_t)(128)); else w.x=0; }
-    else { if((int16_t)w.y<w.record->f58) w.x=low_byte(w.x,64); else w.x=0; }
+    else if((int16_t)w.y>0) { if((int16_t)w.y>w.record->yaw_rate) w.x=low_byte(w.x,(uint8_t)(128)); else w.x=0; }
+    else { if((int16_t)w.y<w.record->yaw_rate) w.x=low_byte(w.x,64); else w.x=0; }
     w.detail=low_byte(w.detail,(uint8_t)(w.record->controls)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(3))); w.detail=low_byte(w.detail,(uint8_t)(w.detail|(w.x))); w.record->controls = (uint8_t)w.detail;
     w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); if((uint8_t)w.primary==16) goto finished;
-    w.record->f52 = (uint16_t)w.y; w.record->pending_sign = 0; w.record->pending = 0; goto finished;
+    w.record->previous_pending = (uint16_t)w.y; w.record->pending_sign = 0; w.record->pending = 0; goto finished;
 pitch_control:
     w.y=(uint32_t)(w.x); if((int32_t)w.y<0) w.y=0u-w.y;
     w.primary=low_byte(w.primary,(uint8_t)(w.record->control_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(4)));
@@ -1020,10 +1020,10 @@ pitch_direction_ready:
 pitch_child: AP_WAIT(AP_AFTER_PITCH);
 publish_pitch:
     w.detail=low_byte(w.detail,(uint8_t)(w.record->object_type)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); if((uint8_t)w.detail==16) goto finished;
-    w.record->pending = (uint16_t)w.y; w.record->f52 = 0; w.record->pending_sign = 0; goto finished;
+    w.record->pending = (uint16_t)w.y; w.record->previous_pending = 0; w.record->pending_sign = 0; goto finished;
 aligned:
     w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); 
-    if((uint8_t)w.primary!=16) { w.record->pending = 0; w.record->f52 = 0; w.record->pending_sign = 0; }
+    if((uint8_t)w.primary!=16) { w.record->pending = 0; w.record->previous_pending = 0; w.record->pending_sign = 0; }
     w.primary=low_byte(w.primary,(uint8_t)(w.record->control_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(8)));
     if(!(uint8_t)w.primary) { (w.record->control_flags |= 2); (w.record->control_flags |= 32); goto latch_phase; }
     w.primary=low_word(w.primary,(uint16_t)((uint16_t)w.record->f96)); w.detail=low_word(w.detail,(uint16_t)((uint16_t)w.record->f9C)); w.x=low_word(w.x,(uint16_t)((uint16_t)w.record->fA2));

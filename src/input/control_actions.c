@@ -150,9 +150,9 @@ void update_control_actions(ControlSoundSink sink,void *context) {
     if(!magnitude) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
-    int16_t bank=absolute_word((int16_t)(((int16_t)record->f5A)>>4));
-    int16_t pitch=absolute_word((int16_t)(((int16_t)record->f56w)>>4));
-    if(bank<pitch) bank=(int16_t)(bank+(((int16_t)record->f56w)>>4));
+    int16_t bank=absolute_word((int16_t)(((int16_t)record->roll_rate)>>4));
+    int16_t pitch=absolute_word((int16_t)(((int16_t)record->pitch_rate)>>4));
+    if(bank<pitch) bank=(int16_t)(bank+(((int16_t)record->pitch_rate)>>4));
     if(phase>=120) phase=(int16_t)(phase-bank);
     else { phase=(int16_t)(phase+bank); if(phase>120) phase=120; }
     if(native_game_image.context_select) {

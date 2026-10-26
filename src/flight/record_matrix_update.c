@@ -137,7 +137,7 @@ static void smooth_record_velocity(ControlRecord *record, uint32_t d[8]) {
     int i;
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
-        uint16_t *field=(uint16_t *)&record->f56w+i;   /* the three velocity words +56, +58, +5A */
+        uint16_t *field=(uint16_t *)&record->pitch_rate+i;   /* the three velocity words +56, +58, +5A */
         const void *const at=field;const uint16_t before=*field;
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
@@ -160,7 +160,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_AFTER, d);
         }
         for(i=0;i<3;i++) {
-            const uint16_t *field=(const uint16_t *)&record->f56w+i;
+            const uint16_t *field=(const uint16_t *)&record->pitch_rate+i;
             d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(field,*field):*field);
         }
         return;
@@ -344,7 +344,7 @@ static void add_response_to_velocity(ControlRecord *record) {
 
     record->f03 = (uint8_t)(old | 0x04u);
     if (!(old & 0x04u) && !record->pitch_ramp) return;
-    velocity = (old & 0x04u) ? &record->f58 : (int16_t *)&record->f56w;
+    velocity = (old & 0x04u) ? &record->yaw_rate : (int16_t *)&record->pitch_rate;
     delta = native_game_image.matrix_side_zero_targets[6];
     if (*velocity < 0) delta = (int16_t)-delta;
     *velocity = (int16_t)(*velocity + native_simulation_delta(velocity,delta));
@@ -354,7 +354,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
     uint16_t speed = (uint16_t)(record->f26 +
                       (uint16_t)((int16_t)(0x50 - ((int16_t)record->f26)) >> 2));
     uint16_t angle = (uint16_t)(old_first + speed);
-    record->f56w = 0;
+    record->pitch_rate = 0;
     speed=native_simulation_word((uint8_t *)(record)+0x26,record->f26,speed);
     record->f26 = speed;
     if (sw(angle) >= 0x7080) angle = 0;
@@ -387,14 +387,14 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
             }
             threshold = (int16_t)(0x4650 - half);
             threshold = (int16_t)(((uint32_t)(uint16_t)threshold * 0x6Cu) >> 8);
-            threshold = (int16_t)(threshold + (int16_t)(((uint32_t)(uint16_t)(record->f22 >> 8) *
+            threshold = (int16_t)(threshold + (int16_t)(((uint32_t)(uint16_t)(record->depth_sin >> 8) *
                                                         (uint16_t)threshold) >> 6));
             if (threshold < ((int16_t)record->speed)) {
                 record->f26 = 0;
                 record->status = (uint8_t)(record->status & ~0x04u);
             } else {
                 record->status = (uint8_t)(record->status | 0x04u);
-                if (!(record->f56w | ((uint16_t)record->f58) | record->f5A) ||
+                if (!(record->pitch_rate | ((uint16_t)record->yaw_rate) | record->roll_rate) ||
                     (int16_t)(threshold >> 1) >= ((int16_t)record->speed)) {
                     angles[0] = speed_adjusted_first_angle(record, old_first);
                     goto write_orientation;

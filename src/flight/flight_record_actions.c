@@ -112,7 +112,7 @@ void advance_flight_record_stream(FlightActionState w,const FlightActionHooks *h
 }
 void advance_flight_record_control(FlightActionState w,const FlightActionHooks *h) {
     uint8_t saved_class,code,old;
-    w.primary=word_half(w.primary,(uint16_t)(w.record->f56w)); w.selector=word_half(w.selector,(uint16_t)(w.primary)); w.selector=word_half(w.selector,(uint16_t)((int16_t)w.selector>>(3))); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(w.selector))); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(native_game_image.load_trim))); w.primary=word_half(w.primary,(uint16_t)((int16_t)w.primary>>(3)));
+    w.primary=word_half(w.primary,(uint16_t)(w.record->pitch_rate)); w.selector=word_half(w.selector,(uint16_t)(w.primary)); w.selector=word_half(w.selector,(uint16_t)((int16_t)w.selector>>(3))); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(w.selector))); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(native_game_image.load_trim))); w.primary=word_half(w.primary,(uint16_t)((int16_t)w.primary>>(3)));
     if((int16_t)w.primary<0) { w.primary=word_half(w.primary,(uint16_t)(0u-w.primary)); }
     
     if((int16_t)w.primary>=78) { if(!test_byte(h,&native_game_image.magnitude_alert_latch)) { byte(h,&native_game_image.magnitude_alert_latch,1); w.primary=8; w=consume_input(h,FA_MAGNITUDE_ALERT,w); } }
@@ -169,7 +169,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.detail=*(GameLong *)w.coefficients; w.x=*(GameLong *)(w.coefficients + 4); w.y=*(GameLong *)(w.coefficients + 8); w.z=*(GameLong *)(w.coefficients + 12); w.product_a=*(GameLong *)(w.coefficients + 16);
 
     *(GameLong *)w.copy = w.detail; *(GameLong *)(w.copy + 4) = w.x; *(GameLong *)(w.copy + 8) = w.y; *(GameLong *)(w.copy + 12) = w.z; *(GameLong *)(w.copy + 16) = w.product_a;
-    w.record->f56w = 0; w.record->f58 = 0; w.record->f5A = 0; w.record->control_flags = 0; w.record->f03 &= (uint8_t)~(1u << 2);
+    w.record->pitch_rate = 0; w.record->yaw_rate = 0; w.record->roll_rate = 0; w.record->control_flags = 0; w.record->f03 &= (uint8_t)~(1u << 2);
     w.selector=byte_half(w.selector,(uint8_t)(w.record->object_type)); w.selector=byte_half(w.selector,w.selector&0xf0); 
     if((uint8_t)w.selector==48) { w.coefficients=((uint8_t *)(uintptr_t)(native_game_image.at_C23A26)); w.primary=0; if(w.record->object_type!=48) w.primary=1; }
     else {

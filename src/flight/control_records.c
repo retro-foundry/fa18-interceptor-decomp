@@ -60,9 +60,9 @@ static int16_t magnitude(int16_t v) { return (int16_t)(v < 0 ? -v : v); }
 
 RecordRateResult classify_record_rate(ControlRecord *record) {
     RecordRateResult result;
-    int16_t a=magnitude(((int16_t)record->f56w));
-    int16_t b=magnitude(record->f58);
-    int16_t c=magnitude(((int16_t)record->f5A));
+    int16_t a=magnitude(((int16_t)record->pitch_rate));
+    int16_t b=magnitude(record->yaw_rate);
+    int16_t c=magnitude(((int16_t)record->roll_rate));
     result.discarded_bit=(uint8_t)(((uint16_t)c>>1)&1u);
     c=(int16_t)(c>>2);
     result.quarter_rate=c;
@@ -86,8 +86,8 @@ void reset_player_record(void) {
     p->direction_x = 0;
     p->direction_y = 0;
     p->direction_z = 0;
-    p->f56l = 0;
-    p->f5A = 0;
+    p->pitch_yaw_rates = 0;
+    p->roll_rate = 0;
     p->pending_long = 0;
     p->pending_sign = 0;
     p->controls = 0;
@@ -100,10 +100,10 @@ void reset_player_record(void) {
     native_game_image.message_drawn = 0xFFFF;
 }
 
-void update_record_5a(ControlRecord *r) {
+void update_roll_rate(ControlRecord *r) {
     int16_t level = ((int16_t)r->angle_z);
-    if (level == 0) r->f5A = 0;
-    else r->f5A = level > 14400 ? 0x20 : -0x20;
+    if (level == 0) r->roll_rate = 0;
+    else r->roll_rate = level > 14400 ? 0x20 : -0x20;
 }
 
 void ease_record_26(int16_t target) {
@@ -244,7 +244,7 @@ static void ease_field(ControlRecord *record, int16_t *field, int16_t target, in
     const void *const key = field;
     *field = (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift));
     nudge_outside_dead_zone(record, field);
-    *field = (int16_t)(field==(int16_t *)&record->f5A?native_simulation_control_response(key,(uint16_t)v,(uint16_t)*field,(unsigned)shift):
+    *field = (int16_t)(field==(int16_t *)&record->roll_rate?native_simulation_control_response(key,(uint16_t)v,(uint16_t)*field,(unsigned)shift):
         native_simulation_word(key,(uint16_t)v,(uint16_t)*field));
 }
 
@@ -253,25 +253,25 @@ static void decay_control_response(ControlRecord *record,int16_t *field,int16_t 
     const void *const key = field;
     decay_toward_zero(field,shift);
     const int16_t v=(int16_t)before;
-    if(field==(int16_t *)&record->f5A && (v>15 || v<-15))
+    if(field==(int16_t *)&record->roll_rate && (v>15 || v<-15))
         *field=(int16_t)native_simulation_control_response(key,before,(uint16_t)*field,(unsigned)shift);
     else {
         *field=(int16_t)native_simulation_word(key,before,(uint16_t)*field);
-        if(field==(int16_t *)&record->f5A) native_simulation_response_clear(key);
+        if(field==(int16_t *)&record->roll_rate) native_simulation_response_clear(key);
     }
 }
 
 int16_t steer_record_56(ControlRecord *r, int16_t target) {
     if (!(r->f02w & 0x80) && r->f26 != 0 && target <= 0) return target;
     if (r->status & 0x04) target = (int16_t)(target >> 1);
-    ease_field(r, (int16_t *)&r->f56w, target, 2);
+    ease_field(r, (int16_t *)&r->pitch_rate, target, 2);
     return target;
 }
 
 int16_t steer_record_5a(ControlRecord *r, int16_t target) {
     target = five_eighths(target);
     if (r->status & 0x04) target = (int16_t)(target >> 1);
-    ease_field(r, (int16_t *)&r->f5A, target, r->object_type == 0x14 ? 2 : 1);
+    ease_field(r, (int16_t *)&r->roll_rate, target, r->object_type == 0x14 ? 2 : 1);
     return target;
 }
 
@@ -310,7 +310,7 @@ int16_t attitude_term(void) {
     if (angle_6a >= 0x3840) angle_6a = (int16_t)(0x7080 - angle_6a);
     if (angle_6a >= 0x1C20) angle_6a = (int16_t)(0x3840 - angle_6a);
     angle_6a = (int16_t)(angle_6a >> 3);
-    size_56 = ((int16_t)r->f56w);
+    size_56 = ((int16_t)r->pitch_rate);
     if (size_56 < 0) size_56 = (int16_t)-size_56;
     sum = (int16_t)(size_56 * 2 + angle_6a - angle_66);
     offset_18 = ((int32_t)native_game_image.reference_18) - r->position_y;
@@ -445,13 +445,13 @@ void update_record_56_from_66(ControlRecord *r) {
             r->f02w = (uint16_t)(flags | 0x40);
             if ((r->head & 0x1600) == 0x1000 && !(r->state & 0x02)) play_alert_tone(15);
         }
-        r->f56w = 0;
+        r->pitch_rate = 0;
         return;
     }
     shift = ((int16_t)r->target_speed) >= 0x6C0 ? 1 : 0;
     target = angle >= 0x3840 ? 0x40 : -0x40;
-    value = ((int16_t)r->f56w);
-    r->f56w = native_simulation_word((uint8_t *)(r)+0x56,(uint16_t)value,
+    value = ((int16_t)r->pitch_rate);
+    r->pitch_rate = native_simulation_word((uint8_t *)(r)+0x56,(uint16_t)value,
         (uint16_t)(value - (int16_t)((int16_t)(value - target) >> shift)));
 }
 
@@ -500,7 +500,7 @@ void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingSt
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
-    int16_t *value = &r->f58;
+    int16_t *value = &r->yaw_rate;
     int16_t old;
 
     target = five_eighths(target);
@@ -569,7 +569,7 @@ void update_matrix_side_record(void) {
             steer_record_56(record, target);
         } else if (record->status & 0x01) {
             update_record_56_from_66(record);
-            update_record_5a(record);
+            update_roll_rate(record);
         } else if (((int16_t)record->target_speed) > 0x300 &&
                    (((int16_t)record->angle_x) == 0 || ((int16_t)record->angle_x) > 0x6D60)) {
             if (x < 0) {
@@ -577,18 +577,18 @@ void update_matrix_side_record(void) {
                 steer_record_56(record, (int16_t)-(*(const GameWord *)((const uint8_t *)table + (int32_t)lane)));
             } else {
                 update_record_56_from_66(record);
-                update_record_5a(record);
+                update_roll_rate(record);
             }
         } else {
             update_record_56_from_66(record);
-            update_record_5a(record);
+            update_roll_rate(record);
         }
     } else {
         native_game_image.matrix_side_target_x = 0;
         if ((*header) & 0x80) {
             update_record_56_from_66(record);
-        } else if (((int16_t)record->f56w) != 0 && ((int16_t)record->f26) == 0) {
-            decay_control_response(record,(int16_t *)&record->f56w, index == 0 ? 2 : 1);
+        } else if (((int16_t)record->pitch_rate) != 0 && ((int16_t)record->f26) == 0) {
+            decay_control_response(record,(int16_t *)&record->pitch_rate, index == 0 ? 2 : 1);
         }
     }
 
@@ -598,10 +598,10 @@ void update_matrix_side_record(void) {
         if (!(record->state & 0x02) && ((int16_t)record->speed) != 0)
             ease_record_58(record, target);
         else
-            decay_control_response(record,&record->f58, 1);
+            decay_control_response(record,&record->yaw_rate, 1);
     } else if (z == 0 || !((*header) & 0x80)) {
         native_game_image.matrix_side_target_y = 0;
-        if (record->f58 != 0) decay_control_response(record,&record->f58, 1);
+        if (record->yaw_rate != 0) decay_control_response(record,&record->yaw_rate, 1);
     }
 
     if (z != 0) {
@@ -614,8 +614,8 @@ void update_matrix_side_record(void) {
         if (!((*header) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
         } else if ((record->state & 0x02) || ((int16_t)record->speed) == 0) {
-            decay_control_response(record,&record->f58, 1);
-            decay_control_response(record,(int16_t *)&record->f5A, 1);
+            decay_control_response(record,&record->yaw_rate, 1);
+            decay_control_response(record,(int16_t *)&record->roll_rate, 1);
         } else {
             int16_t angle = ((int16_t)record->angle_z);
             ease_record_58(record, target);
@@ -623,12 +623,12 @@ void update_matrix_side_record(void) {
                 (angle < 0x3840 ? z >= 0 : z <= 0))
                 steer_record_5a(record, (int16_t)-target);
             else
-                {record->f5A = 0;native_simulation_response_clear((uint8_t *)(record)+0x5a);}
+                {record->roll_rate = 0;native_simulation_response_clear((uint8_t *)(record)+0x5a);}
         }
     } else {
         native_game_image.matrix_side_target_z = 0;
-        if ((*header) & 0x80) update_record_5a(record);
-        if (((int16_t)record->f5A) != 0) decay_control_response(record,(int16_t *)&record->f5A, 1);
+        if ((*header) & 0x80) update_roll_rate(record);
+        if (((int16_t)record->roll_rate) != 0) decay_control_response(record,(int16_t *)&record->roll_rate, 1);
     }
 
     if (index != 0) return;

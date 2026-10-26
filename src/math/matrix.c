@@ -328,8 +328,8 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
         d5 = replace_low_word(d5, cosine);
     }
 
-    record->f22 = d4;
-    record->f24 = (uint16_t)d5;
+    record->depth_sin = d4;
+    record->depth_cos = (uint16_t)d5;
 
     d3 = replace_low_word(d3, d4);
     if (d4 < 0) d4 = (int16_t)-d4;
@@ -349,20 +349,20 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     if (d4 < 0) {
         d4 = (int16_t)-d4;
         if ((int16_t)d5 < 0) {
-            record->f52 = record->pending;
+            record->previous_pending = record->pending;
         } else if ((int16_t)d5 >= 0x100) {
             d6 = replace_low_word(d6, ((int16_t)record->pending));
-            d7 = replace_low_word(d7, ((int16_t)record->f52));
+            d7 = replace_low_word(d7, ((int16_t)record->previous_pending));
             if (((int16_t)d6 ^ (int16_t)d7) >= 0) {
                 d3 = replace_low_word(d3, (int16_t)-(int16_t)d3);
                 d5 = replace_low_word(d5, (int16_t)-(int16_t)d5);
             }
         }
     } else if ((int16_t)d5 > 0) {
-        record->f52 = record->pending;
+        record->previous_pending = record->pending;
     } else if ((int16_t)d5 <= -0x100) {
         d6 = replace_low_word(d6, ((int16_t)record->pending));
-        d7 = replace_low_word(d7, ((int16_t)record->f52));
+        d7 = replace_low_word(d7, ((int16_t)record->previous_pending));
         if (((int16_t)d6 ^ (int16_t)d7) >= 0) {
             d3 = replace_low_word(d3, (int16_t)-(int16_t)d3);
             d5 = replace_low_word(d5, (int16_t)-(int16_t)d5);

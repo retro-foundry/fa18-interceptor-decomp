@@ -49,7 +49,7 @@ void reset_player_record(void);
 
 /* +$5A = +$20 when this record's +$6A exceeds 14400, -$20 when it is
  * lower but nonzero, 0 when +$6A is zero. */
-void update_record_5a(ControlRecord *record);
+void update_roll_rate(ControlRecord *record);
 
 /* Current record: move +$26 an eighth of the way toward `target`. */
 void ease_record_26(int16_t target);

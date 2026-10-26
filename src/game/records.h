@@ -210,8 +210,8 @@ typedef struct GAME_PACKED ControlRecord {
     };
     uint8_t status; /* +20 */
     uint8_t f21; /* +21 */
-    int16_t f22; /* +22 */
-    uint16_t f24; /* +24 */
+    int16_t depth_sin; /* +22 */
+    uint16_t depth_cos; /* +24 */
     uint16_t f26; /* +26 */
     uint8_t pitch_ramp; /* +28: stick Y response ramp, limit 20 */
     uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
@@ -253,18 +253,18 @@ typedef struct GAME_PACKED ControlRecord {
         uint32_t pending_long;
         struct GAME_PACKED {
             uint16_t pending;
-            uint16_t f52;
+            uint16_t previous_pending;
 };
     }; /* +50 */
     int16_t pending_sign; /* +54 */
     union GAME_PACKED {
-        uint32_t f56l;
+        uint32_t pitch_yaw_rates;
         struct GAME_PACKED {
-            uint16_t f56w;
-            int16_t f58;
+            uint16_t pitch_rate;
+            int16_t yaw_rate;
 };
     }; /* +56 */
-    uint16_t f5A; /* +5A */
+    uint16_t roll_rate; /* +5A */
     uint8_t unknown_5C[1];
     uint8_t zone; /* +5D */
     uint8_t record_index; /* +5E: its own slot, written when a region spawns it */
@@ -354,8 +354,8 @@ GAME_FIELD_AT(ControlRecord, position_y, position_y, 0x18);
 GAME_FIELD_AT(ControlRecord, position_z, position_z, 0x1C);
 GAME_FIELD_AT(ControlRecord, status, status, 0x20);
 GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
-GAME_FIELD_AT(ControlRecord, f22, f22, 0x22);
-GAME_FIELD_AT(ControlRecord, f24, f24, 0x24);
+GAME_FIELD_AT(ControlRecord, depth_sin, depth_sin, 0x22);
+GAME_FIELD_AT(ControlRecord, depth_cos, depth_cos, 0x24);
 GAME_FIELD_AT(ControlRecord, f26, f26, 0x26);
 GAME_FIELD_AT(ControlRecord, pitch_ramp, pitch_ramp, 0x28);
 GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
@@ -381,12 +381,12 @@ GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
 GAME_FIELD_AT(ControlRecord, ground_height, ground_height, 0x4E);
 GAME_FIELD_AT(ControlRecord, pending, pending, 0x50);
 GAME_FIELD_AT(ControlRecord, pending_long, pending_long, 0x50);
-GAME_FIELD_AT(ControlRecord, f52, f52, 0x52);
+GAME_FIELD_AT(ControlRecord, previous_pending, previous_pending, 0x52);
 GAME_FIELD_AT(ControlRecord, pending_sign, pending_sign, 0x54);
-GAME_FIELD_AT(ControlRecord, f56l, f56l, 0x56);
-GAME_FIELD_AT(ControlRecord, f56w, f56w, 0x56);
-GAME_FIELD_AT(ControlRecord, f58, f58, 0x58);
-GAME_FIELD_AT(ControlRecord, f5A, f5A, 0x5A);
+GAME_FIELD_AT(ControlRecord, pitch_yaw_rates, pitch_yaw_rates, 0x56);
+GAME_FIELD_AT(ControlRecord, pitch_rate, pitch_rate, 0x56);
+GAME_FIELD_AT(ControlRecord, yaw_rate, yaw_rate, 0x58);
+GAME_FIELD_AT(ControlRecord, roll_rate, roll_rate, 0x5A);
 GAME_FIELD_AT(ControlRecord, zone, zone, 0x5D);
 GAME_FIELD_AT(ControlRecord, record_index, record_index, 0x5E);
 GAME_FIELD_AT(ControlRecord, stores, stores, 0x5F);
