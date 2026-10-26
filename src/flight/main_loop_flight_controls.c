@@ -70,11 +70,11 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     pointer=f.p44; v=value_word(h,pointer);
     if(!bit(h,v,7)) {
         record=native_game_image.current_record; n=value_long(h,record+62); n=shift_right(n,2);
-        m=((ControlRecord *)record)->direction_z; m=shift_right(m,2);
+        m=((ControlRecord *)record)->velocity[2]; m=shift_right(m,2);
         f.w8=(uint16_t)n; f.w12=(uint16_t)m;
         if((native_game_image.scene_root_ready != 0) && !f.w36) {
             n=value_long(h,record+62); n=shift_right(n,6);
-            m=((ControlRecord *)record)->direction_z; m=shift_right(m,6);
+            m=((ControlRecord *)record)->velocity[2]; m=shift_right(m,6);
             f.w8=(uint16_t)n; f.w12=(uint16_t)m;
         }
         v=f.w2; m=f.w8; 
@@ -205,7 +205,7 @@ advance_contact_timer:
         v=value_word(h,&native_game_image.render_flags_58D0); word(h,&native_game_image.render_flags_58D0,v&0xffef); (*(int32_t *)&native_game_image.control[0].fuel) = 0x61a80000;
     }
 clear_inherited_height:
-    player_record()->direction_y = 0;
+    player_record()->velocity[1] = 0;
 check_ground_speed:
     record=native_game_image.current_record; v=value_word(h,record+110); if((int16_t)v>=0x3c0) return;
     pointer=f.p44; v=value_word(h,pointer); word(h,pointer,v&0xefff); return;
@@ -387,7 +387,7 @@ autonomous_motion:
     working_byte(&w.speed,h,FC_SPEED_BYTE,(uint8_t)(native_game_image.context_aux)); w.speed=narrow_byte(w.speed,w.speed|native_game_image.post_input_event); if((uint8_t)w.speed) goto keep_record;
     working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(w.record->head)); w.speed=narrow_word(w.speed,w.speed&0x400);
     if((uint16_t)w.speed) { word(h,(uint8_t *)&((ControlRecord *)w.auxiliary)->f02w,((ControlRecord *)w.auxiliary)->f02w|32); goto clear_record; }
-    w.value=((uint32_t)w.record->direction_x); w.speed=w.record->direction_y; w.turn=w.record->direction_z;
+    w.value=((uint32_t)w.record->velocity[0]); w.speed=w.record->velocity[1]; w.turn=w.record->velocity[2];
     if((w.record->f00b & (1u << 7))) {
         working_word(&w.x,h,FC_X_WORD,(uint16_t)(w.record->maneuver_timer));
         if((int16_t)w.x>0) { if((int16_t)w.x<5) { value=w.record->maneuver_timer; w.record->maneuver_timer = (uint16_t)(value+native_simulation_delta((uint8_t *)(w.record)+76,-1)); } else w.record->maneuver_timer = 4; }
@@ -437,10 +437,10 @@ if((int32_t)w.z<(int32_t)w.y) { old=w.y; w.y=w.z; w.z=old; }
     if((int32_t)w.speed>-768) { w.speed-=60; }
     else { w.speed+=0xfffffd00; w.speed=shift_right(w.speed,1); }
 publish_autonomous_motion:
-    w.value=native_simulation_long((uint8_t *)(w.record)+62,((uint32_t)w.record->direction_x),w.value);
-    w.speed=native_simulation_long((uint8_t *)(w.record)+66,w.record->direction_y,w.speed);
-    w.turn=native_simulation_long((uint8_t *)(w.record)+70,w.record->direction_z,w.turn);
-    w.record->direction_x = w.value; w.record->direction_y = w.speed; w.record->direction_z = w.turn;
+    w.value=native_simulation_long((uint8_t *)(w.record)+62,((uint32_t)w.record->velocity[0]),w.value);
+    w.speed=native_simulation_long((uint8_t *)(w.record)+66,w.record->velocity[1],w.speed);
+    w.turn=native_simulation_long((uint8_t *)(w.record)+70,w.record->velocity[2],w.turn);
+    w.record->velocity[0] = w.value; w.record->velocity[1] = w.speed; w.record->velocity[2] = w.turn;
 if((int32_t)w.value<0) { w.value=0u-w.value; }
 if((int32_t)w.speed<0) { w.speed=0u-w.speed; }
 if((int32_t)w.turn<0) { w.turn=0u-w.turn; }

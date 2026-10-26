@@ -198,7 +198,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     last=w.record->position[2]; w.record->position[2] = last+w.detail;
     w.primary=word_half(w.primary,150); if(w.record->object_type!=0) w.primary=word_half(w.primary,200); w.record->maneuver_timer = (uint16_t)w.primary; w.record->f26 = 20;
     w.record->head = (uint16_t)(w.record->head|0x10c0); w.record->head = (uint16_t)(w.record->head|0x100); w.record->head = (uint16_t)(w.record->head|2); w.record->speed_offset_target = 0;
-    w.primary=word_half(w.primary,(uint16_t)(w.record->f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->direction_y = 0;
+    w.primary=word_half(w.primary,(uint16_t)(w.record->f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->velocity[1] = 0;
     w.record->f02w = w.record->f02w&0xff7f; w.record->view_a = 0xffff; native_game_image.update_mask = (uint8_t)(0x8c); w.record->view_link = w.source->view_link;
     w.primary=byte_half(w.primary,(uint8_t)(w.record->object_type)); w.primary=byte_half(w.primary,w.primary&0xf0); 
     if((uint8_t)w.primary!=48) {
@@ -208,9 +208,9 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     
     if(w.record->object_type!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     w.primary=word_half(w.primary,960); w=consume_input(h,FA_ACTION_NORMALISE,w);
-    w.primary=((uint32_t)w.record->direction_x); w.selector=w.record->direction_y; w.detail=w.record->direction_z;
+    w.primary=((uint32_t)w.record->velocity[0]); w.selector=w.record->velocity[1]; w.detail=w.record->velocity[2];
     w.z+=(uint32_t)(w.primary); w.product_a+=(uint32_t)(w.selector); w.product_b+=(uint32_t)(w.detail);
-    w.record->direction_x = w.z; w.record->direction_y = w.product_a; w.record->direction_z = w.product_b; w.record->maneuver_timer = 0xffec;
+    w.record->velocity[0] = w.z; w.record->velocity[1] = w.product_a; w.record->velocity[2] = w.product_b; w.record->maneuver_timer = 0xffec;
     initialized(h,w.record);
 }
 void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHooks *h) {

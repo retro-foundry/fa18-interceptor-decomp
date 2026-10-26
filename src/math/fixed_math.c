@@ -536,7 +536,7 @@ void seed_projection(void) {
         if (type == 0x30) { eye[1] = 1; eye[2] = -5; }
         else if (type == 0x11) { eye[1] = 5; eye[2] = 20; }
         for (i = 0; i < 3; i++) {
-            const MatrixRow *m = (const MatrixRow *)&r->matrix[3 * i];
+            const MatrixRow *m = (const MatrixRow *)&((int16_t *)&r->inverse)[3 * i];
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
             native_game_image.projection_origin.l[i] = r->position[i] + d[i];

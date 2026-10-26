@@ -20,9 +20,9 @@ void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *re
     if (result->class30) {
         result->tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
         result->old_azimuth = ((int16_t)record->heading);
-        result->x = record->direction_x;
-        result->y = ((int32_t)record->direction_y);
-        result->z = ((int32_t)record->direction_z);
+        result->x = record->velocity[0];
+        result->y = ((int32_t)record->velocity[1]);
+        result->z = ((int32_t)record->velocity[2]);
         result->snap = !(native_game_image.context_state | native_game_image.track_started);
         update_record_class30_matrix(record);
     } else {
@@ -275,8 +275,8 @@ int update_record_class30_matrix(ControlRecord *record) {
         }
         angle=native_simulation_angle((uint8_t *)(record)+0x6a,before,angle);
         record->angle_z = angle;
-        track_direction(&elevation, &azimuth, record->direction_x,
-                        ((int32_t)record->direction_y), ((int32_t)record->direction_z), 0x7D0);
+        track_direction(&elevation, &azimuth, record->velocity[0],
+                        ((int32_t)record->velocity[1]), ((int32_t)record->velocity[2]), 0x7D0);
         set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
         set_record_orientation(record, record->angle_x, record->heading, angle);

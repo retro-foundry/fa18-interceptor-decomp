@@ -174,14 +174,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t unknown_3B[1];
     uint8_t f3C; /* +3C */
     uint8_t history_length; /* +3D: samples in the position history */
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            int32_t direction_x; /* +3E: the direction it steers along (the matrix update tracks it, range $7D0) */
-            uint32_t direction_y; /* +42 */
-            uint32_t direction_z; /* +46 */
-        };
-        int32_t velocity[3]; /* the three longs by axis */
-    };
+    int32_t velocity[3]; /* +3E: the direction it steers along, by axis (the matrix update tracks it, range $7D0) */
     int16_t range; /* +4A */
     uint16_t maneuver_timer; /* +4C */
     uint16_t ground_height; /* +4E: height of the ground under the record (first probe) */
@@ -216,10 +209,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t detail_shift; /* +7D */
     int16_t f7E; /* +7E */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
-    union GAME_PACKED {
-        int16_t matrix[9]; /* the nine words, row by row */
-        Matrix3 inverse; /* +92: the inverse orientation matrix */
-    };
+    Matrix3 inverse; /* +92: the inverse orientation matrix */
     uint16_t fA4; /* +A4 */
     uint16_t fA6; /* +A6 */
     uint16_t fA8; /* +A8 */
@@ -271,9 +261,6 @@ GAME_FIELD_AT(ControlRecord, f39, f39, 0x39);
 GAME_FIELD_AT(ControlRecord, view_entry, view_entry, 0x3A);
 GAME_FIELD_AT(ControlRecord, f3C, f3C, 0x3C);
 GAME_FIELD_AT(ControlRecord, history_length, history_length, 0x3D);
-GAME_FIELD_AT(ControlRecord, direction_x, direction_x, 0x3E);
-GAME_FIELD_AT(ControlRecord, direction_y, direction_y, 0x42);
-GAME_FIELD_AT(ControlRecord, direction_z, direction_z, 0x46);
 GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
 GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
 GAME_FIELD_AT(ControlRecord, ground_height, ground_height, 0x4E);

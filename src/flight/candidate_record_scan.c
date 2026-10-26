@@ -267,7 +267,7 @@ CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *se
         int wrapped = 0;
         if (first < 0) {
             if (!pass && (selected->state & 0x40u))
-                selected->direction_y = 0;
+                selected->velocity[1] = 0;
             probe->edge_cursor = cursor;
             return CANDIDATE_EDGE_NEXT_PASS;
         }

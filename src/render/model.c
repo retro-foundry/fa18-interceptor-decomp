@@ -284,7 +284,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
             (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
         origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
-    for(int i=0;i<9;++i) native_game_image.bound_matrix[i] = (int16_t)(record->matrix[i]>>6);
+    for(int i=0;i<9;++i) native_game_image.bound_matrix[i] = (int16_t)(((int16_t *)&record->inverse)[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
     if(extra<0) missing("invalid hull counts C1F2D4",(uint32_t)(uintptr_t)(bound));
     const uint8_t *input=(const uint8_t *)bound+10;

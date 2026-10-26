@@ -83,9 +83,9 @@ void reset_player_record(void) {
     p->target_speed = 0;
     p->speed = 0;
     p->speed_offset = 0;
-    p->direction_x = 0;
-    p->direction_y = 0;
-    p->direction_z = 0;
+    p->velocity[0] = 0;
+    p->velocity[1] = 0;
+    p->velocity[2] = 0;
     p->pitch_rate = 0;
     p->yaw_rate = 0;
     p->roll_rate = 0;
@@ -661,7 +661,7 @@ static int true_sum_negative(int32_t a, int32_t b, int32_t c) {
 static int32_t column_dot(const ControlRecord *record, const int16_t v[3]) {
     int k;
     uint32_t sum = 0;
-    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)record->matrix[2 + 3 * k] * v[k]);
+    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)((int16_t *)&record->inverse)[2 + 3 * k] * v[k]);
     return (int32_t)sum;
 }
 
@@ -677,7 +677,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
             n[k] = (uint16_t)native_game_image.normalized[k];
-            axis[k] = target->matrix[2 + 3 * k];
+            axis[k] = ((int16_t *)&target->inverse)[2 + 3 * k];
         }
         facing = column_dot(viewer, n);
         if (true_sum_negative((int32_t)viewer->inverse.m[2][2] * n[2], (int32_t)viewer->inverse.m[0][2] * n[0],
