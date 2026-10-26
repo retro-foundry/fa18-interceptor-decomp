@@ -98,7 +98,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t pitch_rate; /* +56 */
     int16_t yaw_rate; /* +58 */
     uint16_t roll_rate; /* +5A */
-    uint8_t unknown_5C[1];
+    uint8_t unused_5C[1];
     uint8_t zone; /* +5D */
     uint8_t record_index; /* +5E: its own slot, written when a region spawns it */
     uint8_t stores; /* +5F: two four-bit store counts (the HUD shows the high and the low nibble) */

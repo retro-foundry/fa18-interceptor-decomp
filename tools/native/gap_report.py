@@ -10,7 +10,7 @@ import os, re, subprocess, sys, tempfile
 
 def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-    names = re.findall(r'^\s{4}uint8_t (unknown_[0-9A-Za-z_]+)\[(\d+)\];', open(os.path.join(root, 'src/game/game_vars.h')).read(), re.M)
+    names = re.findall(r'^\s{4}uint8_t ((?:unknown|unused)_[0-9A-Za-z_]+)\[(\d+)\];', open(os.path.join(root, 'src/game/game_vars.h')).read(), re.M)
     with tempfile.TemporaryDirectory() as tmp:
         c = os.path.join(tmp, 'offs.c')
         # members the image does not have are dropped by retrying
@@ -23,7 +23,7 @@ def main():
                 f.write('return 0;}\n')
             r = subprocess.run(['clang', '-m32', '-fms-extensions', '-Wno-microsoft-anon-tag', '-I', os.path.join(root, 'src'), c, '-o', os.path.join(tmp, 'offs')], capture_output=True, text=True)
             if r.returncode == 0: break
-            bad = set(re.findall(r"no member named '(unknown_[^']+)'", r.stderr))
+            bad = set(re.findall(r"no member named '((?:unknown|unused)_[^']+)'", r.stderr))
             if not bad - skip: sys.exit(r.stderr)
             skip |= bad
         unknown = [(n, int(o), int(l)) for n, o, l in (x.split() for x in subprocess.check_output([os.path.join(tmp, 'offs')], text=True).splitlines())]

@@ -504,3 +504,15 @@ pointer list is found (search the image for $C25576 as a base).
 Resolved: the eight longs at $C25576 are not a list of their own. `slide_table` starts at $C25572 and its entries are
 `SlideEntry {limit, rows}`: the first four are (4E, 50), (57, 59), (60, 62), (69, 6B), so the streams are the slide steps' limit
 and row-offset bytes. They are now `slide_step_bytes` (+554E, 36 bytes).
+
+## Marking unused fillers (2026-10-26)
+
+`imgdump=DIR:EVERY` (host/fa18.lua) saves the original's 512 KB game image every EVERY steps; `tools/native/gap_writes.py DIR`
+lists which `unknown_*` bytes ever change. Over the 3000-step demo1 (Amiberry, RTG build, every 10th step) 244 of 245 fillers
+(GameData gaps, the 16 ControlRecord and 20 RecordSlot fillers) never changed; only `unknown_C4591C` (3 of 12 bytes: pairs
+of words, +0/+4 constant, +8/+A varying) did. Fillers that the original never writes AND the native read trap never touched
+(demo1 and the practice flight) are renamed `unused_*` (183 GameData gaps, `ControlRecord.unused_5C`, `RecordSlot.unused_2A` and
+`unused_34`). "Unused" means unwritten and unread in those runs, not proven dead: a table initialised from the original image
+that a mission path reads would show as touched only if that path is run. The generator (`emit_game_data.py`) treats
+`.unused_` like `.unknown_`. This is a write sample every 10 steps, not a write trap; a real trap (Engine9000's `watch`) would
+also catch repeated and undone writes.

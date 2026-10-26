@@ -108,10 +108,10 @@ typedef struct GAME_PACKED RecordSlot {
     uint16_t started;                   /* +24: zero until the first step */
     uint16_t flags;                     /* +26: bit 0 live, bits 4 and 5 pick the damping, bit 13 always in range */
     uint16_t age;                       /* +28: how far the slot's effect has run (the corner view draws it while this is at most 58, growing as it rises) */
-    uint8_t unknown_2A[4];
+    uint8_t unused_2A[4];
     uint16_t record;                    /* +2E: index of the control record (shifted left by 9 it is its offset) */
     uint16_t cell_x, cell_z;            /* +30: the cell the slot sits in */
-    uint8_t unknown_34[12];
+    uint8_t unused_34[12];
 } RecordSlot;
 GAME_RECORD_SIZE(RecordSlot, 0x40);
 GAME_FIELD_AT(RecordSlot, x, x, 0x00);
