@@ -283,7 +283,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     for(int k=0;k<3;++k) {
         int32_t offset=k==1?native_game_image.position_level:
             (int32_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(origin)+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
-        origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes+DRAW_FRAME_AT(screen_x)+2*k,origin[k]);
+        origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes+DRAW_FRAME_AT(screen_origin)+2*k,origin[k]);
     }
     for(int i=0;i<9;++i) native_game_image.bound_matrix[i] = (int16_t)(((int16_t *)&record->inverse)[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
@@ -620,7 +620,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(shift_word(bound->far_distance,bound_shift)<native_game_image.magnitude) {extra=low;difference=0;}
     else if(shift_word(bound->mid_distance,bound_shift)<native_game_image.magnitude) {extra=high;difference=low-high;}
     native_storage_store16(frame_bytes-4,(int16_t)low);native_storage_store16(frame_bytes-6,(int16_t)difference);
-    native_storage_store16(frame_bytes-8,(int16_t)(extra+bound_shift));
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(view_shift),(int16_t)(extra+bound_shift));
     uint8_t flags=bound->draw_flags;frame_bytes[DRAW_FRAME_AT(draw_flags)]=flags;
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
@@ -707,7 +707,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     if(code==-1) return 0;
     uint8_t *const bound=((uint8_t *)*(const GamePointer *)stream);stream+=4;
     native_game_image.bound_record = bound;native_game_image.control_stream = stream;
-    int shift=native_game_image.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
+    int shift=native_game_image.header_byte&15;native_storage_store16(frame_bytes+DRAW_FRAME_AT(view_shift),(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;

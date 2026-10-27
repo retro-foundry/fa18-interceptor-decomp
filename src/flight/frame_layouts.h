@@ -18,7 +18,8 @@ typedef struct GAME_PACKED SceneMotionLocals {
     uint16_t player_x_fraction;         /* -1A: the player's x fraction, copied at the start */
     uint8_t unknown_18[2];
     uint32_t player_height;             /* -16: the player's height copy; its low half (-14) is then overwritten with the z fraction, as the original does */
-    uint8_t unknown_12[8];
+    uint16_t extent;                    /* -12: the word at motion_extent, compared against each axis in the overlap tests */
+    uint16_t reference[3];              /* -10: the three motion_reference_words, one per axis in the overlap tests */
     uint16_t records_seen;              /* -0A: record descriptors visited (at most 6) */
     uint16_t visited;                   /* -08: descriptors scanned */
     uint16_t limit;                     /* -06: the number of descriptors to scan (emitted count) */
@@ -35,6 +36,8 @@ GAME_FIELD_AT(SceneMotionLocals, plane_count, plane_count, 0x1E);
 GAME_FIELD_AT(SceneMotionLocals, mesh_retries, mesh_retries, 0x20);
 GAME_FIELD_AT(SceneMotionLocals, player_x_fraction, player_x_fraction, 0x22);
 GAME_FIELD_AT(SceneMotionLocals, player_height, player_height, 0x26);
+GAME_FIELD_AT(SceneMotionLocals, extent, extent, 0x2A);
+GAME_FIELD_AT(SceneMotionLocals, reference, reference, 0x2C);
 GAME_FIELD_AT(SceneMotionLocals, records_seen, records_seen, 0x32);
 GAME_FIELD_AT(SceneMotionLocals, visited, visited, 0x34);
 GAME_FIELD_AT(SceneMotionLocals, limit, limit, 0x36);
@@ -46,7 +49,8 @@ GAME_FIELD_AT(SceneMotionLocals, argument_index, argument_index, 0x44);
  * (flight/flight_motion_helpers.c): arguments above the frame base, locals
  * below it. */
 typedef struct GAME_PACKED ProjectSceneMotionFrame {
-    uint8_t unknown_00[8];
+    uint32_t saved_frame; /* +00: the caller's frame pointer */
+    uint32_t return_address; /* +04 */
     uint32_t slot_index; /* +08 */
 } ProjectSceneMotionFrame;
 GAME_RECORD_SIZE(ProjectSceneMotionFrame, 0x0C);
@@ -56,7 +60,8 @@ GAME_FIELD_AT(ProjectSceneMotionFrame, slot_index, slot_index, 0x08);
  * (flight/flight_record_actions.c): arguments above the frame base, locals
  * below it. */
 typedef struct GAME_PACKED NormaliseFlightRecordDirectionFrame {
-    uint8_t unknown_00[8];
+    uint32_t saved_frame; /* +00: the caller's frame pointer */
+    uint32_t return_address; /* +04 */
     uint32_t length_word; /* +08 */
     uint32_t vector_x; /* +0C */
     uint32_t vector_y; /* +10 */
@@ -72,7 +77,8 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, vector_z, vector_z, 0x14);
  * (flight/record_control_actions.c): arguments above the frame base, locals
  * below it. */
 typedef struct GAME_PACKED StartControlRecordAlertFrame {
-    uint8_t unknown_00[8];
+    uint32_t saved_frame; /* +00: the caller's frame pointer */
+    uint32_t return_address; /* +04 */
     uint32_t loop_count; /* +08: written into the voice's loop counters (VOICE_LOOP_COUNTERS, +24): the alert repeats 6 times */
     uint32_t volume; /* +0C: the integer part of the alert's volume (30 or 22), written shifted into the volume step */
 } StartControlRecordAlertFrame;

@@ -14,7 +14,7 @@
 typedef struct GAME_PACKED {
     int16_t from[3];       /* +00 */
     int16_t to[3];         /* +06 */
-    uint8_t unknown_0C[18];
+    int16_t between[3][3]; /* +0C: vertices 2 to 4 of the same bank (split_edge does not touch them) */
     int16_t halfway[3];    /* +1E */
     int16_t quarter[3];    /* +24 */
 } EdgePoints;

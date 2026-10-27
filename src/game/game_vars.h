@@ -810,7 +810,7 @@ typedef struct GAME_PACKED GameData {
     RecordSlot slot_table[20]; /* +5C72: the motion slots, one per control record index */
     uint8_t motion_reference_words[6]; /* +6172 */
     uint8_t slot_velocity_shifted[8]; /* +6178 */
-    uint16_t var_C46180; /* +6180 */
+    uint16_t motion_extent; /* +6180: the fourth word of the motion reference block; collide_scene_motion keeps it as its "extent" local */
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
     ControlRecord control[16]; /* $C46184: the sixteen control records */
     uint8_t workspace_bytes[524]; /* +8184: the sixteen 32-byte workspace records and what follows ($C48184-$C4838F) */

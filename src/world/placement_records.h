@@ -52,12 +52,13 @@ GAME_FIELD_AT(PlacementPlane, normal_z, normal_z, 0x0A);
 
 /* A triangle of an indexed model: three vertex offsets from the point table. */
 typedef struct GAME_PACKED IndexedFace {
-    uint8_t unknown_00[2];
+    uint16_t count; /* +00: the vertex count, as in the draw stream's indexed face */
     int16_t first; /* +02 */
     int16_t second; /* +04 */
     uint16_t third; /* +06 */
 } IndexedFace;
 GAME_RECORD_SIZE(IndexedFace, 0x08);
+GAME_FIELD_AT(IndexedFace, count, count, 0x00);
 GAME_FIELD_AT(IndexedFace, first, first, 0x02);
 GAME_FIELD_AT(IndexedFace, second, second, 0x04);
 GAME_FIELD_AT(IndexedFace, third, third, 0x06);

@@ -99,10 +99,10 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     uint8_t *in = (uint8_t *)bound + 0xA + (int32_t)first;
     uint8_t *out;
     uint8_t mode = bound->draw_flags;
-    TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
-    int down = (8 - frame_ref->scale) & 63, shift = frame_ref->shift & 63;
-    int32_t x = frame_ref->point_x + ((int32_t)native_game_image.shadow_offset[0]);
-    int32_t y = frame_ref->point_y, z = frame_ref->point_z + native_game_image.shadow_offset[2];
+    DrawFrame *frame_ref = ((DrawFrame *)((frame) - 150));
+    int down = (8 - frame_ref->scale) & 63, shift = frame_ref->view_shift & 63;
+    int32_t x = frame_ref->origin[0] + ((int32_t)native_game_image.shadow_offset[0]);
+    int32_t y = frame_ref->origin[1], z = frame_ref->origin[2] + native_game_image.shadow_offset[2];
 
     if (mode & 1) {
         y += native_game_image.shadow_offset[1];
@@ -114,8 +114,8 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             int16_t px = (int16_t)(((Point3 *)in)->x >> shift), py = (int16_t)(((Point3 *)in)->y >> shift);
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
             in += 6;
-            if (native_storage_load16((const uint8_t *)frame_ref - 1) & 1) {
-                view_transform(((Point3 *)(in - 6)), frame_ref->shift, (int16_t *)out);
+            if (native_storage_load16((const uint8_t *)frame_ref + offsetof(DrawFrame, camera_flags)) & 1) {
+                view_transform(((Point3 *)(in - 6)), frame_ref->view_shift, (int16_t *)out);
             } else {
                 rotate_store(((MatrixRow *)&native_game_image.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[3]), px, py, pz) + (int16_t)y), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[6]), px, py, pz) + (int16_t)z), (Point3 *)out);
             }
@@ -126,7 +126,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     x >>= down;
     y >>= down;
     z >>= down;
-    frame_ref->scaled_y = (uint16_t)y;
+    frame_ref->screen_origin[1] = (uint16_t)y;
     if (!(mode & 2)) {
         out = native_game_image.view_vertex_bytes + (int32_t)first;
         do {
@@ -148,11 +148,11 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
         in += 4;
         Point3 *out_ref = (Point3 *)out;
         out_ref->x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m[0][0]) + (uint32_t)((int32_t)pz * m->m[0][2])) >> 8) +
-                              frame_ref->view_offset_x);
+                              frame_ref->horizontal[0]);
         out_ref->y = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m[1][0]) + (uint32_t)((int32_t)pz * m->m[1][2])) >> 8) +
-                                  frame_ref->view_offset_y);
+                                  frame_ref->horizontal[1]);
         out_ref->z = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m[2][0]) + (uint32_t)((int32_t)pz * m->m[2][2])) >> 8) +
-                                  frame_ref->view_offset_z);
+                                  frame_ref->horizontal[2]);
         out += 6;
     } while (--count > 0);
 }

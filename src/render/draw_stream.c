@@ -109,7 +109,7 @@ frame_ref->result = 0; frame_ref->last_circle = 0;
         native_game_image.current_colour = (uint16_t)next_word(stream);
         uint16_t radius=(uint16_t)next_word(stream);
         if(radius&0x8000u) { frame_ref->last_circle = 1; radius&=0x7fffu; }
-        draw_scaled_view_circle((const Point3 *)point,frame_ref->scale,(int16_t)radius);
+        draw_scaled_view_circle((const Point3 *)point,frame_ref->view_shift,(int16_t)radius);
         frame_ref->result = (uint16_t)(frame_ref->result|(native_game_image.projected_pair.x!=-1 || native_game_image.projected_pair.y!=-1));
     }
     return frame_ref->result;
@@ -1082,14 +1082,14 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
         frame_ref->scaled_x = (uint32_t)frame_l(frame, F_X);
         frame_store_l(frame, F_POINT + 8, (uint32_t)frame_l(frame, F_Z));
     }
-    frame_ref->shift = (uint16_t)shift;
+    frame_ref->shadow_shift = (uint16_t)shift;
     {
         int down = (8 - frame_w(frame, F_SCALE)) & 63;
         int by = extra > 0 ? shift & 63 : 0;
         int32_t x = frame_l(frame, F_POINT) + (((int32_t)native_game_image.shadow_offset[0]) >> by);
         int32_t z = frame_l(frame, F_POINT + 8) + (native_game_image.shadow_offset[2] >> by);
         scaled_y = frame_l(frame, F_POINT + 4);
-        frame_ref->screen_x = (uint16_t)(x >> down);
+        frame_ref->screen_origin[0] = (uint16_t)(x >> down);
         frame_store_w(frame, F_ORIGIN + 2, (uint16_t)(scaled_y >> down));
         frame_store_w(frame, F_ORIGIN + 4, (uint16_t)(z >> down));
     }

@@ -56,16 +56,14 @@ typedef struct GAME_PACKED DrawFrame {
     int16_t range; /* +6E: the distance range the details are chosen by */
     int16_t eye[3]; /* +70: the viewer's position in the object's units (the negated origin >> 8) */
     int32_t origin[3]; /* +76: the model origin, per axis */
-    uint16_t screen_x; /* +82: the shadow's x in the projection's units; the next two words are y and z */
-    uint16_t local_12; /* +84: a6-0x12 */
-    uint16_t local_10; /* +86: a6-0x10 */
+    int16_t screen_origin[3]; /* +82: the model origin shifted down for the projection (draw_model stores it; the shadow uses x, transform_bound_points y) */
     uint16_t faces_left; /* +88 */
     uint8_t unknown_8A[2];
     int16_t pairs_left; /* +8C */
-    int16_t scale; /* +8E */
-    uint16_t local_06; /* +90: a6-0x6 */
+    int16_t view_shift; /* +8E: the bound shift plus the detail adjustment (draw_model stores it; circles and transform_bound_points shift by it) */
+    int16_t scale; /* +90: transform_bound_points shifts down by 8 minus this */
     uint8_t unknown_92[2];
-    uint16_t shift; /* +94: the bound shift plus extra */
+    uint16_t shadow_shift; /* +94: the bound shift plus extra (the shadow's own copy) */
     uint32_t saved_frame; /* +96: the caller's frame pointer (a6 itself) */
 } DrawFrame;
 GAME_RECORD_SIZE(DrawFrame, 0x9A);
@@ -105,47 +103,14 @@ GAME_FIELD_AT(DrawFrame, test_table, test_table, 0x6A);
 GAME_FIELD_AT(DrawFrame, range, range, 0x6E);
 GAME_FIELD_AT(DrawFrame, eye, eye, 0x70);
 GAME_FIELD_AT(DrawFrame, origin, origin, 0x76);
-GAME_FIELD_AT(DrawFrame, screen_x, screen_x, 0x82);
-GAME_FIELD_AT(DrawFrame, local_12, local_12, 0x84);
-GAME_FIELD_AT(DrawFrame, local_10, local_10, 0x86);
+GAME_FIELD_AT(DrawFrame, screen_origin, screen_origin, 0x82);
 GAME_FIELD_AT(DrawFrame, faces_left, faces_left, 0x88);
 GAME_FIELD_AT(DrawFrame, pairs_left, pairs_left, 0x8C);
-GAME_FIELD_AT(DrawFrame, scale, scale, 0x8E);
-GAME_FIELD_AT(DrawFrame, local_06, local_06, 0x90);
-GAME_FIELD_AT(DrawFrame, shift, shift, 0x94);
+GAME_FIELD_AT(DrawFrame, view_shift, view_shift, 0x8E);
+GAME_FIELD_AT(DrawFrame, scale, scale, 0x90);
+GAME_FIELD_AT(DrawFrame, shadow_shift, shadow_shift, 0x94);
 GAME_FIELD_AT(DrawFrame, saved_frame, saved_frame, 0x96);
 /* The byte offset of a DrawFrame field from the frame pointer. */
 #define DRAW_FRAME_AT(field) ((int)offsetof(DrawFrame, field) - 0x96)
-
-/* The stack frame transform_bound_points works in (render/view_transform.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED TransformBoundPointsFrame {
-    uint8_t mode_bits; /* +00: bit 0 picks view_transform over the matrix rotation for the bound points */
-    uint8_t unknown_01[6];
-    int16_t view_offset_x; /* +07 */
-    int16_t view_offset_y; /* +09 */
-    int16_t view_offset_z; /* +0B */
-    uint8_t unknown_0D[82];
-    int32_t point_x; /* +5F */
-    int32_t point_y; /* +63 */
-    int32_t point_z; /* +67 */
-    uint8_t unknown_6B[2];
-    uint16_t scaled_y; /* +6D */
-    uint8_t unknown_6F[8];
-    int16_t shift; /* +77 */
-    int16_t scale; /* +79 */
-} TransformBoundPointsFrame;
-GAME_RECORD_SIZE(TransformBoundPointsFrame, 0x7B);
-/* The base address points 0x7F bytes into TransformBoundPointsFrame: locals lie below it. */
-GAME_FIELD_AT(TransformBoundPointsFrame, mode_bits, mode_bits, 0x00);
-GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_x, view_offset_x, 0x07);
-GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_y, view_offset_y, 0x09);
-GAME_FIELD_AT(TransformBoundPointsFrame, view_offset_z, view_offset_z, 0x0B);
-GAME_FIELD_AT(TransformBoundPointsFrame, point_x, point_x, 0x5F);
-GAME_FIELD_AT(TransformBoundPointsFrame, point_y, point_y, 0x63);
-GAME_FIELD_AT(TransformBoundPointsFrame, point_z, point_z, 0x67);
-GAME_FIELD_AT(TransformBoundPointsFrame, scaled_y, scaled_y, 0x6D);
-GAME_FIELD_AT(TransformBoundPointsFrame, shift, shift, 0x77);
-GAME_FIELD_AT(TransformBoundPointsFrame, scale, scale, 0x79);
 
 #endif
