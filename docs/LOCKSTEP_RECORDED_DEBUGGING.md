@@ -516,3 +516,15 @@ of words, +0/+4 constant, +8/+A varying) did. Fillers that the original never wr
 that a mission path reads would show as touched only if that path is run. The generator (`emit_game_data.py`) treats
 `.unused_` like `.unknown_`. This is a write sample every 10 steps, not a write trap; a real trap (Engine9000's `watch`) would
 also catch repeated and undone writes.
+
+## Zeroing the unused blobs as a test (2026-10-27)
+
+`tools/native/data_unused.txt` now lists every `unused_*` blob (and the nested `scene_data.unused_*` ones); the generator leaves
+their bytes out of `src/data/game_data.c`, so the native image holds zeros there. If a recording still replays, the native does not
+read them in that run. First attempt: demo1 fell to 2793/3001 with `scene_data.unused_code_12CA` zeroed; the read trap showed a
+336-byte table at $C2ACA8 (`map_packet_low_filter_rows`) and a 36-byte table at $C2ADF8 (`map_packet_visibility_limits`) inside
+it, which are now carved out and keep their bytes. The 24,000-step recording then showed two single bytes at $C4578B and
+$C4578D that the native reads and writes (back to `unknown_*`, kept). With these, the zeroed build replays demo1 3001/3001,
+demo1_12000 12001/12001, demo1_24000 23072/24001 (it was 23064), menu_k3/k4/k5 at their usual counts, and game_data.c shrank from
+1.14 MB to 0.61 MB. Method for a new batch: add the names to the list, rebuild, replay every recording, run the trap with
+`FA18_READ_TRAP` and carve what it touches.

@@ -180,7 +180,10 @@ typedef struct GAME_PACKED GameData {
         int8_t cell_offsets[9][2]; /* +072E: nine (dx, dz) byte pairs: the 3x3 neighbourhood (no code names it by address; it is reached through offsets in scene_blocks) */
         int8_t cell_offsets_ring[16][2]; /* +0740: sixteen (dx, dz) pairs: the outer ring of the 5x5 neighbourhood */
         uint8_t visible_cell_lists[2922]; /* +0760: byte lists of small indices (0..$18; bit 7 marks the last of some lists, $FF ends others), reached through offsets in scene_blocks: probably the cells in view per viewer position and heading */
-        uint8_t unused_code_12CA[2346]; /* +12CA: original code up to the marker routines */
+        uint8_t unused_code_12CA[524]; /* +12CA: original code */
+        uint8_t map_packet_low_filter_rows[336]; /* +14D6 ($C2ACA8): four-byte rows of low-metric selector data (fa18_resolve_map_packet_low_filter_row) */
+        uint8_t map_packet_visibility_limits[36]; /* +1626 ($C2ADF8): big-endian words, indexed by a signed doubled index (fa18_resolve_map_packet_visibility_limit) */
+        uint8_t unused_code_164A[1450]; /* +164A: original code up to the marker routines */
         uint8_t unused_code_1BF4[1054]; /* +1BF4: original code up to the marker shape offsets */
         int16_t marker_shape_offsets[16]; /* +2012: C2B952's marker shapes, offsets from the table start to byte-triple streams */
         uint8_t b_2032[294];
@@ -392,9 +395,9 @@ typedef struct GAME_PACKED GameData {
     uint8_t context_aux; /* +5788: byte */
     uint8_t record_action_inactive; /* +5789: byte tested by the record-action dispatcher (C23xxx) */
     uint8_t record_view_flag; /* +578A: byte: selected viewer +$16 bit 2 at $C24150 */
-    uint8_t unused_C4578B[1];
+    uint8_t unknown_C4578B[1];
     uint8_t menu_context_flag; /* +578C: byte tested by C10DAE's bit-nine route */
-    uint8_t unused_C4578D[1];
+    uint8_t unknown_C4578D[1];
     uint8_t menu_context_flag_02; /* +578E */
     uint8_t menu_context_flag_03; /* +578F */
     uint8_t schedule_blocked; /* +5790: byte: active recorder blocks dispatch */

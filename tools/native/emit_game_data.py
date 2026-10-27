@@ -238,7 +238,7 @@ dropped_words = set()
 def emit(die, base, path):
     die = strip(die)
     t = die.tag
-    if path.startswith(('.unknown_', '.unused_')) and path[1:] in ZERO_LIST:
+    if path.rsplit('.', 1)[-1].startswith(('unknown_', 'unused_')) and path[1:] in ZERO_LIST:
         for w in range(base, base + size_of(die)):
             dropped_words.add(w)
         return
