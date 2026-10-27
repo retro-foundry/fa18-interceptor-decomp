@@ -210,7 +210,7 @@ static void initialize_special_scene_record(void) {
 
 void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     uint8_t raw_mode;
-    int16_t mode, variant, entry_offset, shift;
+    int16_t mode, variant, shift;
     const uint8_t *block;
     uint8_t *stream;
     const SceneStreamEntry *entry;
@@ -234,9 +234,9 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
         --variant;
         native_game_image.scene_dispatch_variant = variant;
     }
-    entry_offset = (int16_t)((mode - 1) * 12 + variant * 4);
-    block = SCENE_DISPATCH_TABLE + (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.scene_data + (int32_t)entry_offset));
-    native_game_image.scene_dispatch_admitted = (uint8_t)*(const int16_t *)((uint8_t *)&native_game_image.scene_data + (int32_t)entry_offset + 2);   /* the low byte of the entry's second word */
+    const SceneModeEntry *mode_entry = &native_game_image.scene_data.mode_entries[mode - 1][variant];
+    block = SCENE_DISPATCH_TABLE + (int32_t)mode_entry->block_offset;
+    native_game_image.scene_dispatch_admitted = (uint8_t)mode_entry->admitted;   /* the low byte of the entry's second word */
     shift = mode_offset();
     stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
     native_game_image.post_input_record_list = stream;

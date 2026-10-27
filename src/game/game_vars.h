@@ -167,8 +167,12 @@ typedef struct GAME_PACKED GameData {
     uint8_t *zone_areas[4]; /* +9720: the zone area table, four pointers (+9720 .. +972C) */
     int16_t zone_boxes[81]; /* the zone boxes and exits, words */
     struct GAME_PACKED {
-        int16_t w_0000[919];
-        uint8_t b_072E[5318];
+        SceneModeEntry mode_entries[10][3]; /* +0000: per mode (the last is the 0x7E and 0x7F modes) and variant, the offset of its scene block and its "admitted" word */
+        int16_t scene_blocks[859]; /* +0078: the scene blocks the entries point at: per block a table of stream offsets, then the streams of SceneStreamEntry */
+        int8_t cell_offsets[9][2]; /* +072E: nine (dx, dz) byte pairs: the 3x3 neighbourhood (no code names it by address; it is reached through offsets in scene_blocks) */
+        int8_t cell_offsets_ring[16][2]; /* +0740: sixteen (dx, dz) pairs: the outer ring of the 5x5 neighbourhood */
+        uint8_t visible_cell_lists[2922]; /* +0760: byte lists of small indices (0..$18; bit 7 marks the last of some lists, $FF ends others), reached through offsets in scene_blocks: probably the cells in view per viewer position and heading */
+        uint8_t unused_code_12CA[2346]; /* +12CA: original code up to the marker routines */
         uint8_t unused_code_1BF4[1054]; /* +1BF4: original code up to the marker shape offsets */
         int16_t marker_shape_offsets[16]; /* +2012: C2B952's marker shapes, offsets from the table start to byte-triple streams */
         uint8_t b_2032[294];

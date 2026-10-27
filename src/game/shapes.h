@@ -67,6 +67,15 @@ GAME_RECORD_SIZE(GroupSlot, 0x06);
 GAME_FIELD_AT(GroupSlot, entries, entries, 0x00);
 GAME_FIELD_AT(GroupSlot, count, count, 0x04);
 
+/* One entry of the scene dispatch table: the offset of a scene block (from the table start) and the word that goes to scene_dispatch_admitted. */
+typedef struct GAME_PACKED SceneModeEntry {
+    int16_t block_offset; /* +00 */
+    int16_t admitted; /* +02 */
+} SceneModeEntry;
+GAME_RECORD_SIZE(SceneModeEntry, 0x04);
+GAME_FIELD_AT(SceneModeEntry, block_offset, block_offset, 0x00);
+GAME_FIELD_AT(SceneModeEntry, admitted, admitted, 0x02);
+
 /* A scene descriptor: the position of the scene (x, y, z) and then a table of attribute bytes (the low nibble is the detail shift). */
 typedef struct GAME_PACKED SceneDescriptor {
     int16_t x; /* +00 */
