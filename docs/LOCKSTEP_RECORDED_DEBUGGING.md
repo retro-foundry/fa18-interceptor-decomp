@@ -330,7 +330,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - With address randomisation on, some runs of `menu_k4` diverged from step ~1950. Moving the game's allocation with a dummy `mmap` reproduced it at will
   (game below about 0xf77d0000) and a per-step hash of the game image, with pointer words masked, put the first difference at step 1949-1950: the demo
   aircraft's `state` got a bit written by `probe_record_regions` in one layout only.
-- Cause: `record_region_probe.c` read the map packet's directory and edge lists (`fa18_map_packet_packet_runtime_base_1c4`, a byte payload that
+- Cause: `record_region_probe.c` read the map packet's directory and edge lists (`map_packet_payload`, a byte payload that
   `world/map_packet_*.c` parse big-endian) with host-endian `int16_t`/`GameWord`/`Point2` reads. On a little-endian host the directory offsets were
   byte-swapped, so the walk followed garbage offsets out of the array into whatever lay next to it, which depends on where the allocations sit.
   It now reads the payload big-endian (`packet_word`/`packet_point`) like the other map packet code; five unpinned runs of k4 agree, and the numbers

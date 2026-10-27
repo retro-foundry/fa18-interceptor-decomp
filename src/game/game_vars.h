@@ -323,10 +323,10 @@ typedef struct GAME_PACKED GameData {
     int16_t scene_pose_table[41]; /* $C42A02 */
     int16_t context_position_presets[33]; /* $C42A54 */
     int16_t region_shape_table[265]; /* $C42A96 */
-    uint8_t at_C42A96_0212[452];
-    uint8_t fa18_map_packet_packet_runtime_base_1c4[5780]; /* +2E6C: the map packet payload: bytes, parsed big-endian by world/map_packet_*.c */
+    uint8_t map_packet_directory[452]; /* $C42CA8: read by initialize_normal_map_packet_directory */
+    uint8_t map_packet_payload[5780]; /* +2E6C: the map packet payload: bytes, parsed big-endian by world/map_packet_*.c */
     ModelDataC model_data_c; /* +4500: models among the variables */
-    uint8_t at_C45624[52]; /* +5624 */
+    uint8_t matrix_product_tuple[52]; /* +5624: written by build_fixed_matrix_product_tuple, read by initialize_callback_text_state */
     uint32_t fixed_readout_altitude; /* +5658: long: set at startup from C53B60(2); the altitude readout shows it (capped at 99999) while fixed_readouts is set */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
     uint8_t *long_table; /* +5660: long: address of a 16-long table */
@@ -1077,7 +1077,7 @@ GAME_FIELD_AT(GameData, panel_plane_images, panel_plane_images, 0x309A6);
 GAME_FIELD_AT(GameData, matrix_side_alt_targets, matrix_side_alt_targets, 0x3D70C);
 GAME_FIELD_AT(GameData, depth_table, depth_table, 0x41130);
 GAME_FIELD_AT(GameData, scene_pose_table, scene_pose_table, 0x42A02);
-GAME_FIELD_AT(GameData, fa18_map_packet_packet_runtime_base_1c4, fa18_map_packet_packet_runtime_base_1c4, 0x42E6C);
+GAME_FIELD_AT(GameData, map_packet_payload, map_packet_payload, 0x42E6C);
 GAME_FIELD_AT(GameData, fixed_altitude, fixed_altitude, 0x4565C);
 GAME_FIELD_AT(GameData, long_table, long_table, 0x45660);
 GAME_FIELD_AT(GameData, context_map_middle_cache, context_map_middle_cache, 0x45664);
@@ -1470,7 +1470,7 @@ GAME_FIELD_AT(GameData, circle_spans_ptr, circle_spans_ptr, 0x4FE1C);
 GAME_FIELD_AT(GameData, master_volume, master_volume, 0x4FF26);
 GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
 GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
-GAME_FIELD_AT(GameData, at_C45624, at_C45624, 0x45624);
+GAME_FIELD_AT(GameData, matrix_product_tuple, matrix_product_tuple, 0x45624);
 GAME_FIELD_AT(GameData, saved_context_select, saved_context_select, 0x45834);
 GAME_FIELD_AT(GameData, motion_reference_words, motion_reference_words, 0x46172);
 GAME_FIELD_AT(GameData, slot_velocity_shifted, slot_velocity_shifted, 0x46178);

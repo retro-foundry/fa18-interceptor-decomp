@@ -138,8 +138,8 @@ static RegionSegmentProbe probe_segment(ControlRecord *record, const Point2 *ver
 static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint32_t x = record->position[0], y = record->position[2];
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
-    int16_t offset = packet_word((uint8_t *)native_game_image.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index);
-    const uint8_t *cursor = ((uint8_t *)&native_game_image.fa18_map_packet_packet_runtime_base_1c4);
+    int16_t offset = packet_word((uint8_t *)native_game_image.map_packet_payload + (int32_t)(int16_t)index);
+    const uint8_t *cursor = ((uint8_t *)&native_game_image.map_packet_payload);
     if (hooks && hooks->directory)
         hooks->directory(hooks->context, record, x, y, index, offset);
     if (offset <= 0) {
