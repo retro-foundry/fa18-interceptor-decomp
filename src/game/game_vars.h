@@ -402,9 +402,9 @@ typedef struct GAME_PACKED GameData {
     uint8_t context_aux; /* +5788: byte */
     uint8_t record_action_inactive; /* +5789: byte tested by the record-action dispatcher (C23xxx) */
     uint8_t record_view_flag; /* +578A: byte: selected viewer +$16 bit 2 at $C24150 */
-    uint8_t unknown_C4578B[1];
+    uint8_t flag_block_pad_578B[1]; /* never referenced by the original; cleared with the neighbouring flags by the loop at $C090F2 */
     uint8_t menu_context_flag; /* +578C: byte tested by C10DAE's bit-nine route */
-    uint8_t unknown_C4578D[1];
+    uint8_t flag_block_pad_578D[1]; /* as 578B */
     uint8_t menu_context_flag_02; /* +578E */
     uint8_t menu_context_flag_03; /* +578F */
     uint8_t schedule_blocked; /* +5790: byte: active recorder blocks dispatch */
