@@ -3042,7 +3042,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t fa18_map_packet_packet_runtime_base_1c4[5780]; /* +2E6C: the map packet payload: bytes, parsed big-endian by world/map_packet_*.c */
     ModelDataC model_data_c; /* +4500: models among the variables */
     uint8_t at_C45624[52]; /* +5624 */
-    uint32_t var_C45658; /* +5658 */
+    uint32_t fixed_readout_altitude; /* +5658: long: set at startup from C53B60(2); the altitude readout shows it (capped at 99999) while fixed_readouts is set */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
     uint8_t *long_table; /* +5660: long: address of a 16-long table */
     uint32_t context_map_middle_cache; /* +5664 */
@@ -3332,7 +3332,7 @@ typedef struct GAME_PACKED GameData {
     uint32_t tick_fixed_offset; /* +5910 */
     uint32_t menu_time_saved; /* +5914: long: sample copied by C10CFE */
     uint32_t redraw_state_long; /* +5918: long */
-    uint8_t unknown_C4591C[12];
+    uint32_t blitter_waits[3]; /* +591C: per blit group, the busy-wait count in the low word and the largest seen in the high word (C2FDFE..C2FED0 count passes of the blitter-busy loop) */
     uint16_t menu_table_status; /* +5928: word returned by the source volume-info check */
     uint16_t origin_angle_history; /* +592A */
     uint16_t recorder_count; /* +592C: word: cleared when the recorder is reset ($C09266) */
@@ -4042,6 +4042,7 @@ GAME_FIELD_AT(GameData, menu_time_optional, menu_time_optional, 0x4590C);
 GAME_FIELD_AT(GameData, tick_fixed_offset, tick_fixed_offset, 0x45910);
 GAME_FIELD_AT(GameData, menu_time_saved, menu_time_saved, 0x45914);
 GAME_FIELD_AT(GameData, redraw_state_long, redraw_state_long, 0x45918);
+GAME_FIELD_AT(GameData, blitter_waits, blitter_waits, 0x4591C);
 GAME_FIELD_AT(GameData, menu_table_status, menu_table_status, 0x45928);
 GAME_FIELD_AT(GameData, origin_angle_history, origin_angle_history, 0x4592A);
 GAME_FIELD_AT(GameData, recorder_count, recorder_count, 0x4592C);
