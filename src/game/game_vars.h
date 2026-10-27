@@ -60,7 +60,10 @@ typedef struct GAME_PACKED GameData {
     int16_t display_candidate_inputs[8]; /* +D720: four source word pairs ($C0D752) */
     uint8_t unused_C0D730[1056];
     ModelDataB model_data_b; /* $C0DB50: models in a code gap */
-    uint8_t at_C0DDAE[8752]; /* $C0DDAE */
+    uint8_t unused_C0DDAE[10]; /* zeros */
+    uint32_t runtime_heap[4]; /* $C0DDB8: the original C runtime's allocator state, all cleared together by the routine at $C51E3C: two list heads, the free-list base header's next pointer (its address, $C0DDC0, is used as the list head) and the heap size in 8-byte units ($C0DDC4); the native allocates on the host and never touches them */
+    uint8_t unused_C0DDC8[232]; /* zeros */
+    uint8_t unused_C0DEB0[8494]; /* original code: the matrix product routines, the map drawing helpers and the like */
     /* +FFDE: C0FECE's table of mode keys (9, 7D, 3, 2, 1, 7F), each with the BRA to its arm; scanned from the last */
     struct GAME_PACKED { uint32_t key; uint16_t branch; int16_t displacement; } mode_branch[6];
     /* $C1000E */
@@ -904,7 +907,7 @@ GAME_FIELD_AT(GameData, fade_palettes, fade_palettes, 0x8510);
 GAME_FIELD_AT(GameData, model_data_8, model_data_8, 0x8718);
 GAME_FIELD_AT(GameData, at_C089F0, at_C089F0, 0x89F0);
 GAME_FIELD_AT(GameData, model_data_b, model_data_b, 0xDB50);
-GAME_FIELD_AT(GameData, at_C0DDAE, at_C0DDAE, 0xDDAE);
+GAME_FIELD_AT(GameData, runtime_heap, runtime_heap, 0xDDB8);
 GAME_FIELD_AT(GameData, conditions_a, conditions_a, 0x9B48);
 GAME_FIELD_AT(GameData, conditions_b, conditions_b, 0x9D78);
 GAME_FIELD_AT(GameData, control_deltas, control_deltas, 0x1D764);

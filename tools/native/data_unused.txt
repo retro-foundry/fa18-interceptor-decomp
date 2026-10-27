@@ -11,6 +11,9 @@ unused_C08710
 unused_C09DD4
 unused_C0A4CC
 unused_C0D730
+unused_C0DDAE
+unused_C0DDC8
+unused_C0DEB0
 unused_C1000E
 unused_C10010
 unused_CC11310
