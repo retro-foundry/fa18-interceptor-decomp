@@ -999,15 +999,15 @@ int draw_square_faces(StreamPtr *stream) {
 }
 
 /* Locals of the stream's caller that the shadow command reads and sets. */
-#define F_SHIFT_TOTAL (-2)   /* word */
-#define F_SCALE       (-6)   /* word */
-#define F_VERTEX_SHIFT (-8)  /* word */
-#define F_COUNT       (-0xE) /* word */
-#define F_ORIGIN      (-0x14)/* word[3] */
-#define F_X           (-0x20)/* long */
-#define F_Y           (-0x1C)/* long */
-#define F_Z           (-0x18)/* long */
-#define F_POINT       (-0x94)/* long[3] */
+#define F_SHIFT_TOTAL DRAW_FRAME_AT(shadow_shift)   /* word */
+#define F_SCALE       DRAW_FRAME_AT(scale)   /* word */
+#define F_VERTEX_SHIFT DRAW_FRAME_AT(view_shift)  /* word */
+#define F_COUNT       DRAW_FRAME_AT(faces_left) /* word */
+#define F_ORIGIN      DRAW_FRAME_AT(screen_origin)/* word[3] */
+#define F_X           DRAW_FRAME_AT(origin)/* long */
+#define F_Y           (DRAW_FRAME_AT(origin)+4)/* long */
+#define F_Z           (DRAW_FRAME_AT(origin)+8)/* long */
+#define F_POINT       DRAW_FRAME_AT(scaled_point)/* long[3] */
 
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
@@ -1074,12 +1074,12 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
     extra = (int16_t)((int16_t)((int32_t)(int16_t)((uint32_t)-top >> 16) >> 5) - shift);
     if (extra > 0) {
         shift = (int16_t)(shift + extra);
-        frame_ref->scaled_x = (uint32_t)(frame_l(frame, F_X) >> (extra & 63));
+        frame_ref->scaled_point[0] = (uint32_t)(frame_l(frame, F_X) >> (extra & 63));
         frame_store_l(frame, F_POINT + 4, (uint32_t)(top >> (shift & 63)));
         frame_store_l(frame, F_POINT + 8, (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
     } else {
         extra = 0;
-        frame_ref->scaled_x = (uint32_t)frame_l(frame, F_X);
+        frame_ref->scaled_point[0] = (uint32_t)frame_l(frame, F_X);
         frame_store_l(frame, F_POINT + 8, (uint32_t)frame_l(frame, F_Z));
     }
     frame_ref->shadow_shift = (uint16_t)shift;

@@ -12,9 +12,7 @@
  * their distance below a6; the rest is filler. model.c addresses it as frame + DRAW_FRAME_AT(field). */
 typedef struct GAME_PACKED DrawFrame {
     uint16_t magnitude; /* +00: set from the global magnitude when the model starts */
-    uint32_t scaled_x; /* +02: the point's x, shifted down by extra when the shadow is far */
-    uint32_t local_90; /* +06: a6-0x90 */
-    uint32_t local_8C; /* +0A: a6-0x8C */
+    int32_t scaled_point[3]; /* +02: the shadow's point (x, y, z), shifted down by extra when the shadow is far */
     uint8_t model_flags; /* +0E: copied from the bound record's first byte */
     uint8_t unknown_0F[1];
     int16_t origin_words[3]; /* +10: the model origin >> 8, per axis */
@@ -30,23 +28,15 @@ typedef struct GAME_PACKED DrawFrame {
     uint8_t unknown_33[1];
     uint16_t reject_first; /* +34: nonzero when the first surface may be rejected */
     uint8_t unknown_36[2];
-    uint16_t local_5E; /* +38: a6-0x5E */
+    uint16_t stream_colour; /* +38: the colour word of a lattice command (copied to current_colour) */
     uint8_t unknown_3A[4];
-    uint16_t local_58; /* +3E: a6-0x58 */
-    uint8_t unknown_40[4];
-    uint16_t local_52; /* +44: a6-0x52 */
-    uint16_t local_50; /* +46: a6-0x50 */
-    uint16_t local_4E; /* +48: a6-0x4E */
-    uint16_t local_4C; /* +4A: a6-0x4C */
-    uint8_t unknown_4C[4];
-    uint16_t local_46; /* +50: a6-0x46 */
-    uint16_t local_44; /* +52: a6-0x44 */
-    uint16_t local_42; /* +54: a6-0x42 */
-    uint16_t local_40; /* +56: a6-0x40 */
-    uint16_t local_3E; /* +58: a6-0x3E */
-    uint16_t local_3C; /* +5A: a6-0x3C */
-    uint16_t local_3A; /* +5C: a6-0x3A */
-    uint16_t local_38; /* +5E: a6-0x38 */
+    int16_t lattice_offset[3]; /* +3E: lattice commands: the running offset along edge_b (used halved) */
+    int16_t lattice_start_b[3]; /* +44: lattice commands: the start of the second family of lines */
+    int16_t lattice_start_a[3]; /* +4A: lattice commands: the start of the first family of lines */
+    int16_t edge_a[3]; /* +50: lattice commands: the first edge vector (second workspace point minus the corner) */
+    int16_t edge_b[3]; /* +56: lattice commands: the second edge vector (third point minus the corner) */
+    uint16_t second_pass_left; /* +5C: lattice commands: lines left in the second pass (starts as the stream count) */
+    uint16_t first_pass_left; /* +5E: lattice commands: lines left in the first pass (starts as the stream count) */
     uint8_t unknown_60[2];
     uint16_t failed; /* +62 */
     uint16_t tested; /* +64 */
@@ -69,9 +59,7 @@ typedef struct GAME_PACKED DrawFrame {
 GAME_RECORD_SIZE(DrawFrame, 0x9A);
 /* The base address points 0x96 bytes into DrawFrame: the frame pointer a6 is its +0x96. */
 GAME_FIELD_AT(DrawFrame, magnitude, magnitude, 0x00);
-GAME_FIELD_AT(DrawFrame, scaled_x, scaled_x, 0x02);
-GAME_FIELD_AT(DrawFrame, local_90, local_90, 0x06);
-GAME_FIELD_AT(DrawFrame, local_8C, local_8C, 0x0A);
+GAME_FIELD_AT(DrawFrame, scaled_point, scaled_point, 0x02);
 GAME_FIELD_AT(DrawFrame, model_flags, model_flags, 0x0E);
 GAME_FIELD_AT(DrawFrame, origin_words, origin_words, 0x10);
 GAME_FIELD_AT(DrawFrame, camera_flags, camera_flags, 0x16);
@@ -82,20 +70,14 @@ GAME_FIELD_AT(DrawFrame, horizontal, horizontal, 0x1E);
 GAME_FIELD_AT(DrawFrame, last_circle, last_circle, 0x28);
 GAME_FIELD_AT(DrawFrame, draw_flags, draw_flags, 0x32);
 GAME_FIELD_AT(DrawFrame, reject_first, reject_first, 0x34);
-GAME_FIELD_AT(DrawFrame, local_5E, local_5E, 0x38);
-GAME_FIELD_AT(DrawFrame, local_58, local_58, 0x3E);
-GAME_FIELD_AT(DrawFrame, local_52, local_52, 0x44);
-GAME_FIELD_AT(DrawFrame, local_50, local_50, 0x46);
-GAME_FIELD_AT(DrawFrame, local_4E, local_4E, 0x48);
-GAME_FIELD_AT(DrawFrame, local_4C, local_4C, 0x4A);
-GAME_FIELD_AT(DrawFrame, local_46, local_46, 0x50);
-GAME_FIELD_AT(DrawFrame, local_44, local_44, 0x52);
-GAME_FIELD_AT(DrawFrame, local_42, local_42, 0x54);
-GAME_FIELD_AT(DrawFrame, local_40, local_40, 0x56);
-GAME_FIELD_AT(DrawFrame, local_3E, local_3E, 0x58);
-GAME_FIELD_AT(DrawFrame, local_3C, local_3C, 0x5A);
-GAME_FIELD_AT(DrawFrame, local_3A, local_3A, 0x5C);
-GAME_FIELD_AT(DrawFrame, local_38, local_38, 0x5E);
+GAME_FIELD_AT(DrawFrame, stream_colour, stream_colour, 0x38);
+GAME_FIELD_AT(DrawFrame, lattice_offset, lattice_offset, 0x3E);
+GAME_FIELD_AT(DrawFrame, lattice_start_b, lattice_start_b, 0x44);
+GAME_FIELD_AT(DrawFrame, lattice_start_a, lattice_start_a, 0x4A);
+GAME_FIELD_AT(DrawFrame, edge_a, edge_a, 0x50);
+GAME_FIELD_AT(DrawFrame, edge_b, edge_b, 0x56);
+GAME_FIELD_AT(DrawFrame, second_pass_left, second_pass_left, 0x5C);
+GAME_FIELD_AT(DrawFrame, first_pass_left, first_pass_left, 0x5E);
 GAME_FIELD_AT(DrawFrame, failed, failed, 0x62);
 GAME_FIELD_AT(DrawFrame, tested, tested, 0x64);
 GAME_FIELD_AT(DrawFrame, segments_left, segments_left, 0x66);
