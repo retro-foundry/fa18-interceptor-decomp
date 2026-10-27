@@ -134,7 +134,7 @@ typedef struct GAME_PACKED GameData {
     int16_t input_max_y_02AE[3];
     uint8_t * input_max_y_02B4[1];
     int16_t input_max_y_02B8[19];
-    uint16_t max_y_2de[32]; /* $C08490 */
+    uint16_t screen_palette[32]; /* $C08490 */
     int16_t static_palette[32]; /* $C084D0 */
     uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
     uint8_t unused_C08710[8]; /* $C08710 */
@@ -1930,7 +1930,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C29040[1440]; /* +9040 */
     int16_t view_parameter_table[160]; /* +95E0: word offsets to five-word view parameter sets ($C28800) */
     uint8_t *zone_areas[4]; /* +9720: the zone area table, four pointers (+9720 .. +972C) */
-    int16_t unknown_C29730[81]; /* the zone boxes and exits, words */
+    int16_t zone_boxes[81]; /* the zone boxes and exits, words */
     struct GAME_PACKED {
         int16_t w_0000[919];
         uint8_t b_072E[5318];
@@ -2977,7 +2977,7 @@ typedef struct GAME_PACKED GameData {
     int16_t hud_frame_points[6][2]; /* $C34560: six (x, y) points; the frame is the box through points 0 and 4 */
     uint16_t hud_frame_colours[10]; /* $C34578 */
     OffsetPair box_corners[5]; /* $C3458C: the target box's corners, a closed square of (x, y) offsets around the mark */
-    uint8_t unknown_C345A0[938]; /* code, up to the range ring */
+    uint8_t unused_C345A0[938]; /* code, up to the range ring */
     int16_t range_ring_terminator; /* $C3494A: -1, the word before the ring's first point */
     uint8_t range_ring[42]; /* $C3494C */
     uint8_t range_point[90]; /* $C34976 */
@@ -3016,7 +3016,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unused_C3FDAE[594];
     /* $C40000 */
-    uint8_t unknown_C40000[3694]; /* the message strings: bytes first */
+    uint8_t message_strings[3694]; /* $C40000: the message strings (bytes first; the last 17 bytes before heading_text_bytes are heading_message_prefix) */
     uint8_t heading_message_prefix[17]; /* +0E6E: the message "YOUR VECTOR " ahead of the three heading digits in heading_text_bytes */
     uint8_t heading_text_bytes[487]; /* +E7F */
     int16_t message_positions[101]; /* +1066 */
@@ -3691,7 +3691,7 @@ GAME_FIELD_AT(GameData, wheel_table_3, wheel_table_3, 0x80FC);
 GAME_FIELD_AT(GameData, keyboard_release_handle, keyboard_release_handle, 0x8134);
 GAME_FIELD_AT(GameData, keyboard_input_handle, keyboard_input_handle, 0x815C);
 GAME_FIELD_AT(GameData, raw_key_latch, raw_key_latch, 0x8182);
-GAME_FIELD_AT(GameData, max_y_2de, max_y_2de, 0x8490);
+GAME_FIELD_AT(GameData, screen_palette, screen_palette, 0x8490);
 GAME_FIELD_AT(GameData, sound_voices, sound_voices, 0xA438);
 GAME_FIELD_AT(GameData, display_candidate_inputs, display_candidate_inputs, 0xD720);
 GAME_FIELD_AT(GameData, mode_branch, mode_branch, 0xFFDE);

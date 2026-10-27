@@ -14,7 +14,7 @@ static void consume(const PostflightCompletionHooks *h,enum PostflightCompletion
     case PFC_RESET_SCENE: case PFC_RESTART_SCENE: place_scene_root(); return;
     case PFC_CLEAR_RENDER: clear_render_buffers(); return;
     case PFC_VIEW_ZERO: start_view_mode_zero(0); return;
-    case PFC_LOAD_TABLE: load_long_table(((uint8_t *)&native_game_image.max_y_2de)); return;
+    case PFC_LOAD_TABLE: load_long_table(((uint8_t *)&native_game_image.screen_palette)); return;
     }
     abort();
 }
