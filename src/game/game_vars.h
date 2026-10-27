@@ -870,10 +870,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t *voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
     ChannelRecord channel_records[4]; /* $C4FE48 */
     uint8_t unused_C4FEB8[110];
-    uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */    uint8_t unknown_C4FF2A[214];
+    uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */
+    uint8_t unused_C4FF2A[214]; /* the sound system's channel stubs (original code) */
     /* $C50000 */
     uint8_t unused_C50000[1042];
-    uint16_t var_C50412; /* +412 */
+    uint16_t allocation_mask_word; /* +412: the low word of the immediate in `andi.l #$FFFFFFFC,d0` at $C5040E (the sound loader rounds an allocation up to a long); C08EE4 stores $FFFC here at startup, which the image already holds */
     uint8_t unused_C50414[1892];
     VoiceStep sound_programs[43]; /* $C50B78: the voice programs (sounds 4, 6, 10, 11, 12); several operands are set at run time */
     uint8_t unused_C50CD0[17200];

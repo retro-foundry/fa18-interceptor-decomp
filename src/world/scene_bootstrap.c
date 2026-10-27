@@ -13,10 +13,11 @@ static void require_hooks(const SceneBootstrapHooks *hooks) {
     if(!hooks || !hooks->consume) abort();
 }
 void initialize_scene_startup_defaults(void) {
-    /* C0F4D8 calls C08EE4 before C0F812 builds the first scene. In
-     * particular, root placement consumes the selected aircraft at C45849;
-     * leaving it at the loaded hunk's zero chooses a different record kind. */
-    native_game_image.var_C50412 = 0xfffc;
+    /* C0F4D8 calls C08EE4 before C0F812 builds the first scene. C08EE4 first stores $FFFC into the code at
+     * $C50412 (the immediate of the loader's long-alignment mask; the image already holds it), and in particular
+     * sets the selected aircraft at C45849: root placement consumes it, and leaving it at the loaded hunk's zero
+     * chooses a different record kind. */
+    native_game_image.allocation_mask_word = 0xfffc;
     native_game_image.table_clear_mode = 0;
     native_game_image.command_event_counter = 0;
     native_game_image.viewport_mode = 15; native_game_image.viewport_target = 15;
