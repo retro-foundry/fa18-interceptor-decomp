@@ -25,6 +25,8 @@ unused_C1AC0A
 unused_CC1BEE8
 unused_CC1D91A
 unused_CC1DC08
+unused_C1E12E
+unused_C20000
 unused_C20004
 unused_C20914
 unused_CC22C78
@@ -34,6 +36,7 @@ unused_C23A80
 unused_CC24E2C
 unused_CC25070
 unused_C25272
+unused_C25274
 unused_CC2559A
 unused_C2642A
 unused_CC28722
@@ -93,11 +96,17 @@ unused_C45AA6
 unused_C45ABC
 unused_C45AC4
 unused_C45AD8
+unused_C45AEA
 unused_C45B48
 unused_C45B5C
 unused_C45B6A
 unused_C45B75
+unused_C4C58E
+unused_C4C59E
+unused_C4E76C
 unused_C4E864
+unused_C4E87C
+unused_C4E879_0097
 unused_C4FD60
 unused_C4FDC0
 unused_C4FDC8

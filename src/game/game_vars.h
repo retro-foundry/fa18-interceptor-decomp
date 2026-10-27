@@ -134,9 +134,10 @@ typedef struct GAME_PACKED GameData {
     uint16_t magnitude_table[280]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
     uint8_t unused_CC1DC08[830]; /* original code after magnitude_table */
     int8_t shift_table[472]; /* +DF46 */
-    int16_t cache_thresholds[8]; /* +E11E */    uint8_t unknown_C1E12E[7890];
+    int16_t cache_thresholds[8]; /* +E11E */
+    uint8_t unused_C1E12E[7890]; /* original code and data the native does not read */
     /* $C20000 */
-    int16_t unknown_C20000[2];
+    int16_t unused_C20000[2];
     uint8_t unused_C20004[2256]; /* +20004: code and pointer-bearing bytes of the original that the native does not use */
     int16_t alignment_near[12]; /* +8D4 */
     int16_t alignment_far[20]; /* +8EC */
@@ -158,7 +159,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_CC25070[514]; /* original code after month_names_226 */
     uint8_t unused_C25272[1];
     uint8_t protection_check_off; /* +5273 */
-    uint8_t unknown_C25274[730];
+    uint8_t unused_C25274[730];
     uint8_t slide_step_bytes[36]; /* +554E: the bytes the first four slide_table entries point at: per step a limit pair (04 00) and its row offsets */
     uint8_t slide_table[40]; /* +5572 */
     uint8_t unused_CC2559A[3586]; /* original code after slide_table */
@@ -756,7 +757,7 @@ typedef struct GAME_PACKED GameData {
     uint16_t message_drawn; /* +5AE4: word: the MESSAGE_TABLE entry last copied to MESSAGE_LINE */
     uint16_t readout_value; /* +5AE6: word: 800000 / divisor, 9999 above $7FFF */
     uint16_t readout_minimum; /* +5AE8: word */
-    int16_t unknown_C45AEA[4];
+    int16_t unused_C45AEA[4];
     uint32_t readout_sample; /* +5AF2: two longs, copied to READOUT_SOURCE_VALID.. */
     uint32_t sample_fraction; /* +5AF6: long; its low word is the scene dispatch bits at +5AF8 (two small signed coordinate adjustments, $C28CAE) */
     uint32_t readout_source_valid; /* +5AFA: long: negative until a first sample */
@@ -821,14 +822,14 @@ typedef struct GAME_PACKED GameData {
     uint32_t display_secondary_record_02[343]; /* $C4B434 */
     int16_t corner_screen[768]; /* $C4B990 */
     ClipInput clip_input; /* $C4BF90: word shift, word count, then the vertices */
-    int16_t unknown_C4C58E[2];
+    int16_t unused_C4C58E[2];
     SegmentPoints segment_points; /* $C4C592: two view-space points of a segment */
-    int16_t unknown_C4C59E[2297];
+    int16_t unused_C4C59E[2297];
     uint8_t *descriptor_pointers[11]; /* +D790: the eleven packet pointers */
     DescriptorPacket descriptor_packets[11]; /* $C4D7BC */
     uint8_t list_buffer_bytes[1120]; /* +E2BC: the level list buffer ($E2BC-$E71B) */
     uint16_t postflight_point_table[2][20]; /* +E71C: one 0x28-byte table of points per draw page */
-    uint8_t unknown_C4E76C[12];
+    uint8_t unused_C4E76C[12];
     uint16_t depth_keys_source[22]; /* +E778: keys of this frame, negative = unused */
     uint32_t depth_keys[11]; /* +E7A4: working copy; values follow at +$2C */
     uint16_t depth_values[44]; /* +E7D0 */
@@ -836,8 +837,8 @@ typedef struct GAME_PACKED GameData {
     int16_t crossing_counts[8]; /* +E854: word[4] crossings through y = z, x = z, y = -z, x = -z, then the corner of each plane's last crossing */
     uint8_t unused_C4E864[16];
     uint8_t clip_flags[8]; /* +E874: byte[4] started, byte[4] passed, per stage */
-    uint8_t unknown_C4E87C[148];
-    int16_t unknown_C4E879_0097[60];
+    uint8_t unused_C4E87C[148];
+    int16_t unused_C4E879_0097[60];
     uint16_t cache_count; /* +E988 */
     int16_t selected_list[16]; /* +E98A: the list being built, up to the primary list at +E9AA */
     int16_t primary_list[840]; /* +E9AA */
@@ -877,7 +878,7 @@ typedef struct GAME_PACKED GameData {
     VoiceStep sound_programs[43]; /* $C50B78: the voice programs (sounds 4, 6, 10, 11, 12); several operands are set at run time */
     uint8_t unused_C50CD0[17200];
     uint8_t sample_bank_a[0xB000]; /* $C55000: sound samples read from the disk */
-    uint8_t unknown_C60000[0x1E000];
+    uint8_t loaded_files_c60000[0x1E000]; /* $C60000: zero in the image; the native reads loaded file data here (943 bytes at +1D0B0 in the info-page path) */
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
