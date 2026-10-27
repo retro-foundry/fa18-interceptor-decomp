@@ -60,7 +60,8 @@ typedef struct GAME_PACKED GameData {
     /* $C1000E */
     uint8_t unused_C1000E[2];
     uint8_t unused_C10010[2072]; /* +10010: code and pointer-bearing bytes of the original that the native does not use */
-    uint32_t menu_outcome_case_table[1282]; /* +828: four original long keys followed by branch instructions */
+    uint32_t menu_outcome_case_table[698]; /* +828: four original long keys followed by branch instructions */
+    uint8_t unused_CC11310[2336]; /* original code after menu_outcome_case_table */
     uint8_t unused_C11C30[2];
     uint16_t wheel_a; /* +1C32 */
     uint16_t wheel_b; /* +1C34 */
@@ -114,15 +115,18 @@ typedef struct GAME_PACKED GameData {
     uint16_t counter_x; /* +AC06 */
     uint16_t counter_y; /* +AC08 */
     uint8_t unused_C1AC0A[3786];
-    int8_t view_span_offsets[7312]; /* $C1BAD4 */
+    int8_t view_span_offsets[1044]; /* $C1BAD4 */
+    uint8_t unused_CC1BEE8[6268]; /* original code after view_span_offsets */
     uint8_t control_deltas[42]; /* $C1D764 */
     uint16_t origin_pairs_a[42]; /* $C1D78E */
     int16_t grid_adjust_words[32]; /* $C1D7E2 */
     uint16_t origin_pairs_b[42]; /* $C1D822 */
     uint16_t translation_pairs_b[32]; /* $C1D876 */
     uint8_t template_pairs[32]; /* $C1D8B6 */
-    uint8_t grid_adjust_bytes[258]; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
-    uint16_t magnitude_table[695]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
+    uint8_t grid_adjust_bytes[68]; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
+    uint8_t unused_CC1D91A[190]; /* original code after grid_adjust_bytes */
+    uint16_t magnitude_table[280]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
+    uint8_t unused_CC1DC08[830]; /* original code after magnitude_table */
     int8_t shift_table[472]; /* +DF46 */
     int16_t cache_thresholds[8]; /* +E11E */    uint8_t unknown_C1E12E[7890];
     /* $C20000 */
@@ -131,7 +135,8 @@ typedef struct GAME_PACKED GameData {
     int16_t alignment_near[12]; /* +8D4 */
     int16_t alignment_far[20]; /* +8EC */
     uint8_t unused_C20914[5940]; /* +20914: code and pointer-bearing bytes of the original that the native does not use */
-    ModelDescriptor model_descriptors[219]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
+    ModelDescriptor model_descriptors[156]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
+    uint8_t unused_CC22C78[1260]; /* original code after model_descriptors */
     uint8_t unused_C23164[16];
     int16_t programmed_sound_words[599]; /* $C23174 */
     int16_t maneuver_messages[36]; /* $C23622 */
@@ -141,13 +146,16 @@ typedef struct GAME_PACKED GameData {
     int16_t station_points_type_10[18]; /* $C23A32: x, y, z of the six wing stations of a type $10 aircraft */
     int16_t station_points_player[21]; /* $C23A56: the same six wing stations for any other source (the player); the last three words belong to the table after it */
     uint8_t unused_C23A80[5000]; /* +23A80: code and pointer-bearing bytes of the original that the native does not use */
-    uint8_t month_names[550]; /* $C24E08 */
-    uint16_t month_names_226[290]; /* +502E */
+    uint8_t month_names[36]; /* $C24E08 */
+    uint8_t unused_CC24E2C[514]; /* original code after month_names */
+    uint16_t month_names_226[33]; /* +502E */
+    uint8_t unused_CC25070[514]; /* original code after month_names_226 */
     uint8_t unused_C25272[1];
     uint8_t protection_check_off; /* +5273 */
     uint8_t unknown_C25274[730];
     uint8_t slide_step_bytes[36]; /* +554E: the bytes the first four slide_table entries point at: per step a limit pair (04 00) and its row offsets */
-    uint8_t slide_table[3626]; /* +5572 */
+    uint8_t slide_table[40]; /* +5572 */
+    uint8_t unused_CC2559A[3586]; /* original code after slide_table */
     int16_t speed_offset_target_table[32]; /* +639C */
     int16_t speed_offset_limit_table[39]; /* +63DC */
     uint8_t unused_C2642A[6394]; /* +2642A: code and pointer-bearing bytes of the original that the native does not use */
@@ -156,7 +164,8 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[96][3]; } grid_table_near; /* $C28124 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[80][3]; } grid_table_mid; /* $C28368 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[64][3]; } grid_table_far; /* $C2854C */
-    int16_t grid_pairs[1088]; /* $C286D0: the corner offset pairs the negative record kinds select */
+    int16_t grid_pairs[41]; /* $C286D0: the corner offset pairs the negative record kinds select */
+    uint8_t unused_CC28722[2094]; /* original code after grid_pairs */
     int16_t origin_matrix_table[30]; /* +8F50: six-byte rows of three words */
     int16_t origin_matrix_class_11[30]; /* +8F8C */
     int16_t origin_matrix_class_14[30]; /* +8FC8 */
@@ -178,10 +187,12 @@ typedef struct GAME_PACKED GameData {
         uint8_t unused_code_2158[462]; /* +2158: original code up to the end of the scene tables */
     } scene_data; /* +97D2: scene tables and the mode/variant stream-offset table ($C28760), as the pieces the code addresses */
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
-    int16_t route_table[2121]; /* +BB98 */
+    int16_t route_table[1021]; /* +BB98 */
+    uint8_t unused_CC2C392[2200]; /* original code after route_table */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unused_C2CC98[454];
-    int16_t record_pair_template[48]; /* +CE5E */
+    int16_t record_pair_template[18]; /* +CE5E */
+    uint8_t unused_CC2CE82[60]; /* original code after record_pair_template */
     uint32_t shape_point_lists[8]; /* +CEBE: pointers to the point lists below */
     int16_t shape_point_data[72]; /* +CEDE: the lists' (x, y, z) word points */
     uint8_t marker_offsets_kind1[39]; /* +CF6E */
@@ -193,25 +204,30 @@ typedef struct GAME_PACKED GameData {
     uint8_t marker_colours_kind3[12]; /* +D019 */
     uint8_t marker_colours_kind4[12]; /* +D025 */
     uint8_t marker_colours_kind5[13]; /* +D031 */
-    uint16_t shape_point_sets[1602]; /* $C2D03E */
+    uint16_t shape_point_sets[34]; /* $C2D03E */
+    uint8_t unused_CC2D082[3136]; /* original code after shape_point_sets */
     int16_t matrix_route_table[33]; /* $C2DCC2 */
     int16_t matrix_route_special_table[223]; /* $C2DD04 */
-    int16_t matrix_depth_scale_table[2624]; /* +DEC2: word scale table selected by $C2DD4E */
+    int16_t matrix_depth_scale_table[15]; /* +DEC2: word scale table selected by $C2DD4E */
+    uint8_t unused_CC2DEE0[5218]; /* original code after matrix_depth_scale_table */
     uint16_t span_start_masks[36]; /* +F342 */
-    uint16_t span_end_masks[494]; /* +F38A */
+    uint16_t span_end_masks[131]; /* +F38A */
+    uint8_t unused_CC2F490[726]; /* original code after span_end_masks */
     uint16_t pixel_masks[16]; /* +F766: one pixel at x & 15 */
     uint8_t unused_C2F786[64];
     uint16_t pair_masks[16]; /* $C2F7C6: two pixels ending at x & 15 */
     uint8_t unused_C2F7E6[2074];
     /* $C30000 */
     uint8_t unused_C30000[1874];
-    uint32_t frame_plane_images[148]; /* +752 */
+    uint32_t frame_plane_images[4]; /* +752 */
+    uint8_t unused_CC30762[576]; /* original code after frame_plane_images */
     uint8_t *panel_image; /* +9A2 */
     uint8_t panel_plane_images[60]; /* +9A6 */
     int16_t stores_icons_high[5]; /* +9E2 */
     int16_t stores_icons_low[11]; /* +9EC */
     uint8_t unused_C30A02[800]; /* +30A02: code and pointer-bearing bytes of the original that the native does not use */
-    uint32_t mode_masks[346]; /* $C30D22 */
+    uint32_t mode_masks[4]; /* $C30D22 */
+    uint8_t unused_CC30D32[1368]; /* original code after mode_masks */
     int16_t postflight_tuples[10]; /* $C3128A */
     uint8_t unused_C3129E[1634]; /* +3129E: code and pointer-bearing bytes of the original that the native does not use */
     uint8_t layout_load[12]; /* $C31900 */
@@ -228,10 +244,12 @@ typedef struct GAME_PACKED GameData {
     int16_t layout_zoom[4]; /* $C31A1C */
     int16_t layout_grid_x[10]; /* $C31A24 */
     int16_t layout_grid_z[10]; /* $C31A38 */
-    int16_t digit_pointers[521]; /* $C31A4C */
+    int16_t digit_pointers[12]; /* $C31A4C */
+    uint8_t unused_CC31A64[1018]; /* original code after digit_pointers */
     uint8_t text_g[1]; /* $C31E5E */
     uint8_t text_in_range[6]; /* $C31E5F */
-    uint8_t text_shoot[2131]; /* $C31E65 */
+    uint8_t text_shoot[7]; /* $C31E65 */
+    uint8_t unused_CC31E6C[2124]; /* original code after text_shoot */
     uint8_t text_blank[27]; /* $C326B8 */
     uint8_t text_alt[5]; /* $C326D3 */
     uint8_t text_hdg[5]; /* $C326D8 */
@@ -243,7 +261,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t text_cruise[7]; /* $C326FE */
     uint8_t text_no_sig[7]; /* $C32705 */
     uint8_t text_707[7]; /* $C3270C */
-    uint8_t text_767[2747]; /* $C32713 */
+    uint8_t text_767[405]; /* $C32713 */
+    uint8_t unused_CC328A8[2342]; /* original code after text_767 */
     uint8_t key_table[138]; /* $C331CE */
     uint8_t layout_altitude_tick[12]; /* $C33258 */
     uint8_t layout_speed_tick[12]; /* $C33264 */
