@@ -321,7 +321,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t log_text_crashes[30]; /* $C3F67F */
     uint8_t log_text_missile_hits[1785]; /* $C3F69D: the "HITS FROM MISSILES" line (its digits at +17) and the strings that follow it */
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
-    uint8_t unused_C3FDAE[594];
+    uint8_t message_strings_early[594]; /* $C3FDAE: the tail of the date line (", 1994") and the first message strings, read and written as bytes by the info-page path (menu_f1 recordings) */
     /* $C40000 */
     uint8_t message_strings[3694]; /* $C40000: the message strings (bytes first; the last 17 bytes before heading_text_bytes are heading_message_prefix) */
     uint8_t heading_message_prefix[17]; /* +0E6E: the message "YOUR VECTOR " ahead of the three heading digits in heading_text_bytes */

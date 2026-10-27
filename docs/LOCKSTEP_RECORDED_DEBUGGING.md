@@ -528,3 +528,9 @@ $C4578D that the native reads and writes (back to `unknown_*`, kept). With these
 demo1_12000 12001/12001, demo1_24000 23072/24001 (it was 23064), menu_k3/k4/k5 at their usual counts, and game_data.c shrank from
 1.14 MB to 0.61 MB. Method for a new batch: add the names to the list, rebuild, replay every recording, run the trap with
 `FA18_READ_TRAP` and carve what it touches.
+
+The other recordings (run with `--menu`, zeroed build against the same build with the blobs kept): `menu_demo1` 3495/3501 both,
+`menu_f2`..`menu_f4` 154/2501 both, `menu_f1` and `menu_f1L` differed (1193 vs 2353, 2492 vs 3652) until the read trap showed the
+info-page path reading and writing all 594 bytes at $C3FDAE (the date line's ", 1994" tail and the first message strings); that
+blob is now `message_strings_early` and keeps its bytes (2353 and 3652 again). `menu_k3m` (a dump-range recording) does not replay
+with these arguments in either build.
