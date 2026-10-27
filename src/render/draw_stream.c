@@ -76,7 +76,7 @@ static void interpolate_segment_lane(uint8_t *first,uint8_t *last,uint32_t *outp
 }
 int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
     uint32_t *const points=(uint32_t *)((uint8_t *)&native_game_image.strip_points);
-    DrawInterpolatedSegmentsFrame *frame_ref = ((DrawInterpolatedSegmentsFrame *)((frame) - 126));
+    DrawFrame *frame_ref = ((DrawFrame *)((frame) - 150));
     frame_ref->result = 0;
     const int16_t divisions=next_word(stream);
     frame_ref->segments_left = divisions;
@@ -102,7 +102,7 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
 }
 
 int draw_stream_circles(StreamPtr *stream,uint8_t *frame) {
-    DrawStreamCirclesFrame *frame_ref = ((DrawStreamCirclesFrame *)((frame) - 126));
+    DrawFrame *frame_ref = ((DrawFrame *)((frame) - 150));
 frame_ref->result = 0; frame_ref->last_circle = 0;
     while(!frame_ref->last_circle) {
         uint8_t *point=vertex_at(next_word(stream));
@@ -154,14 +154,14 @@ static Vertex edge_after(const uint8_t *a) { return minus(get(a + 6), get(a)); }
 /* C20656-C206E2. The face predicate counts rejection but never suppresses
  * the following pairs. Their depth gate is zero AND, not a sign test. */
 int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
-    DrawTestedSegmentPairsFrame *frame_ref2 = ((DrawTestedSegmentPairsFrame *)((frame) - 52));
+    DrawFrame *frame_ref2 = ((DrawFrame *)((frame) - 150));
     for(unsigned point=0;point<3;++point)
         put(clip_vertices()+6*point,get(vertex_at(next_word(stream))));
         frame_ref2->tested = (uint16_t)(frame_ref2->tested+1);
     const uint16_t kind=(uint16_t)((const GameWord *)*stream)[1];   /* the long's low word is the stream's second */
     *stream+=4;
     int16_t eye[3];
-    for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, eye) - 52 + 2*(int)axis);
+    for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawFrame, eye) - 150 + 2*(int)axis);
     if(!face_test_passes(kind,((uint8_t *)(uintptr_t)(frame_ref2->test_table)),stream,eye))
         frame_ref2->failed = (uint16_t)(frame_ref2->failed+1);
     native_game_image.current_colour = next_word(stream);
@@ -1059,7 +1059,7 @@ static Vertex shadow_vertex(const uint8_t *hull, int16_t offset, uint8_t *frame)
 }
 
 int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
-    DrawRecordShadowFrame *frame_ref = ((DrawRecordShadowFrame *)((frame) - 148));
+    DrawFrame *frame_ref = ((DrawFrame *)((frame) - 150));
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     uint8_t *hull = (uint8_t *)record + 0xA4;
     int32_t height, top, scaled_y;
@@ -1142,8 +1142,8 @@ static FaceTestResult stream_face_result(StreamPtr *stream, uint8_t *frame) {
     for (k = 0; k < 3; k++) put(in + 6 * k, get(vertex_at(next_word(stream))));
     kind = (uint16_t)next_word(stream);
     faces = *stream;
-    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, eye) - 44 + 2 * k);
-    FaceTestResult result=face_test_result(kind,((uint8_t *)(uintptr_t)(((StreamFaceResultFrame *)((frame) - 44))->test_table)),&faces,eye);
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(DrawFrame, eye) - 150 + 2 * k);
+    FaceTestResult result=face_test_result(kind,((uint8_t *)(uintptr_t)(((DrawFrame *)((frame) - 150))->test_table)),&faces,eye);
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
@@ -1196,8 +1196,8 @@ static int face_colour(uint16_t kind, StreamPtr *face, StreamPtr *stream, uint8_
     *tested = 0;
     *colour = kind;
     if ((int16_t)kind < 0) return 1;
-    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, eye) - 44 + 2 * k);
-    *tested = face_test_passes(kind, ((uint8_t *)(uintptr_t)(((FaceColourFrame *)((frame) - 44))->test_table)), &faces, eye) ? 1 : -1;
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(DrawFrame, eye) - 150 + 2 * k);
+    *tested = face_test_passes(kind, ((uint8_t *)(uintptr_t)(((DrawFrame *)((frame) - 150))->test_table)), &faces, eye) ? 1 : -1;
     *stream = faces - bias;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;
@@ -1208,7 +1208,7 @@ static int face_colour(uint16_t kind, StreamPtr *face, StreamPtr *stream, uint8_
 /* The kind word and the draw, once the clipper input holds the face: the
  * test is counted in the frame at -$32 and its failures at -$34. */
 static int tested_face_tail(StreamPtr *stream, uint8_t *frame) {
-    TestedFaceTailFrame *frame_ref = ((TestedFaceTailFrame *)((frame) - 52));
+    DrawFrame *frame_ref = ((DrawFrame *)((frame) - 150));
     uint16_t kind = (uint16_t)next_word(stream), colour;
     int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested, 4);
 
@@ -1246,7 +1246,7 @@ int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame) {
 }
 
 int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
-    DrawIndexedFaceListFrame *frame_ref3 = ((DrawIndexedFaceListFrame *)((frame) - 126));
+    DrawFrame *frame_ref3 = ((DrawFrame *)((frame) - 150));
     const uint8_t *base = (*(const GamePointer *)*stream);
 
     *stream += 4;
@@ -1264,7 +1264,7 @@ int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
         kind = (uint16_t)next_word(&face);
         if (!face_colour(kind, &face, stream, frame, &colour, &tested, 0)) continue;
         native_game_image.current_colour = colour;
-        DrawIndexedFaceListFrame *frame_ref2 = frame_ref3;
+        DrawFrame *frame_ref2 = frame_ref3;
         frame_ref2->result = (uint16_t)(frame_ref2->result | (uint16_t)clip_and_draw_polygon());
     }
 }

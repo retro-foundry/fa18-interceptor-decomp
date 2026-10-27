@@ -6,6 +6,7 @@
  * C22AC0/C22ADE starts destroyed-aircraft expiry before its descriptor draw.
  * Reached missing children fail explicitly, never substitute geometry. */
 #include "render/model.h"
+#include "render/frame_layouts.h"
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "render/draw_stream.h"
@@ -79,7 +80,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     const uint8_t *bound=bound_before;
     const uint8_t *frame_bytes=frame-0x96;
     if(frame!=frame_before || local!=(const uint8_t *)record+0xa4+6*cached)return 0;
-    const unsigned attached=frame_bytes[0x17]&1u;
+    const unsigned attached=frame[DRAW_FRAME_AT(camera_flags)+1]&1u;   /* the low byte of the big-endian camera_flags word */
     const uint8_t *view=attached?((uint8_t *)&native_game_image.camera_matrix):view_before;
     uint8_t *shown=output;
     if(record_transform_overlap(local,local_bytes,shown,shown_bytes) ||
@@ -179,7 +180,7 @@ static void transform_vertex(const uint8_t *input_words,uint8_t *output_words,ui
     const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
     int16_t point[3]; int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
-        int32_t origin=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
+        int32_t origin=(int32_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(origin)+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
         point[k]=(int16_t)shift_long(origin,down);
     }
     point[0]=(int16_t)(point[0]+shift_word((int16_t)native_storage_load16(input_words),shift));
@@ -192,7 +193,7 @@ static void transform_vertex(const uint8_t *input_words,uint8_t *output_words,ui
         int16_t value;
         if(flat) {
             int16_t horizontal[3]={point[0],0,point[2]};
-            value=(int16_t)(dot_view(matrix+6*row,horizontal)+(int16_t)native_storage_load16(frame_bytes-0x78+2*row));
+            value=(int16_t)(dot_view(matrix+6*row,horizontal)+(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(horizontal)+2*row));
         } else value=dot_view(matrix+6*row,point);
         native_storage_store16(output_words+2*row,(uint16_t)value);
     }
@@ -260,12 +261,12 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
      * source consumes one extra cached point when the visible subset is full. */
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     if(!(record->head&0x40)) return 0;
-    record->model_flags = *(frame_bytes-0x88);
+    record->model_flags = *(frame_bytes+DRAW_FRAME_AT(model_flags));
     if(record->head&0x400) {
         int16_t timer=((int16_t)record->maneuver_timer);
         if(timer==14) {
             unsigned count=((uint16_t)native_game_image.bound_shift)&63;
-            uint32_t scaled=count>=32?0:(uint32_t)(int32_t)(int16_t)native_storage_load16(frame_bytes-0x28)<<count;
+            uint32_t scaled=count>=32?0:(uint32_t)(int32_t)(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))<<count;
             int32_t denominator=shift_long((int32_t)scaled,1);
             int16_t radius=120;
             if((int16_t)denominator>0) {
@@ -281,8 +282,8 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     int16_t origin[3];int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
         int32_t offset=k==1?native_game_image.position_level:
-            (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
-        origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
+            (int32_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(origin)+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
+        origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes+DRAW_FRAME_AT(screen_x)+2*k,origin[k]);
     }
     for(int i=0;i<9;++i) native_game_image.bound_matrix[i] = (int16_t)(((int16_t *)&record->inverse)[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
@@ -307,7 +308,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
         }
         if(!first) --visible;
         if(visible>=0) {
-            if(native_storage_load16(frame_bytes-0x80)&1) {
+            if(native_storage_load16(frame_bytes+DRAW_FRAME_AT(camera_flags))&1) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
@@ -318,7 +319,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
                 for(int row=0;row<3;++row)
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
-            if(first && !(native_storage_load16(frame_bytes-0x80)&1) && native_game_image.selected_record>=0 && ((uint16_t)native_game_image.selected_record)==native_game_image.script_record) {
+            if(first && !(native_storage_load16(frame_bytes+DRAW_FRAME_AT(camera_flags))&1) && native_game_image.selected_record>=0 && ((uint16_t)native_game_image.selected_record)==native_game_image.script_record) {
                 const Point3 *output_ref=(const Point3 *)output;
                 ReadoutState point={.x=(uint32_t)(int32_t)output_ref->x,.y=(uint32_t)(int32_t)output_ref->y,
                     .value=(uint32_t)(int32_t)output_ref->z};
@@ -327,7 +328,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
                 native_game_image.target_mark.x = (int16_t)(point.x-((uint16_t)native_game_image.span_origin_y));
                 native_game_image.target_mark.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
             }
-            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
+            if(first && (int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(reject_first))>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
             if(first && record_transform_begin(input,output+6,cache_words+6*cached,record,frame_bytes,
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
@@ -383,7 +384,7 @@ static int ground_face(StreamPtr *stream, unsigned variant) {
 }
 static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     unsigned index=code&0x3fffu;
-    int16_t eye_x=(int16_t)native_storage_load16(frame_bytes-0x26),eye_z=(int16_t)native_storage_load16(frame_bytes-0x22);
+    int16_t eye_x=(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)),eye_z=(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)+4);
     /* Source command directory C1FCE8; IDs are data offsets, not CPU opcodes. */
     switch(index) {
     case 0x000: return 0;
@@ -391,7 +392,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         Point3 *point = workspace_point((int32_t)word(stream));
         native_game_image.current_colour = word(stream);
         return project_view_point_mode_flags(point->x,point->y,point->z,
-            index==4?native_game_image.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
+            index==4?native_game_image.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range)),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
     case 0x00c: return draw_tested_face(stream,frame_bytes);
@@ -418,12 +419,12 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x06c: return draw_parallelogram_face_2(stream);
     case 0x070: case 0x074: return 0; /* C0D70C/C0D710: MOVEQ 0; RTS. */
     case 0x078: return draw_parallelogram_face(stream);
-    case 0x07c: return edge_alignment_test(stream,eye_x,eye_z,(int16_t)native_storage_load16(frame_bytes-0x28));
+    case 0x07c: return edge_alignment_test(stream,eye_x,eye_z,(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range)));
     case 0x080: return draw_face_lattice_plain(stream);
     case 0x084:
         /* C207FE: carrier hull latches the current model's flagged-view
          * shadow state. It consumes no stream words and returns zero. */
-        if(!native_game_image.context_select && viewed_record_flagged()) native_storage_store16(frame_bytes-0x7a,1);
+        if(!native_game_image.context_select && viewed_record_flagged()) native_storage_store16(frame_bytes+DRAW_FRAME_AT(flagged_view_latch),1);
         return 0;
     case 0x088: extend_parallelograms_scaled(stream); return 0;
     case 0x08c: extend_parallelograms(stream); return 0;
@@ -446,11 +447,11 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
             native_game_image.clip_input.vertex[i].z = point->z;
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
-        for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
-        if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
+        for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)+2*k);
+        if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(test_table)))),stream,eye)) return 0;
         native_game_image.current_colour = kind;
         return project_view_point_mode_flags(native_game_image.clip_input.vertex[0].x,native_game_image.clip_input.vertex[0].y,
-            native_game_image.clip_input.vertex[0].z,native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
+            native_game_image.clip_input.vertex[0].z,native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range)),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
     case 0x0cc: *stream=skip_if_shown_record_flag(*stream); return 0;
@@ -487,7 +488,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x134: *stream=skip_counted_entries(*stream); return 0;
     default:
         fprintf(stderr,"native model stream %06X parameters %06X record %04X code %04X\n",
-            (uint32_t)(uintptr_t)(*stream)-2,native_storage_load32(frame_bytes-0x2c),native_game_image.script_record,code);
+            (uint32_t)(uintptr_t)(*stream)-2,native_storage_load32(frame_bytes+DRAW_FRAME_AT(test_table)),native_game_image.script_record,code);
         missing("draw command",index); return 0;
     }
 }
@@ -498,9 +499,9 @@ static int sequence(const uint8_t *commands,uint8_t *frame_bytes) {
         int16_t code=word(&stream);
         if(code>=0) {
             if(code!=0x7fff) {
-                if(shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) {
+                if(shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))) {
                     code=word(&stream);
-                    if(code<0 || shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
+                    if(code<0 || shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))) return drawn;
                 } else if(word(&stream)>=0) return drawn;
             }
             int16_t count=word(&stream);
@@ -512,21 +513,21 @@ static int sequence(const uint8_t *commands,uint8_t *frame_bytes) {
         int result=command((uint16_t)code,&stream,frame_bytes);
         if(result<0) return drawn;
         drawn|=result;
-        native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
+        native_storage_store16(frame_bytes+DRAW_FRAME_AT(drawn),(uint16_t)(native_storage_load16(frame_bytes+DRAW_FRAME_AT(drawn))|result));
         if(code&0x4000) return drawn;
     }
 }
 static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);
     int drawn=0;
-    native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(drawn),0); /* C1F712; early expiry retains the preceding value. */
     native_game_image.line_style = 0x000fffffu; native_game_image.poly_complement = 0;
     for(;;) {
         uint16_t code=(uint16_t)word(&stream);
         if(!(code&0x8000)) {
             uint16_t kind=(uint16_t)word(&stream);
             int toward=0; int16_t eye[3];
-            for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
+            for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)+2*k);
             if((kind&0xfc00u)!=0xfc00u) {
                 if(kind&0x0c00) toward=component_beyond_bound(kind,(int16_t)code);
                 else if(kind&0x2000) {
@@ -545,7 +546,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
             continue;
         }
         if(code==0xffff) return 0;
-        native_storage_store16(frame_bytes-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
+        native_storage_store16(frame_bytes+DRAW_FRAME_AT(flagged_view_latch),0); /* C1F7AA: per-surface flagged-view latch. */
         if(code&0x2000) {
             const uint8_t *commands;
             if(code&0x1000) {commands=((uint8_t *)*(const GamePointer *)stream);stream+=4;}
@@ -553,7 +554,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
             drawn|=sequence(commands,frame_bytes);
             /* C1F7FA tests this before the single-stream completion gate.
              * C207FE continues with the next carrier/cockpit surface. */
-            if(native_storage_load16(frame_bytes-0x7a)) continue;
+            if(native_storage_load16(frame_bytes+DRAW_FRAME_AT(flagged_view_latch))) continue;
             break;
         }
         StreamPtr list;
@@ -564,12 +565,12 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
             if(entry&0x1000) {commands=((uint8_t *)*(const GamePointer *)list);list+=4;}
             else commands=parameters+(entry&0xfff);
             drawn|=sequence(commands,frame_bytes);
-            if(native_storage_load16(frame_bytes-0x7a)) break;
+            if(native_storage_load16(frame_bytes+DRAW_FRAME_AT(flagged_view_latch))) break;
             if(entry&0x8000) break;
         }
         /* C1F838 returns to C1F716, whose whole-list completion latch
          * remains set by C1F7DA even when C207FE ends the current surface. */
-        if(native_storage_load16(frame_bytes-0x7a) && !(code&0x4000)) continue;
+        if(native_storage_load16(frame_bytes+DRAW_FRAME_AT(flagged_view_latch)) && !(code&0x4000)) continue;
         if(code&0x4000) break;
     }
     if(!(native_game_image.header_byte&0x40) && (native_game_image.header_byte&0x10)) {
@@ -584,8 +585,8 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     int16_t range=scaled_range(); StreamPtr stream=((uint8_t *)native_game_image.control_stream);
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.bound_shift;
-    native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.magnitude));
-    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,(uint32_t)(uintptr_t)(parameters));
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(camera_flags),camera_flags); native_storage_store16(frame_bytes+DRAW_FRAME_AT(magnitude),((uint16_t)native_game_image.magnitude));
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(range),range); native_storage_store32(frame_bytes+DRAW_FRAME_AT(test_table),(uint32_t)(uintptr_t)(parameters));
     for(;;) {
         code=(uint16_t)word(&stream);
         if(code&0x8000) break;
@@ -607,38 +608,38 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     }
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.command_status_byte_04 && !(native_game_image.stream_skip&1)) return 0;
-    native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(reject_first),(int16_t)reject_first);
     bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.bound_record = (uint8_t *)bound;native_game_image.control_stream = stream;
-    frame_bytes[-0x88]=(uint8_t)bound->f00;
+    frame_bytes[DRAW_FRAME_AT(model_flags)]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(native_game_image.target_point.l[k],bound_shift);
-        native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
-        native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
+        native_storage_store32(frame_bytes+DRAW_FRAME_AT(origin)+4*k,origin);native_storage_store16(frame_bytes+DRAW_FRAME_AT(origin_words)+2*k,(int16_t)(origin>>8));
+        native_storage_store16(frame_bytes+DRAW_FRAME_AT(eye)+2*k,(int16_t)-(int16_t)(origin>>8));
     }
     int low=bound->detail_levels&15,high=bound->detail_levels>>4,extra=0,difference=low;
     if(shift_word(bound->far_distance,bound_shift)<native_game_image.magnitude) {extra=low;difference=0;}
     else if(shift_word(bound->mid_distance,bound_shift)<native_game_image.magnitude) {extra=high;difference=low-high;}
     native_storage_store16(frame_bytes-4,(int16_t)low);native_storage_store16(frame_bytes-6,(int16_t)difference);
     native_storage_store16(frame_bytes-8,(int16_t)(extra+bound_shift));
-    uint8_t flags=bound->draw_flags;frame_bytes[-0x64]=flags;
+    uint8_t flags=bound->draw_flags;frame_bytes[DRAW_FRAME_AT(draw_flags)]=flags;
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         NativeAtmosphere *a=&canvas->atmosphere;
         a->unit_shift=bound_shift+8-difference;a->ground_mode=0;
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
-        a->object_fog_only=(flags&1) && (native_storage_load16(frame_bytes-0x80)&1);
+        a->object_fog_only=(flags&1) && (native_storage_load16(frame_bytes+DRAW_FRAME_AT(camera_flags))&1);
         const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.l[1]);
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
         native_atmosphere_world_primitive(a,native_game_image.target_point.l[0],native_game_image.target_point.l[1],((int32_t)native_game_image.target_point.l[2]));
     }
     if(native_game_image.projection_y>-0x140 && !native_game_image.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.distance_gate)<=0 || !(native_game_image.visit_clock&3)) &&
-       edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
+       edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)),(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(eye)+4),range)<0) return 0;
     native_game_image.clip_input.shift = 0;
     if(flags&1) {
         int vertices=record_vertices(bound, frame_bytes);
-        if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
+        if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(drawn)):0;
         return control(parameters,frame_bytes);
     }
     int flat=!!(flags&2),count=bound->hull_count;
@@ -646,9 +647,9 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     uint8_t *const workspaces=native_game_image.view_vertex_bytes,*output=workspaces;
     if(flat) {
         if(native_game_image.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
-        int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.shadow_offset[1]));
+        int32_t y=(int32_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(origin)+4)+((uint32_t)native_game_image.shadow_offset[1]));
         int16_t height=(int16_t)shift_long(y,8-difference);
-        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.m[row][1])>>8));
+        for(int row=0;row<3;++row) native_storage_store16(frame_bytes+DRAW_FRAME_AT(horizontal)+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.m[row][1])>>8));
     }
     do {
         transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
@@ -658,7 +659,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(!flat && (flags&8)) {
         int16_t origin[3];
         for(int k=0;k<3;++k) {
-            int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
+            int32_t displacement=(int32_t)(native_storage_load32(frame_bytes+DRAW_FRAME_AT(origin)+4*k)+(uint32_t)native_game_image.shadow_offset[k]);
             origin[k]=(int16_t)shift_long(displacement,8-difference);
         }
         transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));
@@ -694,12 +695,12 @@ static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
 static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     /* C096CA: separate absolute ground descriptor and command stream. */
     if(native_game_image.target_point.l[1]<minimum_height) return 0;
-    native_game_image.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.magnitude);
-    native_storage_store16(frame_bytes-0x28,scaled_range());
+    native_game_image.line_style = 0x000fffffu;native_storage_store16(frame_bytes+DRAW_FRAME_AT(magnitude),native_game_image.magnitude);
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(range),scaled_range());
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);int16_t code;
     for(;;) {
         code=word(&stream);if(code<0) break;
-        if(shift_word(code,native_game_image.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
+        if(shift_word(code,native_game_image.bound_shift)>=(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))) {stream+=4;break;}
         const uint8_t *const next=*(const GamePointer *)stream;native_game_image.control_stream = next;
         if((int32_t)(intptr_t)next<0) return 0;stream=next;
     }
@@ -713,24 +714,24 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     }
     int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words[0]),shift),
         (int16_t)shift_long(native_game_image.target_point.l[1]>>8,shift),shift_word(((int16_t)native_game_image.projection_words[2]),shift)};
-    for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
+    for(int k=0;k<3;++k) native_storage_store16(frame_bytes+DRAW_FRAME_AT(origin_words)+2*k,origin[k]);
     native_game_image.clip_input.shift = 0;
-    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
+    for(int row=0;row<3;++row) native_storage_store16(frame_bytes+DRAW_FRAME_AT(horizontal)+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
-        (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
+        (int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(horizontal)),(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(horizontal)+2),(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(horizontal)+4)};
     /* transform_ground_points adds the placement displacement itself. */
     transform_ground_points((GroundPoint *)(bound+6),(int16_t)*(const GameWord *)bound,(int16_t)shift,offset,((GameWord *)native_game_image.view_vertex_bytes));
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
-    native_storage_store16(frame_bytes-0x7c,0);
+    native_storage_store16(frame_bytes+DRAW_FRAME_AT(drawn),0);
     int drawn=0;
     for(;;) {
         code=word(&stream);if(code==-1) return drawn;
         if(code>=0) {
             if(code!=0x7fff) {
-                if(shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) {
+                if(shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))) {
                     code=word(&stream);
-                    if(code<0 || shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
+                    if(code<0 || shift_word(code,native_game_image.bound_shift)<(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))) return drawn;
                     stream=((uint8_t *)*(const GamePointer *)stream);
                 }
                 if(code!=0x7fff && word(&stream)>=0) stream+=2;
@@ -745,7 +746,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
         }
         int result=command((uint16_t)code,&stream,frame_bytes);if(result<0) return 0;
         drawn|=result;
-        native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
+        native_storage_store16(frame_bytes+DRAW_FRAME_AT(drawn),(uint16_t)(native_storage_load16(frame_bytes+DRAW_FRAME_AT(drawn))|result));
         if(code&0x4000) return drawn;
     }
 }
