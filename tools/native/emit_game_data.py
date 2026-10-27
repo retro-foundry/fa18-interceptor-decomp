@@ -263,11 +263,15 @@ def emit(die, base, path):
             last = max((i for i, b in enumerate(raw) if b), default=-1)
             if last < 0:
                 return
-            # one string literal parses far faster than a list of element initialisers
-            text = ''.join(chr(b) if (48 <= b < 58 or 65 <= b < 91 or 97 <= b < 123 or b == 32) else '\\%03o' % b
-                           for b in raw[:last + 1])
+            # one string literal parses far faster than a list of element initialisers; printable ASCII stays readable
+            def char(b, prev):
+                if b in (0x22, 0x5c): return '\\' + chr(b)
+                if b == 0x3f and prev == 0x3f: return '\\?'   # no trigraph
+                if 0x20 <= b < 0x7f: return chr(b)
+                return '\\%03o' % b
+            text = ''.join(char(b, raw[i - 1] if i else 0) for i, b in enumerate(raw[:last + 1]))
             if last + 1 >= total:   # no room for the string's NUL: a brace list says so (a string literal would warn in gcc)
-                lines.append('    %s = {%s},' % (path, ','.join(str(b) for b in raw)))
+                lines.append('    %s = {%s},' % (path, ','.join(("'%s'" % ('\\' + chr(b) if b in (0x27, 0x5c) else chr(b))) if 0x20 <= b < 0x7f else str(b) for b in raw)))
             else:
                 lines.append('    %s = "%s",' % (path, text))
             return
