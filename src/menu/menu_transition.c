@@ -203,5 +203,5 @@ void format_menu_summary(const MenuTransitionHooks *h) {
     result=field(h,MENU_FIELD_NINTH,result.value,native_game_image.log_text_crashes,0x17,4);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 72);
 
-    field(h,MENU_FIELD_LAST,result.value,(uint8_t *)native_game_image.at_C3F69D,0x17,4);
+    field(h,MENU_FIELD_LAST,result.value,(uint8_t *)native_game_image.log_text_missile_hits,0x17,4);
 }

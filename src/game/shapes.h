@@ -76,6 +76,21 @@ GAME_RECORD_SIZE(SceneModeEntry, 0x04);
 GAME_FIELD_AT(SceneModeEntry, block_offset, block_offset, 0x00);
 GAME_FIELD_AT(SceneModeEntry, admitted, admitted, 0x02);
 
+/* Exec's struct Interrupt: a list node followed by its data and code (here the vertical-blank server). */
+typedef struct GAME_PACKED ExecInterrupt {
+    uint32_t succ; /* +00 */
+    uint32_t pred; /* +04 */
+    uint8_t type; /* +08: 2 */
+    int8_t priority; /* +09 */
+    uint32_t name; /* +0A: address of the name string */
+    uint32_t data; /* +0E */
+    uint32_t code; /* +12: the server routine */
+} ExecInterrupt;
+GAME_RECORD_SIZE(ExecInterrupt, 0x16);
+GAME_FIELD_AT(ExecInterrupt, type, type, 0x08);
+GAME_FIELD_AT(ExecInterrupt, name, name, 0x0A);
+GAME_FIELD_AT(ExecInterrupt, code, code, 0x12);
+
 /* A scene descriptor: the position of the scene (x, y, z) and then a table of attribute bytes (the low nibble is the detail shift). */
 typedef struct GAME_PACKED SceneDescriptor {
     int16_t x; /* +00 */

@@ -18,10 +18,12 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C00000[29320]; /* +0 */
     uint32_t random_seed; /* +7288: long: 31-bit shift register */
     uint8_t unused_C0728C[3416];
-    uint8_t at_C07FE4[44]; /* +7FE4 */
+    uint8_t volume_name[8]; /* +7FE4: "df0:" */
+    uint8_t input_device_name[16]; /* +7FEC: "input.device" */
+    uint8_t graphics_library_name[20]; /* +7FFC: "graphics.library" */
     uint16_t menu_file_ready; /* +8010: word gate checked before the source file open */
-    uint8_t at_C08012[11]; /* +8012 */
-    uint8_t at_C0801D[11]; /* $C0801D */
+    uint8_t config_save_name[11]; /* +8012: "df0:config", opened for writing */
+    uint8_t config_load_name[11]; /* +801D: "df0:config", opened for reading */
     uint8_t menu_file_name[148]; /* $C08028 */
     uint16_t wheel_table_1[16]; /* +80BC */
     uint16_t wheel_table_2[16]; /* +80DC */
@@ -36,7 +38,8 @@ typedef struct GAME_PACKED GameData {
     int16_t input_min_y[1]; /* +81AE */
     int16_t input_max_x[1]; /* +81B0 */
     int16_t input_max_y[1]; /* +81B2 */
-    uint8_t unused_C081B4[732]; /* file-name strings and original code */
+    uint8_t interrupt_name[4]; /* +81B4: "vb", the name of the vblank server */
+    uint8_t unused_C081B8[728]; /* the file-name strings "df0:text/text201" ... (the native loads its text files by name in audio_assets.c), then original code up to the screen palette */
     uint16_t screen_palette[32]; /* $C08490 */
     int16_t static_palette[32]; /* $C084D0 */
     uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
@@ -107,11 +110,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_C1ABD2[22];
     uint32_t gameport_buffer; /* +ABE8 */
     uint32_t external_input_handle; /* +ABEC */
-    uint8_t unused_C1ABF0[8];
-    uint8_t at_C1ABF8[1]; /* +ABF8 */
-    uint8_t at_C1ABF9[1]; /* +ABF9 */
-    uint8_t at_C1ABFA[8]; /* +ABFA */
-    uint8_t at_C1AC02[4]; /* +AC02 */
+    ExecInterrupt vblank_server; /* +ABF0: the Interrupt node the input device code adds as a vertical-blank server */
     uint16_t counter_x; /* +AC06 */
     uint16_t counter_y; /* +AC08 */
     uint8_t unused_C1AC0A[3786];
@@ -298,7 +297,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t log_text_sidewinder[44]; /* $C3F629 */
     uint8_t log_text_flight_time[42]; /* $C3F655 */
     uint8_t log_text_crashes[30]; /* $C3F67F */
-    uint8_t at_C3F69D[1785]; /* $C3F69D */
+    uint8_t log_text_missile_hits[1785]; /* $C3F69D: the "HITS FROM MISSILES" line (its digits at +17) and the strings that follow it */
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unused_C3FDAE[594];
     /* $C40000 */
@@ -950,7 +949,6 @@ GAME_FIELD_AT(GameData, log_text_amraam, log_text_amraam, 0x3F601);
 GAME_FIELD_AT(GameData, log_text_sidewinder, log_text_sidewinder, 0x3F629);
 GAME_FIELD_AT(GameData, log_text_flight_time, log_text_flight_time, 0x3F655);
 GAME_FIELD_AT(GameData, log_text_crashes, log_text_crashes, 0x3F67F);
-GAME_FIELD_AT(GameData, at_C3F69D, at_C3F69D, 0x3F69D);
 GAME_FIELD_AT(GameData, selector_map, selector_map, 0x41170);
 GAME_FIELD_AT(GameData, row_helpers, row_helpers, 0x41180);
 GAME_FIELD_AT(GameData, cursor_map, cursor_map, 0x411A0);
@@ -982,9 +980,6 @@ GAME_FIELD_AT(GameData, sound_voices, sound_voices, 0xA438);
 GAME_FIELD_AT(GameData, display_candidate_inputs, display_candidate_inputs, 0xD720);
 GAME_FIELD_AT(GameData, mode_branch, mode_branch, 0xFFDE);
 GAME_FIELD_AT(GameData, at_C00000, at_C00000, 0x0);
-GAME_FIELD_AT(GameData, at_C07FE4, at_C07FE4, 0x7FE4);
-GAME_FIELD_AT(GameData, at_C08012, at_C08012, 0x8012);
-GAME_FIELD_AT(GameData, at_C0801D, at_C0801D, 0x801D);
 GAME_FIELD_AT(GameData, input_min_x, input_min_x, 0x81AC);
 GAME_FIELD_AT(GameData, input_min_y, input_min_y, 0x81AE);
 GAME_FIELD_AT(GameData, input_max_x, input_max_x, 0x81B0);
@@ -1027,10 +1022,6 @@ GAME_FIELD_AT(GameData, cache_thresholds, cache_thresholds, 0x1E11E);
 GAME_FIELD_AT(GameData, saved_view, saved_view, 0x1821C);
 GAME_FIELD_AT(GameData, saved_palette, saved_palette, 0x18232);
 GAME_FIELD_AT(GameData, palette_save_table, palette_save_table, 0x182C2);
-GAME_FIELD_AT(GameData, at_C1ABF8, at_C1ABF8, 0x1ABF8);
-GAME_FIELD_AT(GameData, at_C1ABF9, at_C1ABF9, 0x1ABF9);
-GAME_FIELD_AT(GameData, at_C1ABFA, at_C1ABFA, 0x1ABFA);
-GAME_FIELD_AT(GameData, at_C1AC02, at_C1AC02, 0x1AC02);
 GAME_FIELD_AT(GameData, template_gates_x, template_gates_x, 0x1929C);
 GAME_FIELD_AT(GameData, template_gates_y, template_gates_y, 0x19A9C);
 GAME_FIELD_AT(GameData, template_gates_z, template_gates_z, 0x1A29C);

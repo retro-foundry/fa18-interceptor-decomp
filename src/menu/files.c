@@ -40,7 +40,7 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     switch(child) {
     case PFF_ALLOCATE_CHECK: return (int32_t)amiga_host_alloc(host,40,0x10001);
     case PFF_LOCK_CHECK: {
-        char path[256];filename(((uint8_t *)&native_game_image.at_C07FE4),path);
+        char path[256];filename(((uint8_t *)&native_game_image.volume_name),path);
         calls->lock=amiga_host_lock(host,path);return (int32_t)calls->lock;
     }
     case PFF_INFO_CHECK:
@@ -59,8 +59,8 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_CHECK_TABLE: return (int32_t)check_postflight_volume(&hooks);
     case PFF_LOAD_TABLE: return (int32_t)load_postflight_mode_file(&hooks);
     case PFF_SAVE_TABLE: return (int32_t)create_postflight_mode_file(&hooks);
-    case PFF_OPEN_SAVE: calls->handle=open_file(calls,((uint8_t *)&native_game_image.at_C08012),1006);return (int32_t)calls->handle;
-    case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)&native_game_image.at_C0801D),1005);return (int32_t)calls->handle;
+    case PFF_OPEN_SAVE: calls->handle=open_file(calls,((uint8_t *)&native_game_image.config_save_name),1006);return (int32_t)calls->handle;
+    case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)&native_game_image.config_load_name),1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE: {
         int32_t written;
         native_player_log_swap((uint8_t *)native_game_image.player_log);
