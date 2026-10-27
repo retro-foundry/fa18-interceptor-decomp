@@ -1,4 +1,7 @@
 # Fillers whose bytes are superseded by typed tables (src/data/*.c); the generator leaves them out.
+unused_C06BF0
+unused_C06CB9
+unused_C06CDF
 unused_C0728C
 unused_C08138
 unused_C08160

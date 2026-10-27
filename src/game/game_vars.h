@@ -15,7 +15,13 @@
 /* The game's variables and tables, in address order from $C00000 to $C7FFFF. */
 typedef struct GAME_PACKED GameData {
     /* $C00000 */
-    uint8_t at_C00000[29320]; /* +0 */
+    uint8_t image_start[27632]; /* +0: the start of the game image ($C00000); zeros (the original's code is not kept here), and the base that raster.c compares CPU addresses against */
+    uint8_t unused_C06BF0[200]; /* +6BF0: the original's runtime stubs ($C06BF0 a jmp target, $C06C02 called from about 45 places) */
+    uint8_t audio_allocation_map[1]; /* +6CB8: $0F, the channel allocation map the audio request points at (IO_DATA, set at $C50304) */
+    uint8_t unused_C06CB9[17];
+    uint8_t audio_port_name[8]; /* +6CCA: "abcdefg", passed by address at $C502CE */
+    uint8_t audio_device_name[13]; /* +6CD2: "audio.device", passed to OpenDevice at $C50324 */
+    uint8_t unused_C06CDF[1449];
     uint32_t random_seed; /* +7288: long: 31-bit shift register */
     uint8_t unused_C0728C[3416];
     uint8_t volume_name[8]; /* +7FE4: "df0:" */
@@ -1001,7 +1007,7 @@ GAME_FIELD_AT(GameData, screen_palette, screen_palette, 0x8490);
 GAME_FIELD_AT(GameData, sound_voices, sound_voices, 0xA438);
 GAME_FIELD_AT(GameData, display_candidate_inputs, display_candidate_inputs, 0xD720);
 GAME_FIELD_AT(GameData, mode_branch, mode_branch, 0xFFDE);
-GAME_FIELD_AT(GameData, at_C00000, at_C00000, 0x0);
+GAME_FIELD_AT(GameData, image_start, image_start, 0x0);
 GAME_FIELD_AT(GameData, input_min_x, input_min_x, 0x81AC);
 GAME_FIELD_AT(GameData, input_min_y, input_min_y, 0x81AE);
 GAME_FIELD_AT(GameData, input_max_x, input_max_x, 0x81B0);
