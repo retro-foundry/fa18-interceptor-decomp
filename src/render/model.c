@@ -610,7 +610,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(reject_first && native_game_image.command_status_byte_04 && !(native_game_image.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes+DRAW_FRAME_AT(reject_first),(int16_t)reject_first);
     bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.bound_record = (uint8_t *)bound;native_game_image.control_stream = stream;
-    frame_bytes[DRAW_FRAME_AT(model_flags)]=(uint8_t)bound->f00;
+    frame_bytes[DRAW_FRAME_AT(model_flags)]=(uint8_t)bound->model_flags;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(native_game_image.target_point.l[k],bound_shift);
         native_storage_store32(frame_bytes+DRAW_FRAME_AT(origin)+4*k,origin);native_storage_store16(frame_bytes+DRAW_FRAME_AT(origin_words)+2*k,(int16_t)(origin>>8));

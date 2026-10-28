@@ -50,8 +50,8 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
     *slot = object_bytes;
-    ((GameWord *)object_bytes)[0] = (int16_t)row_bytes;
-    ((GameWord *)object_bytes)[1] = (int16_t)image.height;object_bytes[5] = (uint8_t)image.planes;
+    ((ImageObject *)object_bytes)->bytes_per_row = (uint16_t)row_bytes;
+    ((ImageObject *)object_bytes)->rows = (uint16_t)image.height;((ImageObject *)object_bytes)->depth = (uint8_t)image.planes;
     {   /* the file's BMHD is big-endian */
         const uint8_t *h=image.header;
         header->width=(uint16_t)(h[0]<<8|h[1]);header->height=(uint16_t)(h[2]<<8|h[3]);

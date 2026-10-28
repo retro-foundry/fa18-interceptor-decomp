@@ -14,7 +14,7 @@ typedef struct GAME_PACKED PlayerLog {
     uint8_t last_mode;                /* +06: the mode of the last flight */
     uint8_t last_attempts;            /* +07: its attempt count (0 to 3) */
     uint32_t flight_seconds;          /* +08: accumulated flight time */
-    uint8_t unknown_0C[4];
+    uint8_t unused_0C[4];                /* +0C: read by no routine that takes the log pointer */
     uint16_t counter_10;              /* +10: counted up when a context ends (menu_context_finish) */
     uint8_t mode_attempts[12];        /* +12 (hex): per mode, the attempts so far (0 to 3; also the enabled flags the menu reads) */
     uint8_t callsign[24];             /* +1E: the pilot name */
@@ -28,7 +28,7 @@ typedef struct GAME_PACKED PlayerLog {
     uint16_t sidewinder_hits;         /* +44 */
     uint16_t crashes;                 /* +46: "CRASHES" */
     uint16_t missile_hits_taken;      /* +48: "HITS FROM MISSILES" */
-    uint16_t statistics_4A[2];        /* +4A */
+    uint16_t unused_4A[2];            /* +4A: likewise */
 } PlayerLog;
 GAME_RECORD_SIZE(PlayerLog, 0x4E);
 GAME_FIELD_AT(PlayerLog, started, started, 0x00);
@@ -41,7 +41,7 @@ GAME_FIELD_AT(PlayerLog, mode_attempts, mode_attempts, 0x12);
 GAME_FIELD_AT(PlayerLog, callsign, callsign, 0x1E);
 GAME_FIELD_AT(PlayerLog, missions_started, missions_started, 0x36);
 GAME_FIELD_AT(PlayerLog, crashes, crashes, 0x46);
-GAME_FIELD_AT(PlayerLog, statistics_4A, statistics_4A, 0x4A);
+GAME_FIELD_AT(PlayerLog, unused_4A, unused_4A, 0x4A);
 
 static inline void native_player_log_swap(uint8_t *log) {
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__

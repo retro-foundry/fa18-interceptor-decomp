@@ -8,7 +8,7 @@
 /* A model's bound record (BOUND_RECORD): a 10-byte header, then the hull
  * points from +$0A. */
 typedef struct GAME_PACKED ModelBound {
-    uint16_t f00; /* +00 */
+    uint16_t model_flags; /* +00: its low byte is copied to the record's model_flags (draw_model) */
     int16_t mid_distance; /* +02: beyond it the detail drops to the second level */
     int16_t far_distance; /* +04: beyond it the detail drops to the lowest level */
     uint8_t detail_levels; /* +06: low nibble the highest detail, high nibble the next */
@@ -20,7 +20,7 @@ typedef struct GAME_PACKED ModelBound {
     int16_t hull_z; /* +0E */
 } ModelBound;
 GAME_RECORD_SIZE(ModelBound, 0x10);
-GAME_FIELD_AT(ModelBound, f00, f00, 0x00);
+GAME_FIELD_AT(ModelBound, model_flags, model_flags, 0x00);
 GAME_FIELD_AT(ModelBound, mid_distance, mid_distance, 0x02);
 GAME_FIELD_AT(ModelBound, far_distance, far_distance, 0x04);
 GAME_FIELD_AT(ModelBound, detail_levels, detail_levels, 0x06);

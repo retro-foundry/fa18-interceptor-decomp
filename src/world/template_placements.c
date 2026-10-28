@@ -279,7 +279,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->distance = 0; output_ref->rate_countdown = *cycle;
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
-        output_ref->visit_counter = 0; output_ref->previous_gate = 0; output_ref->unknown_16 = 0;
+        output_ref->visit_counter = 0; output_ref->previous_gate = 0; output_ref->unused_16 = 0;
         native_game_image.cell_packet = (native_game_image.cell_packet & 0xFFFFu) | (tail & 0xFFFF0000u);
         native_game_image.cache_count = native_game_image.cache_count + 1;
         *output += PLACEMENT_BYTES;

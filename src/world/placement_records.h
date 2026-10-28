@@ -20,7 +20,7 @@ typedef struct GAME_PACKED PlacementEntry {
     uint8_t rate_countdown; /* +12 */
     uint8_t visit_counter; /* +13 */
     uint16_t previous_gate; /* +14: read and written in place (the previous result) */
-    uint16_t unknown_16; /* +16 */
+    uint16_t unused_16; /* +16: the entry builder clears it; zero in every entry of a 3000-step demo, and nothing reads it */
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
 GAME_FIELD_AT(PlacementEntry, head, head, 0x00);
@@ -37,7 +37,7 @@ GAME_FIELD_AT(PlacementEntry, visit_counter, visit_counter, 0x13);
 /* A plane of a plane-list model: a point (x, z) and its normal. */
 typedef struct GAME_PACKED PlacementPlane {
     int16_t x; /* +00 */
-    uint8_t unknown_02[2];
+    uint8_t unused_02[2]; /* +02: the point's height; the plane test uses the candidate's height instead ($C1E81C) */
     int16_t z; /* +04 */
     int16_t normal_x; /* +06 */
     int16_t normal_y; /* +08 */

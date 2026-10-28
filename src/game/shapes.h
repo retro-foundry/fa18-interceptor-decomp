@@ -26,7 +26,7 @@ typedef struct GAME_PACKED RegionShapeEntry {
     int16_t adjustment; /* +06: index (times 4) into grid_adjust_words */
     int16_t offset_x; /* +08 */
     int16_t offset_z; /* +0A */
-    uint8_t unknown_0C[4];
+    uint8_t unused_0C[4]; /* zero in all four entries; nothing reads it */
 } RegionShapeEntry;
 GAME_RECORD_SIZE(RegionShapeEntry, 0x10);
 GAME_FIELD_AT(RegionShapeEntry, descriptor_selector, descriptor_selector, 0x00);
@@ -114,13 +114,22 @@ GAME_RECORD_SIZE(SlideEntry, 0x08);
 GAME_FIELD_AT(SlideEntry, limit, limit, 0x00);
 GAME_FIELD_AT(SlideEntry, rows, rows, 0x04);
 
-/* C0E57E/C0E59E load five ILBM planes; C16982 uses the first four for the
- * cockpit and retains the fifth plane in the immutable asset bank. */
+/* An Amiga struct BitMap, as C0E57E/C0E59E build it for the cockpit's two ILBM pictures (the instrument panel and its frame):
+ * the row size and the row count, a flag byte, the plane count (five here), a pad word and the plane pointers. C16982 uses
+ * the first four planes for the cockpit and the fifth is retained in the immutable asset bank. */
 typedef struct GAME_PACKED ImageObject {
-    uint8_t unknown_00[8];
-    GamePointer plane[5]; /* +08 */
+    uint16_t bytes_per_row; /* +00 */
+    uint16_t rows;          /* +02 */
+    uint8_t flags;          /* +04 */
+    uint8_t depth;          /* +05: the number of planes */
+    uint16_t pad;           /* +06 */
+    GamePointer plane[8];   /* +08 */
 } ImageObject;
-GAME_RECORD_SIZE(ImageObject, 0x1C);
+GAME_RECORD_SIZE(ImageObject, 0x28);
+GAME_FIELD_AT(ImageObject, bytes_per_row, bytes_per_row, 0x00);
+GAME_FIELD_AT(ImageObject, rows, rows, 0x02);
+GAME_FIELD_AT(ImageObject, flags, flags, 0x04);
+GAME_FIELD_AT(ImageObject, depth, depth, 0x05);
 GAME_FIELD_AT(ImageObject, plane, plane, 0x08);
 
 #endif
