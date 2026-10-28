@@ -6,6 +6,10 @@
 #include "render/plot.h"
 #include "game/stages.h"
 #include "cockpit/text.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 /* Small-text modes: glyphs set, glyphs cleared on a set cell, cell cleared. */
 #define SMALL_DRAW    0x0FCA
@@ -27,16 +31,14 @@
 #define LAYOUT_LOAD_G   0xC3190Cu /* after the "G" */
 #define LAYOUT_G        0xC31918u
 #define LAYOUT_STATUS   0xC3191Cu
-#define TEXT_G          0xC31E5Eu /* "G" */
+#define TEXT_G          native_game_image.text_g /* "G" */
 #define TEXT_IN_RANGE   0xC31E5Fu /* "IN RNG" */
 #define TEXT_SHOOT      0xC31E65u /* " SHOOT" */
 
-static gaddr viewed_record(void) {
-    return CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-}
+static ControlRecord *viewed(void) { return viewed_control_record(); }
 
 static void show(int32_t value) {
-    wr_u32(DISPLAY_VALUE, (uint32_t)value);
+    native_game_image.display_value = (uint32_t)value;
     pack_display_value();
 }
 
@@ -53,16 +55,16 @@ static int16_t divs_word(int32_t dividend, int16_t divisor) {
 
 /* In a context the readouts are drawn only while both allow it. */
 static int context_allows(void) {
-    return rd_u8(CONTEXT_READOUTS) && (rd_u16(COCKPIT_FLAGS) & 0x40);
+    return native_game_image.context_readouts && (native_game_image.cockpit_flags & 0x40);
 }
 
-static void put(gaddr at, const char *s) {
-    while (*s) wr_u8(at++, (uint8_t)*s++);
+static void put(uint8_t *at, const char *s) {
+    while (*s) *at++ = (uint8_t)*s++;
 }
 
 /* `count` characters from `chars`, `digits` hex digits of DISPLAY_VALUE_BCD
  * ending at `end` written into them first. */
-static TextDrawResult small_readout(int count, gaddr chars, gaddr end, int digits, int keep_zeros, gaddr layout, gaddr rows,
+static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, const GameWord *layout, uint32_t rows,
                           int16_t x_origin, int16_t plane, uint16_t mode, int in_view) {
     SmallText line = small_text_line(count, chars, layout, rows, x_origin, plane, mode, in_view);
     format_digits(end, digits, 1, keep_zeros);
@@ -70,8 +72,8 @@ static TextDrawResult small_readout(int count, gaddr chars, gaddr end, int digit
 }
 
 /* In a context: the line in plane 0 and, inverted, in plane $C. */
-static TextDrawResult small_readout_twice(int count, gaddr chars, gaddr end, int digits, int keep_zeros, gaddr layout,
-                                gaddr rows, int16_t x_origin) {
+static TextDrawResult small_readout_twice(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, const GameWord *layout,
+                                uint32_t rows, int16_t x_origin) {
     small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0, SMALL_DRAW, 0);
     return small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0xC, SMALL_INVERSE, 0);
 }
@@ -79,11 +81,11 @@ static TextDrawResult small_readout_twice(int count, gaddr chars, gaddr end, int
 TextDrawResult draw_scale_readout(void) {
     uint8_t mode;
 
-    if ((int8_t)rd_u8(SCALE_REDRAWS) <= 0) return (TextDrawResult){0};
-    wr_u8(SCALE_REDRAWS, (uint8_t)(rd_u8(SCALE_REDRAWS) - 1));
-    mode = rd_u8(viewed_record() + 0x63) & 15;
+    if ((int8_t)native_game_image.scale_redraws <= 0) return (TextDrawResult){0};
+    native_game_image.scale_redraws = (uint8_t)(native_game_image.scale_redraws - 1);
+    mode = viewed()->weapon_state & 15;
     show(mode == 9 ? 2 : mode == 0xB ? 10 : 40);
-    return small_readout(3, TEXT_LINE, TEXT_LINE + 3, 3, 0, LAYOUT_THREE, 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
+    return small_readout(3, native_game_image.text_line, native_game_image.text_line + 3, 3, 0, text_layout(((uint8_t *)native_game_image.layout_three)), 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
 }
 
 TextDrawResult draw_zoom_readout(void) {
@@ -91,243 +93,246 @@ TextDrawResult draw_zoom_readout(void) {
     int32_t shown;
     uint16_t mode = SMALL_DRAW, colour = 4;
 
-    if ((int8_t)rd_u8(DISPLAY_UPDATE) <= 0) return (TextDrawResult){0};
-    wr_u8(DISPLAY_UPDATE, (uint8_t)(rd_u8(DISPLAY_UPDATE) - 1));
-    zoom = rd_s16(ZOOM_SCALE);
+    if ((int8_t)native_game_image.display_update <= 0) return (TextDrawResult){0};
+    native_game_image.display_update = (uint8_t)(native_game_image.display_update - 1);
+    zoom = ((int16_t)native_game_image.zoom_scale);
     if (zoom == 0x80) {
         shown = 10;
     } else {
         shown = zoom == 0x40 ? 20 : 40;
-        wr_u8(DISPLAY_UPDATE, 1);
-        if (rd_u8(ZOOM_READOUT_FLAGS) & 1) {
+        native_game_image.display_update = 1;
+        if (native_game_image.zoom_readout_flags & 1) {
             mode = SMALL_CLEAR;
             colour = 0;
         }
     }
-    wr_u16(CURRENT_COLOUR, colour);
-    wr_u32(LINE_STYLE, 0xFFFFF);
+    native_game_image.current_colour = colour;
+    native_game_image.line_style = 0xFFFFF;
     plot_pixel_in_view(0xF6, 0xBC);
     show(shown);
-    return small_readout(2, TEXT_LINE, TEXT_LINE + 2, 2, 0, LAYOUT_ZOOM, 0x1CDE, 0x1E, 4, mode, 1);
+    return small_readout(2, native_game_image.text_line, native_game_image.text_line + 2, 2, 0, text_layout(((uint8_t *)native_game_image.layout_zoom)), 0x1CDE, 0x1E, 4, mode, 1);
 }
 
 TextDrawResult draw_speed_readout(void) {
-    gaddr record = viewed_record(), chars = TEXT_LINE + 5;
+    ControlRecord *record = viewed_control_record();
+    uint8_t *chars = native_game_image.text_line + 5;
     int16_t speed = 0;
 
-    if (!(rd_u8(record) & 0x80)) {
-        speed = rd_s16(record + 0x6E);
+    if (!(((uint8_t)(record->head >> 8)) & 0x80)) {
+        speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
-    if (rd_u8(CONTEXT_SELECT)) {
+    if (native_game_image.context_select) {
         if (!context_allows()) return (TextDrawResult){0};
         show(divu_word(speed, 12));
         put(chars + 4, "KTS");
-        return small_readout_twice(7, chars, chars + 4, 7, 0, LAYOUT_SPEED_C, 0x1CD2, 0x12);
+        return small_readout_twice(7, chars, chars + 4, 7, 0, text_layout(((uint8_t *)native_game_image.layout_speed_c)), 0x1CD2, 0x12);
     }
-    speed = display_value_to_draw(SPEED_SHOWN, speed);
+    speed = display_value_to_draw(&native_game_image.speed_shown, speed);
     if (speed < 0) return (TextDrawResult){0};
     show(divu_word(speed, 12));
-    return small_readout(4, chars, chars + 4, 4, 0, LAYOUT_SPEED, 0x1A0E, 0x1E, 4, SMALL_DRAW, 1);
+    return small_readout(4, chars, chars + 4, 4, 0, text_layout(((uint8_t *)native_game_image.layout_speed)), 0x1A0E, 0x1E, 4, SMALL_DRAW, 1);
 }
 
 TextDrawResult draw_altitude_readout(void) {
-    gaddr chars = TEXT_LINE + 4;
-    int context = rd_u8(CONTEXT_SELECT) != 0, cached = !context && (int8_t)rd_u8(GAUGE_REFRESH) <= 0;
+    uint8_t *chars = native_game_image.text_line + 4;
+    int context = native_game_image.context_select != 0, cached = !context && (int8_t)((uint8_t)native_game_image.gauge_refresh) <= 0;
     int32_t altitude;
 
-    if (rd_u8(FIXED_READOUTS)) {
-        altitude = rd_s32(FIXED_ALTITUDE);
+    if (native_game_image.fixed_readouts) {
+        altitude = native_game_image.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (int32_t)((uint32_t)(rd_s32(viewed_record() + 0x18) >> 10) * 5);
+        altitude = (int32_t)((uint32_t)(viewed()->position[1] >> 10) * 5);
     }
     if (context && !context_allows()) return (TextDrawResult){0};
-    if (cached && rd_s32(ALTITUDE_SHOWN) < 0) {
+    if (cached && ((int32_t)native_game_image.altitude_shown) < 0) {
         /* A value still to be drawn: that one, now marked drawn. */
-        altitude = rd_s32(ALTITUDE_SHOWN) & 0x7FFFFFFF;
-        wr_u32(ALTITUDE_SHOWN, (uint32_t)altitude);
+        altitude = ((int32_t)native_game_image.altitude_shown) & 0x7FFFFFFF;
+        native_game_image.altitude_shown = (uint32_t)altitude;
     } else {
-        if (cached && (altitude == rd_s32(ALTITUDE_SHOWN) || (rd_u8(DISPLAY_FORCE) & 1))) return (TextDrawResult){0};
-        wr_u32(ALTITUDE_SHOWN, (uint32_t)altitude | 0x80000000u);
+        if (cached && (altitude == ((int32_t)native_game_image.altitude_shown) || (((uint8_t)native_game_image.stream_skip) & 1))) return (TextDrawResult){0};
+        native_game_image.altitude_shown = (uint32_t)altitude | 0x80000000u;
     }
     show(altitude);
     if (!context) {
-        return small_readout(6, chars, chars + 6, 6, 0, LAYOUT_ALTITUDE, 0x18CE, 0x1E, 4, SMALL_DRAW, 1);
+        return small_readout(6, chars, chars + 6, 6, 0, text_layout(((uint8_t *)native_game_image.layout_altitude)), 0x18CE, 0x1E, 4, SMALL_DRAW, 1);
     }
     put(chars + 6, "FT");
-    return small_readout_twice(8, chars, chars + 6, 8, 0, LAYOUT_ALTITUDE, 0x1CDA, 0x1A);
+    return small_readout_twice(8, chars, chars + 6, 8, 0, text_layout(((uint8_t *)native_game_image.layout_altitude)), 0x1CDA, 0x1A);
 }
 
 void draw_record_72_readout(void) {
-    int16_t value = (int16_t)(rd_s32(viewed_record() + 0x72) >> 8);
+    int16_t value = (int16_t)((int32_t)viewed()->fuel >> 8);
 
-    value = display_value_to_draw(GAUGE_SOURCE, value);
+    value = display_value_to_draw(&native_game_image.gauge_source, value);
     if (value < 0) return;
     show(value);
-    small_readout(5, TEXT_LINE + 1, TEXT_LINE + 6, 5, 0, LAYOUT_FIVE, 0x1CA4, 0xC, 0, SMALL_INVERSE, 1);
+    small_readout(5, native_game_image.text_line + 1, native_game_image.text_line + 6, 5, 0, text_layout(((uint8_t *)native_game_image.layout_five)), 0x1CA4, 0xC, 0, SMALL_INVERSE, 1);
 }
 
 void draw_record_2b_readout(void) {
-    int16_t value = (int16_t)((int8_t)rd_u8(viewed_record() + 0x2B) << 8);
+    int16_t value = (int16_t)((int8_t)viewed()->throttle_level << 8);
 
     if (value < 0) value = (int16_t)-value;
-    value = display_value_to_draw(BYTE_2B_SHOWN, divu_word(value, 0x133));
+    value = display_value_to_draw(&native_game_image.byte_2b_shown, divu_word(value, 0x133));
     if (value < 0) return;
     show(value);
-    small_readout(3, TEXT_LINE, TEXT_LINE + 3, 3, 0, LAYOUT_THREE, 0x1B76, 0x1E, 4, SMALL_DRAW, 1);
+    small_readout(3, native_game_image.text_line, native_game_image.text_line + 3, 3, 0, text_layout(((uint8_t *)native_game_image.layout_three)), 0x1B76, 0x1E, 4, SMALL_DRAW, 1);
 }
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
-static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout, gaddr rows) {
-    if (value == rd_s16(shown)) {
-        if ((int8_t)rd_u8(redraws) <= 0) return;
-        wr_u8(redraws, (uint8_t)(rd_u8(redraws) - 1));
+static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, const GameWord *layout, uint32_t rows) {
+    if (value == ((int16_t)*shown)) {
+        if ((int8_t)*redraws <= 0) return;
+        *redraws = (uint8_t)(*redraws - 1);
     } else {
-        wr_u16(shown, (uint16_t)value);
-        wr_u8(redraws, 2);
+        *shown = (uint16_t)value;
+        *redraws = 2;
     }
-    if (!rd_u8(FIXED_READOUTS)) show(value);
-    small_readout(4, TEXT_LINE, TEXT_LINE + 4, 4, 0, layout, rows, 0x24, 4, SMALL_INVERSE, 1);
-    small_readout(4, TEXT_LINE, TEXT_LINE + 4, 4, 0, layout, rows, 0x24, 0xC, SMALL_INVERSE, 1);
+    if (!native_game_image.fixed_readouts) show(value);
+    small_readout(4, native_game_image.text_line, native_game_image.text_line + 4, 4, 0, layout, rows, 0x24, 4, SMALL_INVERSE, 1);
+    small_readout(4, native_game_image.text_line, native_game_image.text_line + 4, 4, 0, layout, rows, 0x24, 0xC, SMALL_INVERSE, 1);
 }
 
 void draw_grid_z_readout(void) {
-    int32_t z = (int32_t)(rd_u32(viewed_record() + 0x1C) - 0x10000000u) >> 8;
-    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), GRID_Z_SHOWN, GRID_Z_REDRAWS, LAYOUT_GRID_Z, 0x1C44);
+    int32_t z = (int32_t)(viewed()->position[2] - 0x10000000u) >> 8;
+    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), &native_game_image.grid_z_shown, &native_game_image.grid_z_redraws, text_layout(((uint8_t *)native_game_image.layout_grid_z)), 0x1C44);
 }
 
 void draw_grid_x_readout(void) {
-    int32_t x = (int32_t)(rd_u32(viewed_record() + 0x14) - 0x0F000000u) >> 8;
-    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), GRID_X_SHOWN, GRID_X_REDRAWS, LAYOUT_GRID_X, 0x1D84);
+    int32_t x = (int32_t)(viewed()->position[0] - 0x0F000000u) >> 8;
+    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.grid_x_shown, &native_game_image.grid_x_redraws, text_layout(((uint8_t *)native_game_image.layout_grid_x)), 0x1D84);
 }
 
 void draw_weapon_readout(void) {
-    gaddr record = viewed_record();
-    uint8_t kind = rd_u8(record + 0x63) & 0xF0, stores = rd_u8(record + 0x5F);
+    ControlRecord *record = viewed_control_record();
+    uint8_t kind = record->weapon_state & 0xF0, stores = record->stores;
     Text line;
 
-    wr_u16(CURRENT_COLOUR, 13);
+    native_game_image.current_colour = 13;
     if (!kind) return;
     if (kind == 0x10) {
-        put(TEXT_LINE, "GUN ");
-        show(rd_u16(record + 0x60));
-        line = text_line(7, TEXT_LINE, LAYOUT_EIGHT, 0x1432, 0xA);
-        print_bcd_in_view(TEXT_LINE + 7, 3, 0, &line);
+        put(native_game_image.text_line, "GUN ");
+        show(record->gun_rounds);
+        line = text_line(7, native_game_image.text_line, text_layout(((uint8_t *)native_game_image.layout_eight)), 0x1432, 0xA);
+        print_bcd_in_view(native_game_image.text_line + 7, 3, 0, &line);
         return;
     }
-    put(TEXT_LINE, kind == 0x30 ? " AM " : " SW ");
+    put(native_game_image.text_line, kind == 0x30 ? " AM " : " SW ");
     show(kind == 0x30 ? stores & 15 : stores >> 4);
-    line = text_line(5, TEXT_LINE, LAYOUT_EIGHT, 0x1432, 0xA);
-    print_bcd_in_view(TEXT_LINE + 5, 1, 0, &line);
+    line = text_line(5, native_game_image.text_line, text_layout(((uint8_t *)native_game_image.layout_eight)), 0x1432, 0xA);
+    print_bcd_in_view(native_game_image.text_line + 5, 1, 0, &line);
 }
 
 void draw_signed_readout(int16_t value) {
-    Text line = text_line(5, TEXT_LINE, LAYOUT_EIGHT, 0x134E, 0x16);
+    Text line = text_line(5, native_game_image.text_line, text_layout(((uint8_t *)native_game_image.layout_eight)), 0x134E, 0x16);
 
-    wr_u16(CURRENT_COLOUR, 13);
+    native_game_image.current_colour = 13;
     /* The sign is shown inverted: '-' for values at or above zero. */
-    wr_u8(TEXT_LINE, value < 0 ? ' ' : '-');
+    native_game_image.text_line[0] = value < 0 ? ' ' : '-';
     if (value < 0) value = (int16_t)-value;
     show(value);
-    print_bcd_in_view(TEXT_LINE + 5, 4, 1, &line);
+    print_bcd_in_view(native_game_image.text_line + 5, 4, 1, &line);
 }
 
 void draw_load_readout(void) {
-    gaddr record = viewed_record(), layout, rows;
-    int16_t load, trim = rd_s16(LOAD_TRIM), x_origin;
+    ControlRecord *record = viewed_control_record();
+    const GameWord *layout;
+    uint32_t rows;
+    int16_t load, trim = ((int16_t)native_game_image.load_trim), x_origin;
     Text line;
 
-    wr_u16(CURRENT_COLOUR, 13);
-    wr_u32(LINE_STYLE, 0xFFFFF);
-    if (rd_u8(record + 0x62) != 0x11) {
+    native_game_image.current_colour = 13;
+    native_game_image.line_style = 0xFFFFF;
+    if (record->object_type != 0x11) {
         plot_pixel_in_view(0x72, 0x41); /* the decimal point */
-        layout = LAYOUT_LOAD;
+        layout = text_layout(native_game_image.layout_load);
         rows = 0x994;
         x_origin = 0xC;
     } else {
-        line = text_line(1, TEXT_G, LAYOUT_G, 0x12F2, 0xA);
+        line = text_line(1, TEXT_G, text_layout(((uint8_t *)native_game_image.layout_g)), 0x12F2, 0xA);
         draw_text_in_view(&line);
         plot_pixel_in_view(0x64, 0x7D);
-        layout = LAYOUT_LOAD_G;
+        layout = text_layout(((uint8_t *)native_game_image.layout_load_g));
         rows = 0x12F2;
         x_origin = 0xA;
     }
-    load = rd_s16(record + 0x56);
+    load = ((int16_t)record->pitch_rate);
     load = (int16_t)(load + (load >> 3));
     if ((trim < 0 ? (int16_t)-trim : trim) > 1) load = (int16_t)(load + trim);
     load = (int16_t)(load >> 3);
-    load = (int16_t)(load + ((rd_u16(STATUS_CA) & 2) ? 10 : -10));
-    wr_u8(TEXT_LINE, load < 0 ? ' ' : '-');
+    load = (int16_t)(load + ((native_game_image.status_ca & 2) ? 10 : -10));
+    native_game_image.text_line[0] = load < 0 ? ' ' : '-';
     if (load < 0) load = (int16_t)-load;
     show(load);
-    line = text_line(3, TEXT_LINE, layout, rows, x_origin);
-    print_bcd_in_view(TEXT_LINE + 3, 2, 0, &line);
+    line = text_line(3, native_game_image.text_line, layout, rows, x_origin);
+    print_bcd_in_view(native_game_image.text_line + 3, 2, 0, &line);
 }
 
 void draw_shoot_cue(void) {
-    int gun = (rd_u8(viewed_record() + 0x63) & 0xF0) == 0x10;
-    Text line = text_line(6, gun ? TEXT_SHOOT : TEXT_IN_RANGE, LAYOUT_EIGHT, 0x1440, 0x18);
+    int gun = (viewed()->weapon_state & 0xF0) == 0x10;
+    Text line = text_line(6, ((gun) ? (uint8_t *)&native_game_image.text_shoot[0] : (uint8_t *)&native_game_image.text_in_range[0]), text_layout(((uint8_t *)native_game_image.layout_eight)), 0x1440, 0x18);
 
-    wr_u16(CURRENT_COLOUR, 13);
+    native_game_image.current_colour = 13;
     draw_text_in_view(&line);
 }
 
 TextDrawResult draw_heading_readout(void) {
     int16_t degrees;
 
-    if (!rd_u8(CONTEXT_SELECT) || !context_allows()) return (TextDrawResult){0};
-    degrees = divu_word((int32_t)rd_s16(viewed_record() + 0x68) >> 3, 10);
-    wr_u16(COMPASS_DEGREES, (uint16_t)degrees);
+    if (!native_game_image.context_select || !context_allows()) return (TextDrawResult){0};
+    degrees = divu_word((int32_t)(int16_t)viewed()->heading >> 3, 10);
+    native_game_image.compass_degrees = (uint16_t)degrees;
     show(degrees);
-    put(TEXT_LINE, "HDG");
-    return small_readout_twice(6, TEXT_LINE, TEXT_LINE + 6, 3, 1, LAYOUT_HEADING, 0x1CCA, 0xA);
+    put(native_game_image.text_line, "HDG");
+    return small_readout_twice(6, native_game_image.text_line, native_game_image.text_line + 6, 3, 1, text_layout(((uint8_t *)native_game_image.layout_heading)), 0x1CCA, 0xA);
 }
 
-void draw_three_digits(gaddr layout, gaddr rows) {
-    Text line = text_line(2, TEXT_LINE, layout, rows, 0x10);
-    print_bcd_in_view(TEXT_LINE + 3, 3, 1, &line);
+void draw_three_digits(const GameWord *layout, uint32_t rows) {
+    Text line = text_line(2, native_game_image.text_line, layout, rows, 0x10);
+    print_bcd_in_view(native_game_image.text_line + 3, 3, 1, &line);
 }
 
 void draw_weapon_status(void) {
-    gaddr record = viewed_record();
-    uint8_t kind = rd_u8(record + 0x63) & 0xF0, stores = rd_u8(record + 0x5F);
-    SmallText top = small_text_line(3, TEXT_LINE, LAYOUT_STATUS, 0x1CC6, 6, 4, SMALL_DRAW, 1);
-    SmallText bottom = small_text_line(3, TEXT_LINE, LAYOUT_STATUS, 0x1B86, 6, 4, SMALL_DRAW, 1);
+    ControlRecord *record = viewed_control_record();
+    uint8_t kind = record->weapon_state & 0xF0, stores = record->stores;
+    SmallText top = small_text_line(3, native_game_image.text_line, text_layout(((uint8_t *)native_game_image.layout_status)), 0x1CC6, 6, 4, SMALL_DRAW, 1);
+    SmallText bottom = small_text_line(3, native_game_image.text_line, text_layout(((uint8_t *)native_game_image.layout_status)), 0x1B86, 6, 4, SMALL_DRAW, 1);
     int16_t left;
 
-    if ((int8_t)rd_u8(WEAPON_REDRAWS) <= 0) return;
-    wr_u8(WEAPON_REDRAWS, (uint8_t)(rd_u8(WEAPON_REDRAWS) - 1));
+    if ((int8_t)native_game_image.weapon_redraws <= 0) return;
+    native_game_image.weapon_redraws = (uint8_t)(native_game_image.weapon_redraws - 1);
     if (!kind) {
-        put(TEXT_LINE, "   ");
+        put(native_game_image.text_line, "   ");
         draw_small_text(&top);
         draw_small_text(&bottom);
         return;
     }
     if (kind == 0x10) {
-        put(TEXT_LINE, "GUN");
-        left = rd_s16(record + 0x60);
+        put(native_game_image.text_line, "GUN");
+        left = ((int16_t)record->gun_rounds);
     } else {
-        put(TEXT_LINE, kind == 0x30 ? " AM" : " SW");
+        put(native_game_image.text_line, kind == 0x30 ? " AM" : " SW");
         left = kind == 0x30 ? stores & 15 : stores >> 4;
     }
-    put(TEXT_LINE + 3, " ");
-    put(TEXT_LINE + 5, "  ");
+    put(native_game_image.text_line + 3, " ");
+    put(native_game_image.text_line + 5, "  ");
     draw_small_text(&top);
-    put(TEXT_LINE, left > 0 ? "ARM" : " NO");
+    put(native_game_image.text_line, left > 0 ? "ARM" : " NO");
     draw_small_text(&bottom);
 }
 
 static void light_colour(int on, uint16_t colour) {
-    wr_u16(CURRENT_COLOUR, on ? colour : 3);
+    native_game_image.current_colour = on ? colour : 3;
 }
 
 void draw_threat_lights(void) {
-    uint8_t events = rd_u8(THREAT_EVENTS);
-    gaddr record = viewed_record();
-    int16_t x = (int16_t)(0x125 + rd_s16(SPAN_ORIGIN_Y)), y = (int16_t)(0x9C + rd_s16(REDRAW_STATE_WORD));
+    uint8_t events = native_game_image.threat_events;
+    ControlRecord *record = viewed_control_record();
+    int16_t x = (int16_t)(0x125 + native_game_image.span_origin_y), y = (int16_t)(0x9C + native_game_image.redraw_state_word);
 
-    wr_u32(LINE_STYLE, 0xFFFFF);
+    native_game_image.line_style = 0xFFFFF;
     light_colour(events & 4, 1);
     if (!plot_square_in_view(0x125, 0x9C)) return;
     plot_square((int16_t)(x + 2), y);
@@ -341,7 +346,7 @@ void draw_threat_lights(void) {
     light_colour(events & 0x20, 2);
     plot_square(x, y);
     plot_square((int16_t)(x + 2), y);
-    light_colour((rd_u8(record + 0x20) & 4) && (rd_u8(DISPLAY_FORCE) & 2), 1);
+    light_colour((record->status & 4) && (((uint8_t)native_game_image.stream_skip) & 2), 1);
     plot_square((int16_t)(x + 10), y);
     plot_square((int16_t)(x + 12), y);
 }

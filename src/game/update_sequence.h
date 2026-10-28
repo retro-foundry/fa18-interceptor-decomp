@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_UPDATE_SEQUENCE_H
 #define FA18_GAME_UPDATE_SEQUENCE_H
+#include "game/records.h"
 #include "game/memory.h"
 
 /* One child identity per original call site; repeated producers have distinct
@@ -37,21 +38,12 @@ enum UpdateSequencePhase {
     UPDATE_SEQUENCE_DROP_ARGUMENT, UPDATE_SEQUENCE_INCREMENT,
     UPDATE_SEQUENCE_END, UPDATE_SEQUENCE_DISPLAY_FLAGS
 };
-typedef struct {
-    enum UpdateSequencePhase phase;
-    uint32_t value, mask, limit;
-    gaddr record;
-} UpdateSequenceEvent;
 typedef struct { uint32_t value; int owner_finished; } UpdateSequenceResult;
 typedef struct {
     UpdateSequenceResult (*consume)(void *context,enum UpdateSequenceChild child);
-    void (*observe)(void *context,const UpdateSequenceEvent *event);
     void *context;
 } UpdateSequenceHooks;
 
-/* Complete C0EFD4-C0F3C3. Saved tick schedules the periodic work; every
- * child-sensitive global is reread at its original branch boundary. */
-void run_game_update_sequence(const UpdateSequenceHooks *hooks);
 /* C0F048-C0F124 scene ordering shared by the complete frame and native
  * composition. Returns zero when the alternate display child exits the owner. */
 int run_game_scene_sequence(const UpdateSequenceHooks *hooks);

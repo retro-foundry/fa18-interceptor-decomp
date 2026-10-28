@@ -76,7 +76,7 @@ static int number(const char *text,unsigned *out,unsigned minimum,unsigned maxim
 static int write_data(const char *path,const NativeFrontend *g) {
     FILE *file=fopen(path,"wb");if(!file) return 0;
     const int ok=fwrite(g->storage.buffers,1,sizeof g->storage.buffers,file)==sizeof g->storage.buffers &&
-        fwrite(g->storage.source,1,sizeof g->storage.source,file)==sizeof g->storage.source;
+        fwrite(g->storage.source,1,0x80000,file)==0x80000;
     return fclose(file)==0 && ok;
 }
 static int pal_tick(int sound) {
@@ -131,6 +131,7 @@ static void audio_service(void *context) {
 static int game_main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
     unsigned render_hz=0,frames=0;
+    const char *lockstep=NULL;
     int demo=0,headless=0,sound=1,result=20;
     app.console=argc!=0;
     for(int i=1;i<argc;++i) {
@@ -141,7 +142,8 @@ static int game_main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--fps-profile")) app.profile=AMIGA_PROFILE_FPS;
         else if(!strcmp(argv[i],"--help")) {
             puts("FA18-" NATIVE_AMIGA_LABEL " [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--profile|--fps-profile] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed Amiga display, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
-        } else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
+        } else if(i+1<argc && !strcmp(argv[i],"--lockstep")) {lockstep=argv[++i];sound=0;}
+        else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) saves=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--log")) log=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--data-out")) data=argv[++i];
@@ -185,12 +187,18 @@ static int game_main(int argc,char **argv) {
         native_chunky_changed(app.chunky,title_page);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_ECLOCK\n");return 20;}
+        if(lockstep) {native_amiga_clock_lockstep(lockstep,app.clock.frequency);app.video.service_hz=50;render_hz=50;}
         if(!native_amiga_alarm_open(&app.audio_alarm)) {log_message("Cannot open timer.device audio alarm\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
     app.game->flight_cadence.enabled=!headless;
-    if(!headless) native_simulation_time_init(&app.game->simulation_time,
+    /* Lockstep runs the original's unscaled update, once per grant from the driver (when the original completes a
+     * frame), not the time-scaled flight of the shipping build. */
+    if(lockstep) {char path[160];snprintf(path,sizeof path,"%s/stderr.txt",lockstep);freopen(path,"w",stderr);setvbuf(stderr,NULL,_IONBF,0);}
+    extern int native_exact_raster;
+    if(lockstep) {app.game->flight_cadence.external=1;native_exact_raster=1;}
+    if(!headless && !lockstep) native_simulation_time_init(&app.game->simulation_time,
         NATIVE_AMIGA_SIMULATION_HZ(app.video.service_hz));
     if(!headless) app.game->demo_corrections=&app.demo_corrections;
     native_clock_set_source(NULL,NULL);
@@ -249,6 +257,24 @@ static int game_main(int argc,char **argv) {
             continue;
         }
         running=native_amiga_video_events(&app.video,app.game);
+        if(lockstep) {
+            extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
+            if(native_lockstep_pages_pending && app.chunky) {   /* the original's bitmap pages at the start of lockstep */
+                extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid;
+                native_lockstep_pages_pending=0;
+                for(unsigned slot=0;slot<2;++slot) for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
+                    const unsigned page=app.game->displayed_page^slot;
+                    unsigned index=0;
+                    for(unsigned c=0;c<4;++c)
+                        if(native_lockstep_pages[(slot*4+c)*8000u+y*40u+(x>>3)]&(0x80u>>(x&7))) index|=1u<<(3-c);
+                    app.chunky->pages[page][y*320u+x]=(uint8_t)index;app.chunky->materials[page][y*320u+x]=(uint8_t)index;
+                }
+                native_chunky_changed(app.chunky,0);native_chunky_changed(app.chunky,1);
+                memcpy(native_lockstep_shown,app.chunky->pages[app.game->displayed_page],320*200);native_lockstep_shown_valid=1;
+                {extern int native_lockstep_hold;native_lockstep_hold=1;}   /* until the host says the first frames are over */
+            }
+        }
+        if(lockstep) {app.game->lockstep_stage=native_amiga_clock_lockstep_stage();app.game->flight_cadence.granted=native_amiga_clock_lockstep_grants();native_amiga_clock_lockstep_screen(native_frontend_screen(app.game));}
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;
         audio_service(NULL);
@@ -312,8 +338,14 @@ static int game_main(int argc,char **argv) {
             const uint32_t revision=app.chunky->revision[page];
             const int changed=transferred_page!=page || transferred_revision!=revision || transferred_fog!=fog;
             const uint8_t *indices=changed?app.chunky->pages[page]:NULL;
+            /* Lockstep: the picture on show is the one before the last update (frontend.c): the original puts an update's
+             * picture on its screen after the next iteration has run. */
+            extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid;
+            if(lockstep && native_lockstep_shown_valid) indices=native_lockstep_shown;
             uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
+            extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
+            if(lockstep && native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) app.game->palette[i]=native_lockstep_palette[i];}
             if(!fog) {
                 for(unsigned i=0;i<32;++i) {
                     const unsigned c=picture->palette[i];
@@ -392,7 +424,7 @@ done:
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));
-    char ram[65],bitmap[65];amiga_sha256_hex(&app.game->storage,sizeof app.game->storage,ram);
+    char ram[65],bitmap[65];amiga_sha256_hex(app.game->storage.source,0x80000,ram);
     amiga_sha256_hex(app.game->indices,sizeof app.game->indices,bitmap);
     log_message("{\"result\":%d,\"ticks\":%u,\"screen\":\"%s\",\"scene_frames\":%u,\"model_calls\":%u,\"ram_sha256\":\"%s\",\"bitmap_sha256\":\"%s\",\"heap_violations\":%lu}\n",
         result,app.game->ticks,native_frontend_screen(app.game),app.game->scene_frames,app.game->model_calls,ram,bitmap,

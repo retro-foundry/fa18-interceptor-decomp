@@ -62,7 +62,7 @@ class GccCoreCompiler:
 
     def uses(self, source):
         return source in self.sources or (source.parent == self.project / 'tools/native' and
-            source.name in {'native_division_test.c', 'native_storage_test.c', 'native_clip_stage_test.c'})
+            source.name in {'native_division_test.c', 'native_storage_test.c'})
 
     def identity(self):
         return {'version': self.version, 'target': 'm68k-amiga-elf', 'flags': self.flags,

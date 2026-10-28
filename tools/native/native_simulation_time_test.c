@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <math.h>
+static char test_keys[8],test_keys_large[256];
+#define KEY(n) ((const void *)&test_keys[n])
 
 static void exact_fraction(unsigned hz) {
     NativeSimulationTime time;native_simulation_time_init(&time,hz);
@@ -23,8 +25,8 @@ static void exact_fraction(unsigned hz) {
         const int64_t numerator=(int64_t)increment*74080+remainder;
         const int32_t expected=(int32_t)(numerator/(hz*10287u));
         remainder=numerator-(int64_t)expected*(hz*10287u);
-        assert(native_simulation_delta(1,increment)==expected);
-        assert(native_simulation_applied(1,0)==expected);
+        assert(native_simulation_delta(KEY(1),increment)==expected);
+        assert(native_simulation_applied(KEY(1),0)==expected);
         assert(time.source_steps==(uint64_t)(i+1)*74080/(hz*10287u));
     }
     native_simulation_time_bind(NULL);
@@ -38,13 +40,13 @@ static int64_t travel(unsigned hz) {
     const unsigned seconds=600;int64_t distance=0,countdown=0,large=0;uint16_t angle=0;
     for(unsigned i=0;i<seconds*hz;++i) {
         native_simulation_time_step(time);
-        distance+=native_simulation_delta(1,600*12*4);
+        distance+=native_simulation_delta(KEY(1),600*12*4);
         /* User-visible wall-time contract: one nautical mile at 600 knots
          * takes six seconds at either simulation rate. */
         if(i+1==6*hz) assert(llabs(distance-1852LL*256000/381)<=1);
-        countdown+=native_simulation_delta(2,-1);
-        angle=native_simulation_angle(3,angle,(uint16_t)((angle+80)%28800));
-        large+=native_simulation_delta(4,i<hz*seconds/2?2000000000:-2000000000);
+        countdown+=native_simulation_delta(KEY(2),-1);
+        angle=native_simulation_angle(KEY(3),angle,(uint16_t)((angle+80)%28800));
+        large+=native_simulation_delta(KEY(4),i<hz*seconds/2?2000000000:-2000000000);
     }
     /* 600 knots for ten minutes = 100 nautical miles. Five feet per
      * 1024 position units; compare without floating-point rounding. */
@@ -74,18 +76,18 @@ static void rotation_response(unsigned hz,int16_t initial) {
         /* Source C2D4B2 halves (old+input), then (input+that), with input=0. */
         const int16_t target=(int16_t)((state>>1)>>1);uint16_t motion;
         native_simulation_time_step(&time);
-        state=(int16_t)native_simulation_rotation_response(1,(uint16_t)state,(uint16_t)target,&motion);
-        total+=native_simulation_delta(2,(int16_t)motion);++steps;
+        state=(int16_t)native_simulation_rotation_response(KEY(1),(uint16_t)state,(uint16_t)target,&motion);
+        total+=native_simulation_delta(KEY(2),(int16_t)motion);++steps;
         const double remaining=pow(.25,steps*rho);
         assert(fabs(state-initial*remaining)<3);
         assert(fabs(total-initial*(1-remaining)/3)<3);
     }
-    native_simulation_time_reset(1,1);
+    native_simulation_time_reset(KEY(1),1);
     uint16_t motion;
-    const uint16_t reset=native_simulation_rotation_response(1,0,0,&motion);
+    const uint16_t reset=native_simulation_rotation_response(KEY(1),0,0,&motion);
     assert(reset==0 && motion==0);
     native_simulation_time_bind(NULL);
-    assert(native_simulation_rotation_response(1,123,456,&motion)==456 && motion==456);
+    assert(native_simulation_rotation_response(KEY(1),123,456,&motion)==456 && motion==456);
 }
 #ifndef FA18_AMIGA
 static void source_x7(void) {
@@ -103,10 +105,10 @@ static void source_x7(void) {
         const int64_t total=increment+remainder;
         const int32_t expected=(int32_t)(total/7);
         remainder=total-(int64_t)expected*7;
-        assert(native_simulation_delta(1,increment)==expected);
-        assert(native_simulation_applied(1,0)==expected);
+        assert(native_simulation_delta(KEY(1),increment)==expected);
+        assert(native_simulation_applied(KEY(1),0)==expected);
         assert(time.source_steps==(i+1)/7 && time.source_due==((i+1)%7==0));
-        distance+=native_simulation_delta(2,600*12*4);
+        distance+=native_simulation_delta(KEY(2),600*12*4);
         if((i+1)%7==0) assert(distance==(int64_t)(i+1)/7*(600*12*4));
     }
     native_simulation_time_bind(NULL);
@@ -126,18 +128,18 @@ static void control_response(unsigned hz,unsigned shift,int16_t initial) {
     while(steps*rho<1) {
         const int16_t target=(int16_t)(state-(state>>shift));
         native_simulation_time_step(&time);
-        state=(int16_t)native_simulation_control_response(1,(uint16_t)state,(uint16_t)target,shift);
-        const int16_t motion=(int16_t)native_simulation_control_motion(1,(uint16_t)state);
-        total+=native_simulation_delta(2,motion);++steps;
+        state=(int16_t)native_simulation_control_response(KEY(1),(uint16_t)state,(uint16_t)target,shift);
+        const int16_t motion=(int16_t)native_simulation_control_motion(KEY(1),(uint16_t)state);
+        total+=native_simulation_delta(KEY(2),motion);++steps;
         const double remaining=pow(q,steps*rho);
         assert(fabs(state-initial*remaining)<3);
         assert(fabs(total-initial*q*(1-remaining)/(1-q))<3);
     }
-    native_simulation_response_clear(1);
-    assert(native_simulation_control_motion(1,(uint16_t)state)==(uint16_t)state);
+    native_simulation_response_clear(KEY(1));
+    assert(native_simulation_control_motion(KEY(1),(uint16_t)state)==(uint16_t)state);
     native_simulation_time_bind(NULL);
-    assert(native_simulation_control_response(1,123,456,shift)==456);
-    assert(native_simulation_control_motion(1,123)==123);
+    assert(native_simulation_control_response(KEY(1),123,456,shift)==456);
+    assert(native_simulation_control_motion(KEY(1),123)==123);
 }
 static void velocity_response(unsigned hz,int32_t initial) {
     NativeSimulationTime time;
@@ -149,42 +151,42 @@ static void velocity_response(unsigned hz,int32_t initial) {
     native_simulation_time_bind(&time);
     const double rho=(double)time.numerator/time.denominator;
     int32_t state=initial,motion=0,total=0;
-    assert(native_simulation_velocity_motion(1,initial)==initial);
+    assert(native_simulation_velocity_motion(KEY(1),initial)==initial);
     for(unsigned step=1;step<=10;++step) {
         native_simulation_time_step(&time);
         const int32_t target=state-(state>>2);
-        state=native_simulation_velocity_response(1,state,target,&motion);
-        assert(native_simulation_velocity_motion(1,state)==motion);
-        assert(native_simulation_velocity_motion(2,123)==123);
-        total+=native_simulation_delta(3,motion);
+        state=native_simulation_velocity_response(KEY(1),state,target,&motion);
+        assert(native_simulation_velocity_motion(KEY(1),state)==motion);
+        assert(native_simulation_velocity_motion(KEY(2),123)==123);
+        total+=native_simulation_delta(KEY(3),motion);
         const double remaining=pow(.75,step*rho);
         assert(fabs(state-initial*remaining)<5);
         assert(fabs(total-initial*3*(1-remaining))<5);
     }
-    native_simulation_time_reset(1,3);
-    assert(native_simulation_velocity_motion(1,123)==123);
+    native_simulation_time_reset(KEY(1),3);
+    assert(native_simulation_velocity_motion(KEY(1),123)==123);
     if(hz!=7) {
         const int32_t before=hz<=30?1:hz==50?5:8,target=hz<=30?-3:hz==50?-28:-52;
-        const int32_t zero=native_simulation_velocity_response(4,before,target,&motion);
-        assert(zero==0 && motion!=0 && native_simulation_velocity_motion(4,zero)==motion);
+        const int32_t zero=native_simulation_velocity_response(KEY(4),before,target,&motion);
+        assert(zero==0 && motion!=0 && native_simulation_velocity_motion(KEY(4),zero)==motion);
     }
     native_simulation_time_bind(NULL);
-    assert(native_simulation_velocity_response(1,123,456,&motion)==456 && motion==456);
+    assert(native_simulation_velocity_response(KEY(1),123,456,&motion)==456 && motion==456);
 }
 static void response_countdown(unsigned hz) {
     NativeSimulationTime time;native_simulation_time_init(&time,hz);
     native_simulation_time_bind(&time);int16_t value=20;
     for(unsigned step=1;step<=hz;++step) {
         native_simulation_time_step(&time);
-        value=(int16_t)(value+native_simulation_delta(1,-1));
+        value=(int16_t)(value+native_simulation_delta(KEY(1),-1));
         const int64_t remaining=(int64_t)20*time.denominator-(int64_t)step*time.numerator;
         const int16_t lower=(int16_t)(remaining/time.denominator);
-        assert(native_simulation_countdown_floor(1,value)==lower);
+        assert(native_simulation_countdown_floor(KEY(1),value)==lower);
     }
-    native_simulation_time_reset(1,1);
-    assert(native_simulation_countdown_floor(1,123)==123);
+    native_simulation_time_reset(KEY(1),1);
+    assert(native_simulation_countdown_floor(KEY(1),123)==123);
     native_simulation_time_bind(NULL);
-    assert(native_simulation_countdown_floor(1,123)==123);
+    assert(native_simulation_countdown_floor(KEY(1),123)==123);
 }
 static void velocity_precision(unsigned hz) {
     NativeSimulationTime time;native_simulation_time_init(&time,hz);
@@ -198,7 +200,7 @@ static void velocity_precision(unsigned hz) {
         random=random*1664525u+1013904223u;
         const int32_t error=i==0?INT32_MIN:i==1?INT32_MAX:(int32_t)random;
         native_simulation_time_step(&time);int32_t motion;
-        const int32_t state=native_simulation_velocity_response(1,0,error,&motion);
+        const int32_t state=native_simulation_velocity_response(KEY(1),0,error,&motion);
         const int32_t actual[2]={state,motion};
         for(unsigned lane=0;lane<2;++lane) {
             const int64_t scaled=(int64_t)error*coefficients[lane]+carry[lane];
@@ -227,13 +229,13 @@ static void range_rate_slow(unsigned hz) {
                 const uint32_t q14=(time.denominator*16384u+denominator/2)/denominator;
                 expected=(int16_t)((int64_t)difference*q14/16384);
             }
-            assert(native_simulation_range_rate(100+i,difference)==expected);
+            assert(native_simulation_range_rate((const void *)&test_keys_large[i],difference)==expected);
         }
         previous=step;
     }
     /* A skipped HUD sample must keep the original accumulated difference. */
     for(unsigned i=0;i<12;++i)native_simulation_time_step(&time);
-    assert(native_simulation_range_rate(100,1234)==1234);
+    assert(native_simulation_range_rate((const void *)&test_keys_large[0],1234)==1234);
     native_simulation_time_bind(NULL);
 }
 int main(void) {
@@ -244,8 +246,8 @@ int main(void) {
     velocity_response(25,90000);velocity_response(25,-90000);
     response_countdown(25);velocity_precision(25);range_rate_slow(25);
     exact_fraction(30);exact_fraction(50);exact_fraction(60);
-    assert(native_simulation_delta(1,-2000000000)==-2000000000);
-    assert(native_simulation_word(2,65535,0)==0);
+    assert(native_simulation_delta(KEY(1),-2000000000)==-2000000000);
+    assert(native_simulation_word(KEY(2),65535,0)==0);
     const int64_t slow=travel(30),pal=travel(50),ntsc=travel(60);assert(slow==pal && pal==ntsc);
     rotation_response(30,4000);rotation_response(30,-4000);
     rotation_response(50,4000);rotation_response(50,-4000);

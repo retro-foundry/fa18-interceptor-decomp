@@ -9,11 +9,9 @@
 #include "platform/host_compat.h"
 #include "flight/cadence.h"
 #include "flight/simulation_time.h"
-#include "input/analog_flight.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
-typedef struct NativePresentation NativePresentation;
 struct NativeChunky;
 struct NativeDemoCorrections;
 enum NativeInputReturnOwner { NATIVE_INPUT_RETURN_UNKNOWN, NATIVE_INPUT_RETURN_MESSAGE,
@@ -48,6 +46,8 @@ struct NativeFrontend {
     uint32_t stage_seen; /* STAGE_CALLBACK as of the last update batch, and the tick it was first seen on */
     unsigned stage_since;
     unsigned intro_linger; /* tick the intro countdown reached zero on (0: not yet) */
+    /* lockstep: the stage routine the original is in, and the ones this build has been through (newest first) */
+    uint32_t lockstep_stage,lockstep_seen,lockstep_history[8];
     unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;
@@ -77,14 +77,11 @@ struct NativeFrontend {
     unsigned display_wait_tick,displayed_page,display_publications,display_yields;
     unsigned postflight_callbacks,postflight_resets;
     uint8_t input_keys[256];
-    uint8_t input_modifiers[256],input_dispatch_modifier;
     unsigned input_read,input_count,input_passes,input_events;
     /* Completed domain return for the next first pending command. Drawing
      * paths without reconstructed return contracts leave UNKNOWN. */
     NativeInputReturn completed_input_return;
     uint16_t mouse_buttons,joystick_directions;
-    NativeAnalogFlight analog_flight;
-    uint64_t keyboard_actions,controller_actions;
     uint8_t mouse_x_counter,mouse_y_counter;
     int input_server_installed;
     unsigned update_iterations;
@@ -94,8 +91,6 @@ struct NativeFrontend {
      * at C0EFEA/C0F3C0 or C0DA38's exit. */
     NativeFrameObserver observe_frame;
     void *frame_context;
-    /* Startup-owned pose history/workspace; presentation never commits it. */
-    NativePresentation *presentation;
     /* Isolated image only: births later than the interpolated scene time. */
     uint16_t render_hidden_records;
     char config_path[4096];

@@ -1,6 +1,8 @@
 #ifndef FA18_FLIGHT_DYNAMICS_H
 #define FA18_FLIGHT_DYNAMICS_H
+#include "game/records.h"
 #include "game/memory.h"
+#include "world/placement_records.h"
 #include "flight/record_matrix_update.h"
 #include "flight/indexed_record_update.h"
 #include "flight/flight_geometry.h"
@@ -10,7 +12,12 @@ enum DynamicsValue { DY_PRIMARY,DY_DETAIL,DY_X,DY_Y,DY_Z,DY_RATE_X,DY_RATE_Y,DY_
     DY_ROOT,DY_RECORD,DY_GEOMETRY,DY_SCENE,DY_TABLE,DY_FACE };
 typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
-    gaddr root,record,geometry,scene,table,face;
+    uint8_t *root;
+    ControlRecord *record;
+    uint8_t *geometry;
+    uint8_t *scene;
+    uint8_t *table;
+    PlacementEntry *face;
     int child_equal;
 } DynamicsState;
 enum DynamicsChild {
@@ -37,13 +44,10 @@ enum DynamicsPhase {
 };
 typedef struct {
     DynamicsState (*consume)(void *context,enum DynamicsChild child);
-    void (*observe)(void *context,enum DynamicsPhase phase,enum DynamicsValue field,uint32_t value,uint32_t operand);
-    gaddr (*frame)(void *context);
     DynamicsState (*restored)(void *context);
     void *context;
     DynamicsState (*consume_values)(void *context,enum DynamicsChild child,DynamicsState work);
 } DynamicsHooks;
-void advance_indexed_record_dynamics(DynamicsState w,const DynamicsHooks *h); /* C25B66 */
 enum RecordDynamicsPhase {
     DYNAMICS_BEGIN,DYNAMICS_AFTER_CELL,DYNAMICS_AFTER_ZONE,DYNAMICS_AFTER_ACTION,
     DYNAMICS_AFTER_CONTROLS,DYNAMICS_AFTER_DESCENT,DYNAMICS_AFTER_ALERT,
@@ -54,7 +58,8 @@ enum RecordDynamicsPhase {
 };
 typedef struct {
     DynamicsState work,saved;
-    gaddr saved_record,saved_root;
+    ControlRecord *saved_record;
+    uint8_t *saved_root;
     enum RecordDynamicsPhase phase;
     enum DynamicsChild child;
 } RecordDynamicsFrame;
@@ -65,9 +70,9 @@ int advance_record_dynamics(RecordDynamicsFrame *frame,const DynamicsHooks *hook
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                                    RecordMatrixSideHook side_hook, void *context);
 /* Input and selected-record phases owned by the same live flight parent. */
-void update_dynamics_record_input(gaddr record, uint32_t incoming);
+void update_dynamics_record_input(ControlRecord *record, uint32_t incoming);
 void update_dynamics_selected_record(IndexedRecordWork *work);
-DynamicsState collide_scene_motion(DynamicsState w,const DynamicsHooks *h); /* C266AE */
+DynamicsState collide_scene_motion(DynamicsState w,int32_t index,const DynamicsHooks *h); /* C266AE */
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h); /* C28996 */
 DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h); /* C28B16 */
 DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h); /* C28B34 shared body */
@@ -89,7 +94,7 @@ typedef struct {
     int32_t positive_roll, positive_pitch, hysteresis;
     int32_t negative_roll, negative_pitch, negative_hysteresis;
     int32_t direction_limit, steep_limit;
-    gaddr unresolved_target;
+    const uint8_t *unresolved_target;
 } AutopilotFrame;
 /* Returns one at completion, zero when the frame needs its selected child.
  * The original out-of-table transfer is retained as an unresolved boundary. */

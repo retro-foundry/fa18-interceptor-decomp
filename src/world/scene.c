@@ -30,9 +30,12 @@
 #include <string.h>
 #include "render/widescreen.h"
 #include "render/chunky.h"
+#include "game/records.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 static uint32_t project(int resolved) {
-    const int context = rd_u8(CONTEXT_SELECT) != 0;
+    const int context = native_game_image.context_select != 0;
     uint32_t factor = 0;
     /* C2D99C dispatches to the aiming route for an independent camera. Its
      * final scaled coefficient supersedes C29042's earlier origin output. */
@@ -40,8 +43,8 @@ static uint32_t project(int resolved) {
     else dispatch_matrix_route(NULL,NULL);
     seed_projection();
     if (!context) {
-        const gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-        factor = rd_u32(record + 0x1c) & 0x3fffffu; /* C1C5F0/C1C5F4. */
+        ControlRecord *const record = control_record_at((int32_t)native_game_image.view_record);
+        factor = record->position[2] & 0x3fffffu; /* C1C5F0/C1C5F4. */
     }
     update_view_octant();
     update_attitude_flags();
@@ -49,9 +52,9 @@ static uint32_t project(int resolved) {
 }
 uint32_t native_scene_project(void) { return project(0); }
 uint32_t native_scene_project_resolved(void) { return project(1); }
-static int polygon(void *context,gaddr end,int16_t origin) {
+static int polygon(void *context,int16_t origin) {
     NativeFrontend *game=context;
-    (void)end; (void)origin;
+    (void)origin;
     /* C2AA9C -> C246A0 map clipping leaves an observable word in the later
      * model frame. C1F074 expiry skips initialization and C1F8DE returns it.
      * Publish the actual clipping owner's retained output, not reference RAM. */
@@ -79,9 +82,10 @@ typedef struct {
     struct NativeWidescreen *terrain;
     int terrain_only,canvas,x,y;
 } SceneDraw;
-static int terrain_polygon(void *context,gaddr end,int16_t origin) {
+extern int native_exact_raster;
+static int terrain_polygon(void *context,int16_t origin) {
     SceneDraw *draw=context;
-    (void)end;(void)origin;
+    (void)origin;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     /* UPDATE_DISPLAY_PLANES initialized these material rows before UPDATE_MAP. */
     if(draw->canvas)native_terrain_polygon_prepared(draw->terrain);else
@@ -90,7 +94,7 @@ static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     if(draw->canvas) {
         NativeChunky *chunky=native_chunky_current();
         if(chunky) ++chunky->semantic_only;
-        const int result=polygon(draw->game,end,origin);
+        const int result=polygon(draw->game,origin);
         if(chunky) --chunky->semantic_only;
         return result;
     }
@@ -102,11 +106,10 @@ static int tile_background(int wide,void *context) {
 static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
     SceneDraw *draw=context;
     NativeFrontend *game=draw->game;
-    const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
-    const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
+    const enum PlacementVisibility visibility=draw->canvas?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
-    const ScenePlacementHooks placements={native_scene_placement,NULL,game,visibility};
-    const FollowupPlacementHooks followups={followup,NULL,game,visibility};
+    const ScenePlacementHooks placements={native_scene_placement,game,visibility};
+    const FollowupPlacementHooks followups={followup,game,visibility};
     UpdateSequenceResult result={0,0};
     if(draw->terrain_only && child>=UPDATE_MATRIX_MARK && child<=UPDATE_FALSE_SCENE)
         return result;
@@ -114,44 +117,44 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_COCKPIT_SLIDE:
         step_cockpit_slide();
         if(game->chunky) {
-            game->chunky->canonical_last_row=rd_u16(LINE_LAST_ROW);
-            if(game->chunky->presented && !game->chunky->live) wr_u16(LINE_LAST_ROW,179);
+            game->chunky->canonical_last_row=native_game_image.line_last_row;
+            if(game->chunky->presented && !game->chunky->live) native_game_image.line_last_row = 179;
         }
-        if(draw->full_height) wr_u16(LINE_LAST_ROW,179);
+        if(draw->full_height) native_game_image.line_last_row = 179;
         break;
     case UPDATE_LIST_RESET: reset_list(); break;
     case UPDATE_BUFFERS: {
-        const UpdateSequenceHooks hooks={scene_child,NULL,draw};
+        const UpdateSequenceHooks hooks={scene_child,draw};
         return submit_update_display_buffers(&hooks);
     }
     case UPDATE_DISPLAY_PLANES: {
-        if(game->chunky) {
-            unsigned rows=(unsigned)rd_u16(LINE_LAST_ROW)+1;
+        if(game->chunky && draw->terrain) {
+            unsigned rows=(unsigned)native_game_image.line_last_row+1;
             if(rows>200) rows=200;
             draw->terrain->raster_height=game->chunky->presented && !game->chunky->live?200:rows;
         }
         const ActivePlaneHooks planes={.select_record=tile_background};
         NativeChunky *chunky=native_chunky_current();
-        if(chunky) ++chunky->semantic_only;
+        if(chunky && draw->canvas) ++chunky->semantic_only;
         submit_active_planes(draw->off_axis?&planes:NULL);
-        if(chunky) --chunky->semantic_only;
+        if(chunky && draw->canvas) --chunky->semantic_only;
         if(draw->canvas && !draw->terrain_only && game->chunky &&
            draw->terrain==game->chunky->canvas)native_material_begin(draw->terrain);
         if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
         ++game->scene_frames; break;
     }
     case UPDATE_MAP: {
-        FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
+        FA18MapPacketDepthStageResult depth=prepare_map_packet_depth();
         const int shared=draw->terrain_only || draw->canvas;
         const MapPacketHooks hooks={.context=shared?(void *)draw:(void *)game,
             .draw_polygon=shared?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
-            wr_u16(CURRENT_COLOUR,6);
-            if(run_map_packet_pass(frame,wide,&hooks)) {
+            native_game_image.current_colour = 6;
+            if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
-                        wide,game->ticks,rd_s32(CONTROL_RECORDS+24),
-                        rd_s32(frame-0x28),rd_s8(VIEW_OCTANT),rd_s8(0xc45850)); abort();
+                        wide,game->ticks,player_record()->position[1],
+                        depth.metric,((int8_t)native_game_image.view_octant),native_game_image.condition_byte_a); abort();
             }
         }
         break;
@@ -180,7 +183,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_GRID: {
         const GridProjectionHooks grid={.triangle=grid_triangle,.pixel=grid_pixel};
         if(draw->canvas) draw->terrain->atmosphere.ground_mode=1;
-        draw_grid_projection_packet(0x4400,&grid);
+        draw_grid_projection_packet(((uint8_t *)(native_storage_buffers + 0x4400)),&grid);
         if(draw->canvas) draw->terrain->atmosphere.ground_mode=0;
         break;
     }
@@ -196,14 +199,18 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     }
     return result;
 }
+int native_exact_raster;
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
     if(game->chunky) {
-        game->chunky->presented=game->presentation==NULL;
-        native_chunky_world_target(game);draw.terrain=game->chunky->canvas;draw.canvas=1;
-        if(game->chunky->presented) draw.off_axis=1;
+        game->chunky->presented=!native_exact_raster;
+        native_chunky_world_target(game);
+        /* Lockstep draws the world as the original does (its blitter operations replayed into the chunky pages),
+         * not by the canvas, whose terrain samples half pixels. */
+        if(!native_exact_raster) {draw.terrain=game->chunky->canvas;draw.canvas=1;}
+        if(game->chunky->presented && !native_exact_raster) draw.off_axis=1;
     }
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     const int result=run_game_scene_sequence(&hooks);
     native_material_sync();
     if(game->chunky) native_canvas_bind(NULL);
@@ -211,19 +218,19 @@ int native_scene_draw(NativeFrontend *game,int off_axis) {
 }
 int native_scene_draw_full(NativeFrontend *game) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     return run_game_scene_sequence(&hooks);
 }
 int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.terrain_only=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     return run_game_scene_sequence(&hooks);
 }
 int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     if(native_canvas_current()) abort();
     wide->world_passes=wide->polygons=wide->segments=wide->points=0;
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.canvas=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     const int result=run_game_scene_sequence(&hooks);
     native_material_sync();
     native_canvas_bind(NULL);

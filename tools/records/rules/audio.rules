@@ -1,0 +1,9 @@
+@file audio/sound.c
+voice_output_levels.voice request_voice_sample.voice step_voice_program.voice = Voice
+start_sound_6.voice start_sound_12.voice play_alert_tone.voice play_programmed_sound.voice = Voice
+play_scripted_sound.voice sound_chosen_record_alert.voice advance_voice_channels.voice = Voice
+play_engine.low play_engine.high slide_engine.low slide_engine.high play_main_engine.low play_main_engine.high = Voice
+request_voice_sample.record advance_voice_channels.record clear_voice_interrupt.voice = ChannelRecord
+
+@file audio/audio_assets.c
+create_voice.record duplicate.record duplicate.original = Voice

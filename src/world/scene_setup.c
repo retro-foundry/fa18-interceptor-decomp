@@ -5,8 +5,12 @@
 #include "game/fault.h"
 #include "game/globals.h"
 #include "math/matrix.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
-#define ROOT CONTROL_RECORDS
 
 /* MOVEM.W sign-extends into the long, and SWAP then leaves that sign in
  * the low word. */
@@ -16,44 +20,45 @@ static int32_t swapped_word(int16_t v) {
 
 /* One of the two bytes GRID_ADJUST_BYTES holds for a grid square. */
 static int16_t grid_adjust(int16_t square, int second) {
-    return (int16_t)(int8_t)rd_u8(GRID_ADJUST_BYTES + (gaddr)(int32_t)(int16_t)(2 * square) + (gaddr)second);
+    return (int16_t)(int8_t)(native_game_image.grid_adjust_bytes[(int32_t)(int16_t)(2 * square) + (int32_t)second]);
 }
 
 /* The scene pointers for the chosen input: the first is always the same
  * routine, the rest come from the table. */
 static void take_scene_pointers(uint8_t input) {
-    gaddr from = SCENE_POINTER_TABLE + (gaddr)(input == 0x10 ? 0x3C : 0x50);
-    int k;
+    const ModelDescriptor *from = &native_game_image.model_descriptors[input == 0x10 ? 3 : 4];
+    ModelDescriptor *scene = &native_game_image.model_descriptors[16];
 
-    wr_u32(SCENE_POINTERS, 0x00C1ED4Cu);
-    for (k = 1; k < 5; k++) wr_u32(SCENE_POINTERS + (gaddr)(4 * k), rd_u32(from + (gaddr)(4 * k)));
+    scene->routine = 0x00C1ED4Cu;
+    scene->data = from->data; scene->control_stream = from->control_stream; scene->aux = from->aux; scene->faces = from->faces;
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    gaddr scene = rd_u32(SCENE_POINTERS + 4);
-    int16_t word = rd_s16(scene), at;
+    uint8_t *scene = native_game_image.model_descriptors[16].data;
+    SceneDescriptor *scene_ref = ((SceneDescriptor *)scene);
+    int16_t word = scene_ref->x, at;
 
-    if (word >= 0) word = (word & 0x4000) ? rd_s16(scene + 2) : rd_s16(scene + 4);
+    if (word >= 0) word = (word & 0x4000) ? scene_ref->y : scene_ref->z;
     at = (int16_t)(word & 0xFFF);
-    wr_u8(ROOT + 0x7D, (uint8_t)(rd_u8(scene + 6 + (gaddr)(int32_t)at) & 0x0F));
+    player_record()->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((SceneDescriptor *)(scene))->attributes + ((int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */
 static void clear_root_flags(void) {
-    wr_u16(ROOT, (uint16_t)(rd_u16(ROOT) & 0xF9FF));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) & 0xDEFF));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) & 0x7FF7));
-    wr_u8(ROOT + 2, (uint8_t)(rd_u8(ROOT + 2) & (uint8_t)~0x10u));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) | 0x80));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & 0x3F));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & (uint8_t)~0x02u));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & 0xF7));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x01u));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x04u));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x02u));
-    wr_u8(ROOT + 0x7C, 0);
+    player_record()->head = (uint16_t)(player_record()->head & 0xF9FF);
+    player_record()->f02w = (uint16_t)(player_record()->f02w & 0xDEFF);
+    player_record()->f02w = (uint16_t)(player_record()->f02w & 0x7FF7);
+    player_record()->f02w = (uint16_t)((player_record()->f02w & 0x00FFu) | ((uint16_t)(uint8_t)((uint8_t)(((uint8_t)(player_record()->f02w >> 8)) & (uint8_t)~0x10u)) << 8));
+    player_record()->f02w = (uint16_t)(player_record()->f02w | 0x80);
+    player_record()->state = (uint8_t)(player_record()->state & 0x3F);
+    player_record()->state = (uint8_t)(player_record()->state & (uint8_t)~0x02u);
+    player_record()->state = (uint8_t)(player_record()->state & 0xF7);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x01u);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x04u);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x02u);
+    player_record()->command_flags = 0;
 }
 
 /* The pose an entry whose first word is not negative gives: the first two
@@ -62,38 +67,38 @@ static void clear_root_flags(void) {
  * `record` is the root, except after a rejected negative entry: the
  * original does not put the record pointer back, so a retry writes
  * through the record that entry had named. */
-static void place_root_from_entry(gaddr record, gaddr entry, const int16_t v[5]) {
+static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, const int16_t v[5]) {
     int16_t tail[3], square = v[2], k;
-    gaddr pair = GRID_ADJUST_WORDS + (gaddr)(int32_t)(int16_t)(square * 4);
+    uint8_t *pair = (((uint8_t *)&native_game_image.grid_adjust_words) + (int32_t)(int16_t)(square * 4));
     int32_t x, z, dx, dz;
 
-    wr_s16(CONDITION_KEY_A, v[0]);
-    wr_s16(CONDITION_KEY_B, v[1]);
-    wr_u8(record + 0x0B, (uint8_t)square);
-    for (k = 0; k < 3; k++) tail[k] = rd_s16(entry + 10 + (gaddr)(2 * k));
+    native_game_image.condition_key_a = v[0];
+    native_game_image.condition_key_b = v[1];
+    record->region_square = (uint8_t)square;
+    for (k = 0; k < 3; k++) tail[k] = *(const GameWord *)(entry + 0x0A + 2 * k);
 
-    wr_s16(record + 6, (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0)));
-    wr_s16(GRID_ORIGIN_X, rd_s16(record + 6));
-    wr_s16(GRID_ORIGIN_Z, (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1)));
-    wr_s16(record + 8, rd_s16(GRID_ORIGIN_Z));
+    record->cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
+    native_game_image.grid_origin_x = ((int16_t)record->cell_x);
+    native_game_image.grid_origin_z = (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1));
+    record->cell_z = ((int16_t)native_game_image.grid_origin_z);
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
-    x += (int32_t)((uint32_t)(int32_t)rd_s16(pair) << 10);
-    z += (int32_t)((uint32_t)(int32_t)rd_s16(pair + 2) << 10);
+    x += (int32_t)((uint32_t)(int32_t)((Point2 *)pair)->x << 10);
+    z += (int32_t)((uint32_t)(int32_t)((Point2 *)pair)->y << 10);
     dx = (int32_t)((uint32_t)(int32_t)v[3] << 10) + (int32_t)((uint32_t)(int32_t)tail[0] << 4);
     dz = (int32_t)((uint32_t)(int32_t)v[4] << 10) + (int32_t)((uint32_t)(int32_t)tail[1] << 4);
-    wr_u32(record + 0x18, 0x708);
+    record->position[1] = 0x708;
     x += dx;
     z += dz;
-    wr_u32(record + 0x14, (uint32_t)x);
-    wr_u32(record + 0x1C, (uint32_t)z);
-    wr_u32(TARGET_POINT, (uint32_t)-dx);
-    wr_u32(TARGET_POINT + 8, (uint32_t)-dz);
-    wr_u32(POSITION_BIAS, 0xFFFFF8F8u);
-    wr_s16(record + 0x0C, (int16_t)(dx >> 8));
-    wr_s16(record + 0x0E, (int16_t)(dz >> 8));
-    wr_u32(record + 0x10, 0xFFFFFFF9u);
+    record->position[0] = (uint32_t)x;
+    record->position[2] = (uint32_t)z;
+    native_game_image.target_point.l[0] = (uint32_t)-dx;
+    native_game_image.target_point.l[2] = (uint32_t)-dz;
+    native_game_image.target_point.l[1] = 0xFFFFF8F8u;
+    record->x_fraction = (int16_t)(dx >> 8);
+    record->z_fraction = (int16_t)(dz >> 8);
+    record->height = 0xFFFFFFF9u;
     set_record_orientation(record, 0, (uint16_t)((uint16_t)((uint16_t)tail[2] * 10) << 3), 0);
 }
 
@@ -107,9 +112,9 @@ static uint8_t quadrant(int16_t across, int16_t along) {
 /* The pose a negative entry gives: the record it names carries the root's
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
-static void place_root_from_record(gaddr selected, int16_t index) {
-    gaddr descriptor = rd_u32(SCENE_POINTERS + 0x10 + (gaddr)(int32_t)(int16_t)(index * 20));
-    int32_t height = rd_s32(descriptor + 2), out[3], x, z;
+static void place_root_from_record(ControlRecord *selected, int16_t index) {
+    const int16_t *const pair = (const int16_t *)((native_game_image.model_descriptors[16 + (int32_t)(int16_t)(index * 5) / 5].faces) + 2);   /* two model-data words */
+    int32_t height = (int32_t)((uint32_t)(uint16_t)pair[0] << 16 | (uint16_t)pair[1]), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {
@@ -117,73 +122,73 @@ static void place_root_from_record(gaddr selected, int16_t index) {
         height = 0;
     }
     height &= 0x7FFFFFFF;
-    wr_u32(ROOT + 0x10, (uint32_t)(height + 7));
-    wr_u32(ROOT + 0x18, (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) | 0xC0));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) | 0x08));
-    wr_u16(ROOT + 0xB8, 0);
-    wr_u32(ROOT + 0x66, rd_u32(selected + 0x66));
-    wr_u16(ROOT + 0x6A, rd_u16(selected + 0x6A));
+    player_record()->height = (uint32_t)(height + 7);
+    player_record()->position[1] = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
+    player_record()->state = (uint8_t)(player_record()->state | 0xC0);
+    player_record()->state = (uint8_t)(player_record()->state | 0x08);
+    player_record()->points[3].y = 0;
+    player_record()->pitch = selected->pitch; player_record()->heading = selected->heading;
+    player_record()->roll = selected->roll;
 
-    local_to_world(selected, selected + RECORD_INVERSE, 0x0B, 0, 0x68, out);
-    wr_u32(ROOT + 0x14, (uint32_t)out[0]);
-    wr_u32(ROOT + 0x1C, (uint32_t)out[2]);
-    wr_s16(ROOT + 0x0C, (int16_t)((out[0] & 0x3FFFFF) >> 8));
-    wr_s16(ROOT + 0x0E, (int16_t)((out[2] & 0x3FFFFF) >> 8));
+    local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
+    player_record()->position[0] = (uint32_t)out[0];
+    player_record()->position[2] = (uint32_t)out[2];
+    player_record()->x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
+    player_record()->z_fraction = (int16_t)((out[2] & 0x3FFFFF) >> 8);
 
     x = out[0] & 0x1FFFFFFF;
     z = out[2] & 0x1FFFFFFF;
     across = (int16_t)((int16_t)(x >> 16) >> 4);
     along = (int16_t)((int16_t)(z >> 16) >> 4);
-    wr_u8(ROOT + 0x0A, quadrant(across, along));
+    player_record()->cell_square = quadrant(across, along);
     across = (int16_t)(across >> 2);
     along = (int16_t)(along >> 2);
-    wr_s16(ROOT + 6, across);
-    wr_s16(ROOT + 8, along);
-    wr_u8(ROOT + 0x0B, quadrant(across, along));
+    player_record()->cell_x = across;
+    player_record()->cell_z = along;
+    player_record()->region_square = quadrant(across, along);
 
-    set_record_orientation(ROOT, rd_u16(ROOT + 0x66), rd_u16(ROOT + 0x68), rd_u16(ROOT + 0x6A));
+    set_record_orientation(player_record(), player_record()->pitch, player_record()->heading, player_record()->roll);
 }
 
 void place_scene_root(void) {
-    gaddr record;
+    ControlRecord *record;
     uint8_t input;
 
-    wr_u8(UPDATE_MASK, 0xFF);
+    native_game_image.update_mask = 0xFF;
     prepare_player_record();
     reset_player_record();
-    wr_u16(CONTEXT_RECORD, 0);
-    wr_u8(ROOT + 0x2B, 9);
-    wr_s16(CONTROL_ACCUMULATOR_Y, 9 << 3);
-    wr_s16(CONTROL_ACCUMULATOR_COMPANION, 9 << 3);
-    wr_u8(FIRE_STATE, 0xFE);
-    input = rd_u8(POSTFLIGHT_FAILURE_INPUT);
-    wr_u8(ROOT + 0x62, input);
+    native_game_image.context_record = 0;
+    player_record()->throttle_level = 9;
+    native_game_image.input_ticks[2] = 9 << 3;
+    native_game_image.control_accumulator_companion = 9 << 3;
+    native_game_image.fire_state = 0xFE;
+    input = native_game_image.postflight_failure_input;
+    player_record()->object_type = input;
     take_scene_pointers(input);
     take_root_kind();
-    wr_u8(SCENE_ROOT_READY, 0);
+    native_game_image.scene_root_ready = 0;
     clear_root_flags();
-    wr_u8(SCRIPT_COUNT, 0);
-    wr_u8(FUNCTION_KEY_LEVEL, 0);
-    wr_u8(BAR_E_FLAG, 0);
-    wr_u8(BAR_REDRAWS_E, 0);
+    native_game_image.script_count = 0;
+    native_game_image.function_key_level = 0;
+    native_game_image.bar_e_flag = 0;
+    native_game_image.bar_redraws_e = 0;
 
-    record = ROOT;
+    record = player_record();
     for (;;) {
-        gaddr entry = SCENE_POSE_TABLE
-                    + (gaddr)(int32_t)(int16_t)((int16_t)(int8_t)rd_u8(SCENE_POSE_ENTRY) << 4);
+        const uint8_t *entry = ((uint8_t *)&native_game_image.scene_pose_table)
+                    + (int32_t)(int16_t)((int16_t)(int8_t)native_game_image.scene_pose_entry << 4);
         int16_t v[5], index;
         int k;
 
-        for (k = 0; k < 5; k++) v[k] = rd_s16(entry + (gaddr)(2 * k));
+        for (k = 0; k < 5; k++) v[k] = ((const WordTable *)entry)->w[k];
         if (v[0] >= 0) {
             place_root_from_entry(record, entry, v);
             return;
         }
         index = (int16_t)(v[0] & 0x7FFF);
-        record += (gaddr)(int32_t)(int16_t)((int16_t)(index << 8) * 2);
-        if (!(rd_u8(record + 1) & 0x40)) {
-            wr_u8(SCENE_POSE_ENTRY, 0);
+        record = (ControlRecord *)((uint8_t *)record + (int32_t)(int16_t)((int16_t)(index << 8) * 2));
+        if (!(((uint8_t)record->head) & 0x40)) {
+            native_game_image.scene_pose_entry = 0;
             continue;
         }
         place_root_from_record(record, index);
@@ -192,20 +197,20 @@ void place_scene_root(void) {
 }
 
 void reset_scene_recorder(void) {
-    wr_u32(RECORDER_CURSOR, rd_u32(RECORDER_START));
-    wr_u32(RECORDER_WORD_CURSOR, rd_u32(RECORDER_WORDS));
-    wr_u32(PLAYBACK_BYTES, rd_u32(RECORDER_START));
-    wr_u32(PLAYBACK_WORDS, rd_u32(RECORDER_WORDS));
-    wr_u32(PLAYBACK_WORDS, rd_u32(PLAYBACK_WORDS) + 4);
-    wr_u16(RECORDER_COUNT, 0);
-    wr_u16(PLAYBACK_COUNT, 0);
+    native_game_image.recorder_cursor = native_game_image.recorder_start;
+    native_game_image.recorder_word_cursor = native_game_image.recorder_words;
+    native_game_image.playback_bytes = native_game_image.recorder_start;
+    native_game_image.playback_words = native_game_image.recorder_words;
+    native_game_image.playback_words = native_game_image.playback_words + 4;
+    native_game_image.recorder_count = 0;
+    native_game_image.playback_count = 0;
     place_scene_root();
 }
 
 void reset_scene_context(void) {
-    wr_u8(CONTEXT_SELECT, 0);
-    wr_u8(TRACK_STARTED, 0);
-    wr_u8(CONTEXT_SMOOTH, 1);
-    wr_u8(CONTEXT_STARTED, 1);
+    native_game_image.context_select = 0;
+    native_game_image.track_started = 0;
+    native_game_image.context_smooth = 1;
+    native_game_image.context_started = 1;
     reset_scene_recorder();
 }

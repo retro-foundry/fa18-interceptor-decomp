@@ -1,4 +1,5 @@
 #include "platform/runtime_memory.h"
+#include "game/game_image.h"
 #include "platform/amiga.h"
 #include "render/canvas.h"
 #include "render/widescreen.h"
@@ -8,6 +9,8 @@
 #include "game/globals.h"
 #include "assets/sha256.h"
 #include "math/integer.h"
+#include "frame_layouts.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <string.h>
 enum {BYTES=0x100000,WORDS=4096};
@@ -33,8 +36,8 @@ static void setup(NativeFrontend *g,NativeChunky *o,NativeWidescreen *w,const ui
  if(variant&4u)for(unsigned p=0;p<2;++p)for(unsigned at=0;at<64000;++at){o->pages[p][at]=(uint8_t)((at*13u+(at>>7)+p*7u+which*3u)&15u);o->materials[p][at]=(uint8_t)((at*5u+(at>>5)+p*3u+which)&15u);}
  if(variant&8u){uint8_t *s=(uint8_t *)&w->scratch;for(unsigned at=0;at<sizeof w->scratch;++at)s[at]=(uint8_t)(at*29u+which*17u+11u);}
  if(variant&2u)w->polygons=w->segments=w->points=0xffffffffu;
- if(variant&1u){wr_u16(DRAW_PAGE,(uint16_t)(page^1u));select_draw_page();w->target_indices=o->pages[page^1u];w->target_materials=o->materials[page^1u];}
- if(variant&2u){wr_u16(frame-0x34,0xffffu);wr_u16(frame-0x32,0xffffu);wr_u16(LIST_COUNT,0xffffu);}
+ if(variant&1u){native_game_image.draw_page = (uint16_t)(page^1u);select_draw_page();w->target_indices=o->pages[page^1u];w->target_materials=o->materials[page^1u];}
+ if(variant&2u){GAME_REF(SetupFrame, (frame) - 52u)->l34 = 0xffffu;GAME_REF(SetupFrame, (frame) - 52u)->l32 = 0xffffu;native_game_image.list_count = 0xffffu;}
  native_model_retain_result((uint16_t)retained);
 }
 
@@ -62,7 +65,7 @@ int native_capture_case(NativeFrontend *g,NativeChunky *o,NativeWidescreen *w,co
  for(unsigned p=0;p<2;++p)for(unsigned c=0;c<4;++c)if(o->components[p][c]!=word(packet+64+4*(4*p+c)))return 20;
  memset(o->pages,4,sizeof o->pages);memset(o->materials,4,sizeof o->materials);memset(&w->scratch,0,sizeof w->scratch);
  o->presented=(int)word(packet+28);o->live=(int)word(packet+32);o->semantic_only=0;w->width=word(packet+20);w->raster_height=word(packet+24);w->raster_suppressed=w->atmosphere.active=0;
- unsigned page=rd_u16(DRAW_PAGE);if(page>1)return 20;w->target_indices=o->pages[page];w->target_materials=o->materials[page];native_canvas_bind(w);before_chunky=*o;before_canvas=*w;
+ unsigned page=native_game_image.draw_page;if(page>1)return 20;w->target_indices=o->pages[page];w->target_materials=o->materials[page];native_canvas_bind(w);before_chunky=*o;before_canvas=*w;
  for(unsigned variant=0;variant<16;++variant){
   setup(g,o,w,ram,frame,page,retained,variant,which);int ordinary=probe_control(parameters,frame);expected_storage=g->storage;expected_chunky=*o;expected_canvas=*w;unsigned expected_retained=native_model_retained_result();
   setup(g,o,w,ram,frame,page,retained,variant,which);before_storage=g->storage;incoming_scratch=w->scratch;model_capture_begin();int recorded=probe_control(parameters,frame);model_capture_end();

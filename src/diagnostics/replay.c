@@ -5,6 +5,8 @@
 #include <errno.h>
 #include <limits.h>
 #include "game/globals.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 static int read_unsigned(const char *text,unsigned *value) {
     char *end;
@@ -94,7 +96,7 @@ int native_replay_load_anchors(NativeReplay *replay,const char *path,char *error
         if(replay->anchor_count==NATIVE_REPLAY_ANCHOR_CAPACITY || !first || first>replay->end ||
            (replay->anchor_count && first<=replay->anchors[replay->anchor_count-1].source_first)) goto failed;
         reason="first anchor must be the ordinary cold main-menu origin";
-        if(!replay->anchor_count && (first!=1 || mode || stage!=0xc0fcb4 || tick)) goto failed;
+        if(!replay->anchor_count && (first!=1 || mode || stage!=STAGE_C0FCB4 || tick)) goto failed;
         replay->anchors[replay->anchor_count++]=(NativeReplayAnchor){first,mode,stage,tick,0,0};
     }
     reason="anchor read error or missing anchors";
@@ -124,8 +126,8 @@ int native_replay_write_anchors(const NativeReplay *replay,const char *path) {
     return ok;
 }
 static int anchor_matches(const NativeReplayAnchor *anchor) {
-    return rd_u8(MODE_SELECT)==anchor->mode && rd_u32(STAGE_CALLBACK)==anchor->stage &&
-           rd_u16(UPDATE_TICK)==anchor->game_tick;
+    return native_game_image.mode_select==anchor->mode && native_game_image.stage_callback==anchor->stage &&
+           native_game_image.stream_skip==anchor->game_tick;
 }
 void native_replay_update(NativeFrontend *game,void *context) {
     NativeReplay *replay=context;

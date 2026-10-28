@@ -1,0 +1,48 @@
+@file game/main_loop_control_messages.c
+:CONTROL_RECORDS = -
+
+@file cockpit/flight_markers.c
+:w.record = ControlRecord
+
+@file cockpit/postflight_variants.c
+:work->record = ControlRecord
+
+@file flight/flight_dynamics.c
+:w.record = ControlRecord
+
+@file flight/flight_geometry.c
+record_position_history_complete:w.record = ControlRecord
+
+@file flight/flight_motion_helpers.c
+project_record_motion:w.record = ControlRecord
+
+@file flight/flight_record_actions.c
+:w.record = ControlRecord
+
+@file flight/main_loop_flight_controls.c
+:w.record = ControlRecord
+
+@file flight/record_steering.c
+:w.record = ControlRecord
+
+@file flight/records.c
+dynamics:selected.record = ControlRecord
+
+@file input/context_commands.c
+:input.record = ControlRecord
+
+@file input/control_readouts.c
+:s.record = ControlRecord
+
+@file render/history_projection.c
+:work->record = ControlRecord
+
+@file world/followup_placements.c
+selected_records:e.record = ControlRecord
+
+@file flight/flight_geometry.c
+update_candidate_record_complete:w.record = ControlRecord
+update_candidate_record_complete:w.root = ControlRecord
+
+@file flight/flight_dynamics.c
+collide_scene_motion:w.root = ControlRecord

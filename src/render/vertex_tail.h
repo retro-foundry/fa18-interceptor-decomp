@@ -7,19 +7,17 @@
 
 #include "game/memory.h"
 
-void derive_vertex_tail(gaddr workspace);
-
 /* Stream operation $C0D334: the vertex tails of the shown record's
  * workspace (record + $A4) and of the workspace at WORKSPACES plus the
  * stream's operand word, then that workspace's +$294 = the midpoint of
  * +$60 and the midpoint of +$6C and +$72. Returns the stream after it. */
-gaddr derive_shown_vertices(gaddr stream);
+StreamPtr derive_shown_vertices(StreamPtr stream);
 
 /* Stream operation $C219AE: operands a, b, w. With e = V(b) - V(a) in the
  * workspace bank and W = WORKSPACES + w: W+$12 = W+$00 + e; W+$18 and W+$1E
  * = W+$06 and W+$0C plus e/2. Then skips 14 bytes per step in bits 4-6 of
  * the shown record's +$7C. Returns the stream after it. */
-gaddr derive_edge_vertices(gaddr stream);
+StreamPtr derive_edge_vertices(StreamPtr stream);
 /* C21FA4: five parallelogram completions at +$60..+$78 in the shown
  * record's +$A4 bank and WORKSPACES. No stream operand is consumed. */
 void derive_shown_parallelogram_vertices(void);
@@ -40,8 +38,8 @@ void derive_workspace_extensions(void);
 void derive_workspace_midpoint_extensions(void);
 /* C21B38: the compact hull's derived points, both in the shown record and
  * the transformed workspace selected by the operand. */
-gaddr derive_compact_shown_vertices(gaddr stream);
+StreamPtr derive_compact_shown_vertices(StreamPtr stream);
 /* C21C86: extended hull tails in both banks, then workspace point +$258. */
-gaddr derive_extended_shown_vertices(gaddr stream);
+StreamPtr derive_extended_shown_vertices(StreamPtr stream);
 
 #endif

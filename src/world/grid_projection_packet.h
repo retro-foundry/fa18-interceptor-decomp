@@ -6,21 +6,22 @@
  * and triangle or single/pair-pixel submissions. Observers carry only
  * mathematical intermediates; CPU register replay belongs to glue. */
 typedef struct {
-    gaddr records;
+    const uint8_t *records;
     int16_t count, bounds_limit, shift, component_x, component_y, scaled_input;
     uint32_t base_products[3];
     int16_t base[3];
 } GridProjectionSetup;
 
 typedef struct {
-    gaddr next_record;
+    const uint8_t *next_record;
     int16_t source_x, source_y, source_kind;
     int16_t x, y, bounds_index, bound, kind, shifted_x, shifted_y;
     int admitted;
 } GridProjectionRecord;
 
 typedef struct {
-    gaddr next_pair, output;
+    const uint8_t *next_pair;
+    uint8_t *output;
     uint32_t vertical_first_product, vertical, depth_first_product, depth;
     int16_t horizontal_component;
     uint32_t screen_x, screen_y;
@@ -40,5 +41,5 @@ typedef struct {
     void (*pixel)(void *context, int16_t x, int16_t y, int adjacent);
 } GridProjectionHooks;
 
-void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks);
+void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hooks);
 #endif

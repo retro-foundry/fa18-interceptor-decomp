@@ -4,23 +4,26 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "render/render_line.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 /* Each page has a four-plane pointer table and a five-entry table. */
 #define PLANE_TABLE_BYTES 0x10
 #define PAGE_TABLE_BYTES 0x14
 
 void select_draw_page(void) {
-    gaddr planes = PAGE0_PLANE_TABLE, pointers = PAGE0_POINTER_TABLE;
-    if (rd_u16(DRAW_PAGE)) {
+    const uint8_t *planes = ((uint8_t *)native_game_image.plane_table);
+    const uint8_t *pointers = PAGE0_POINTER_TABLE;
+    if (native_game_image.draw_page) {
         planes += PLANE_TABLE_BYTES;
         pointers += PAGE_TABLE_BYTES;
     }
-    wr_u32(PAGE_PLANE_TABLE, planes);
-    wr_u32(PAGE_POINTER_TABLE, pointers);
+    native_game_image.page_plane_table = (const PlaneTable *)planes;
+    native_game_image.page_pointer_table = (uint8_t *)pointers;
 }
 
 void draw_page_debug_mark(void) {
-    wr_u32(LINE_STYLE,0xfffff);
-    wr_u16(CURRENT_COLOUR,13);
-    if(rd_u16(DRAW_PAGE)) draw_line(0,0,8,9);
+    native_game_image.line_style = 0xfffff;
+    native_game_image.current_colour = 13;
+    if(native_game_image.draw_page) draw_line(0,0,8,9);
 }

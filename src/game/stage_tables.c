@@ -1,209 +1,206 @@
 /* Source stage tables, counters and display-list ordering. */
+#include "world/template_cells.h"
+#include <string.h>
 #include "game/stages.h"
 #include "game/globals.h"
 #include "math/fixed_math.h"
 #include "game/fault.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "world/placement_records.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
-void tick_timer(gaddr timer) {
-    if (rd_s8(timer) >= 0) wr_u8(timer, (uint8_t)(rd_u8(timer) - 1));
+void tick_timer(uint8_t *timer) {
+    if (((int8_t)*timer) >= 0) *timer = (uint8_t)(*timer - 1);
 }
 
-int zero_result(void) { return 0; }
-
 void clear_long_table(void) {
-    gaddr p = rd_u32(LONG_TABLE);
+    uint8_t *p = ((uint8_t *)native_game_image.long_table);
     int i;
-    wr_u8(TABLE_CLEAR_MODE, 2);
-    for (i = 0; i < 16; i++, p += 4) wr_u32(p, 0);
+    native_game_image.table_clear_mode = 2;
+    for (i = 0; i < 16; i++, p += 4) (*((uint32_t *)p)) = 0;
 }
 
 void sort_by_depth(int16_t count) {
-    gaddr out = DEPTH_ORDER;
+    int16_t *keys = (int16_t *)&native_game_image.depth_keys;   /* 22 keys, then their values */
+    int16_t *out = native_game_image.depth_order;
     int i;
 
-    for (i = 0; i < 0x2C; i += 4) wr_u32(DEPTH_KEYS + (gaddr)i, rd_u32(DEPTH_KEYS_SOURCE + (gaddr)i));
+    memcpy(native_game_image.depth_keys, native_game_image.depth_keys_source, sizeof native_game_image.depth_keys);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
-        gaddr key = DEPTH_KEYS, best_key;
+        int16_t *key = keys, *best_key;
         /* First unused key. */
-        while ((best = rd_s16(key)) < 0) {
-            key += 2;
+        while ((best = *key) < 0) {
+            key++;
             if (--left < 0) return;
         }
         best_key = key;
-        key += 2;
+        key++;
         if (--left < 0) {
             /* It was the last key: output it, without advancing the list. */
-            wr_u16(out, rd_u16(best_key + 0x2C));
+            *out = best_key[22];
             return;
         }
-        for (; left >= 0; left--, key += 2) {
-            if (best < rd_s16(key)) {
+        for (; left >= 0; left--, key++) {
+            if (best < *key) {
                 best_key = key;
-                best = rd_s16(key);
+                best = *key;
             }
         }
-        wr_u16(best_key, 0xFFFF);
-        wr_u16(out, rd_u16(best_key + 0x2C));
-        out += 2;
+        *best_key = (int16_t)0xFFFF;
+        *out++ = best_key[22];
     }
 }
 
 int16_t mode_offset(void) {
-    int8_t mode = (int8_t)rd_u8(MODE_SELECT);
+    int8_t mode = (int8_t)native_game_image.mode_select;
     if (mode == 0x7E || mode == 0x7F) return 0;
-    return (int16_t)(rd_s8(rd_u32(MODE_TABLE) + 0x12 + (gaddr)(int32_t)mode) * 2);
+    return (int16_t)(((int8_t)native_game_image.player_log->mode_attempts[mode]) * 2);
 }
 
-gaddr skip_stream_records(gaddr stream) {
-    int n = rd_u16(STREAM_SKIP) & 15;
-    return stream + (gaddr)(n * 0x34);
+StreamPtr skip_stream_records(StreamPtr stream) {
+    int n = native_game_image.stream_skip & 15;
+    return stream + n * 0x34;
 }
 
-int16_t display_value_to_draw(gaddr cache, int16_t value) {
+int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     int16_t cached;
-    if ((int8_t)rd_u8(REDRAW_FIRST + 1) > 0) {
-        wr_u16(cache, (uint16_t)(value | 0x8000));
+    if ((int8_t)((uint8_t)native_game_image.gauge_refresh) > 0) {
+        *cache = (uint16_t)(value | 0x8000);
         return value;
     }
-    cached = rd_s16(cache);
+    cached = ((int16_t)*cache);
     if (cached >= 0) {
-        if (cached == value || (rd_u8(DISPLAY_FORCE) & 1)) return -1;
-        if (!rd_u8(POST_INPUT_EVENT)) {
-            wr_u16(cache, (uint16_t)(value | 0x8000));
+        if (cached == value || (((uint8_t)native_game_image.stream_skip) & 1)) return -1;
+        if (!native_game_image.post_input_event) {
+            *cache = (uint16_t)(value | 0x8000);
             return value;
         }
     }
-    wr_u16(cache, (uint16_t)(rd_u16(cache) & 0x7FFF));
+    *cache = (uint16_t)(*cache & 0x7FFF);
     return (int16_t)(cached & 0x7FFF);
 }
 
-int16_t find_sorted_word(gaddr table, int16_t key) {
-    gaddr entries = table + 2;
-    int16_t low = 0, high = (int16_t)(rd_s16(table) >> 1);
+int16_t find_sorted_key(const TemplateCellSet *set, int16_t key) {
+    int16_t low = 0, high = set->count;   /* the search also probes the element after the last key */
     for (;;) {
         int16_t mid, entry;
         if ((int32_t)high - low < 0) {
-            wr_u16(ERROR_CODE, 0x1C);
+            native_game_image.error_code = 0x1C;
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
-        entry = rd_s16(entries + (gaddr)(int32_t)(int16_t)(mid * 2));
+        entry = set->keys[mid];
         if (key == entry) return mid;
         if (key < entry) high = (int16_t)(mid - 1);
         else low = (int16_t)(mid + 1);
     }
 }
 
-gaddr skip_if_shown_record_flag(gaddr stream) {
-    int16_t skip = rd_s16(stream);
-    gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(SCRIPT_RECORD);
+StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
+    int16_t skip = *(const GameWord *)stream;
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     stream += 2;
-    if (rd_u16(record + 2) & 0x08) stream += (gaddr)(int32_t)skip;
+    if (record->f02w & 0x08) stream += skip;
     return stream;
 }
 
-gaddr skip_word_for_mode_57(gaddr stream) {
-    return rd_u16(STREAM_MODE) == 0x57 ? stream + 2 : stream;
+StreamPtr skip_word_for_mode_57(StreamPtr stream) {
+    return native_game_image.stream_mode == 0x57 ? stream + 2 : stream;
 }
 
-void load_long_table(gaddr src) {
-    gaddr p = rd_u32(LONG_TABLE);
+void load_long_table(const uint8_t *src) {
+    uint8_t *p = ((uint8_t *)native_game_image.long_table);
     int i;
-    for (i = 0; i < 16; i++, src += 4, p += 4) wr_u32(p, rd_u32(src));
-    wr_u8(TABLE_CLEAR_MODE, 2);
+    for (i = 0; i < 16; i++, src += 4, p += 4) (*((uint32_t *)p)) = *(const GameLong *)src;
+    native_game_image.table_clear_mode = 2;
 }
 
 #define ENTRY_BYTES 24
 #define MOST_SORTED 22
 
 /* One entry's key. */
-static int16_t entry_key(gaddr entry, DisplaySortResult *result) {
-    uint16_t flags = rd_u16(entry);
+static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result) {
+    uint16_t flags = entry->head;
     int16_t shift = (int16_t)(flags & 15), x, y, z, depth;
 
-    wr_u16(BOUND_SHIFT, (uint16_t)shift);
+    native_game_image.bound_shift = (uint16_t)shift;
     if (flags & 0x40) return 0x7FFF;
-    depth = rd_s16(entry + 0x10);
+    depth = entry->distance;
     if (depth) return (int16_t)((uint16_t)depth << shift);
-    x = rd_s16(entry + 6);
-    y = rd_s16(entry + 8);
-    z = rd_s16(entry + 10);
-    wr_u8(POSITION_VALID, 0);
+    x = entry->x;
+    y = entry->y;
+    z = entry->z;
+    native_game_image.position_valid = 0;
     if (flags & 0x10) {
-        gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((flags & 0xFF00) * 2);
+        ControlRecord *record = control_record_at((int32_t)((int32_t)(int16_t)((flags & 0xFF00) * 2)));
         int s = flags & 15;
-        x = (int16_t)(x + ((rd_s16(record + 0xC) & 0xFFF) >> s));
-        z = (int16_t)(z + ((rd_s16(record + 0xE) & 0xFFF) >> s));
-        y = (int16_t)(rd_s32(record + 0x10) >> s);
-        wr_u32(POSITION_LEVEL, (uint32_t)((int32_t)(rd_u32(record + 0x10) + rd_u32(PROJECTION_Y)) >> s));
-        wr_u8(POSITION_VALID, 1);
+        x = (int16_t)(x + ((record->x_fraction & 0xFFF) >> s));
+        z = (int16_t)(z + ((record->z_fraction & 0xFFF) >> s));
+        y = (int16_t)(record->height >> s);
+        native_game_image.position_level = (uint32_t)((int32_t)(((uint32_t)record->height) + ((uint32_t)native_game_image.projection_y)) >> s);
+        native_game_image.position_valid = 1;
     }
     {
         DistanceResult distance = target_distance_result(x, y, z);
         result->planar_factor = distance.planar_factor;
         result->has_factor = 1;
-        return (int16_t)((uint16_t)distance.length << (rd_s16(BOUND_SHIFT) & 63));
+        return (int16_t)((uint16_t)distance.length << (native_game_image.bound_shift & 63));
     }
 }
 
-static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
-    gaddr copy = WORKSPACES;
+static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
+    uint8_t *copy = native_game_image.view_vertex_bytes;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) wr_u16(DEPTH_KEYS_SOURCE + (gaddr)(2 * i), (uint16_t)entry_key(list + (gaddr)(ENTRY_BYTES * i), result));
+    for (i = 0; i < n; i++) native_game_image.depth_keys_source[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;
     sort_by_depth(n);
-    for (i = 0; i < n * ENTRY_BYTES; i++) wr_u8(copy + (gaddr)i, rd_u8(list + (gaddr)i));
+    for (i = 0; i < n * ENTRY_BYTES; i++) copy[i] = list[i];
     for (i = 0; i < n; i++) {
-        gaddr from = copy + (gaddr)(int32_t)(int16_t)(rd_s16(DEPTH_ORDER + (gaddr)(2 * i)) * ENTRY_BYTES);
+        const uint8_t *from = copy + (int32_t)(int16_t)(native_game_image.depth_order[i] * ENTRY_BYTES);
         int k;
-        for (k = 0; k < ENTRY_BYTES; k++) wr_u8(list + (gaddr)(ENTRY_BYTES * i + k), rd_u8(from + (gaddr)k));
+        for (k = 0; k < ENTRY_BYTES; k++) list[ENTRY_BYTES * i + k] = from[k];
         /* C1E472's six-long copy leaves the entry's fourth long for the
          * following list's cached-depth paths. */
-        result->planar_factor = rd_u32(from + 12);
+        result->planar_factor = ((const PlacementEntry *)from)->extra;
         result->has_factor = 1;
     }
 }
 
 void sort_display_list_retained(int all, DisplaySortResult *result) {
-    if (!rd_u8(SORT_LISTS_ON)) return;
+    if (!native_game_image.sort_lists_on) return;
     for (;;) {
-        int8_t index = (int8_t)(rd_u8(SORT_LIST_NEXT) - 1);
+        int8_t index = (int8_t)(native_game_image.sort_list_next - 1);
         if (index >= 0) {
-            gaddr slot = SORT_LISTS + (gaddr)(6 * index);
+            GroupSlot *slot = (((GroupSlot *)(((uint8_t *)&native_game_image.group_list) + ((6 * index)))));
             int16_t count;
-            if (rd_s16(slot) < 0) return;
-            count = rd_s16(slot + 4);
+            if (((int16_t)(slot->entries >> 16)) < 0) return;   /* the list's high word: negative ends the groups */
+            count = ((int16_t)slot->count);
             if (count <= 0) fatal_error(0x37);
-            sort_list(rd_u32(slot), count, result);
+            sort_list(((uint8_t *)(uintptr_t)(slot->entries)), count, result);
         }
-        wr_u8(SORT_LIST_NEXT, (uint8_t)(rd_u8(SORT_LIST_NEXT) - 1));
-        if ((int8_t)rd_u8(SORT_LIST_NEXT) < 0) {
-            wr_u8(SORT_LIST_NEXT, rd_u8(SORT_LIST_COUNT));
+        native_game_image.sort_list_next = (uint8_t)(native_game_image.sort_list_next - 1);
+        if ((int8_t)native_game_image.sort_list_next < 0) {
+            native_game_image.sort_list_next = native_game_image.sort_list_count;
             return;
         }
         if (!all) return;
     }
 }
 
-void sort_display_list(int all) {
-    DisplaySortResult result = {0};
-    sort_display_list_retained(all, &result);
-}
-
-
 void clear_scene_startup_state(void) {
-    gaddr p;
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */
-    for (p = 0xC45790u; p < 0xC457C5u; ++p) wr_u8(p, 0);
-    for (p = 0xC458C0u; p < 0xC45928u; p += 2) wr_u16(p, 0);
+    memset(((uint8_t *)&native_game_image.schedule_blocked), 0, 0xC457C5u - 0xC45790u);
+    memset(((uint8_t *)&native_game_image.phase_word), 0, 0xC45928u - 0xC458C0u);
 }
 
 void enable_scene_record_updates(void) {
-    gaddr p;
     /* $C090F2: twelve consecutive byte stores. */
-    for (p = RECORD_UPDATES_ON; p < 0xC45790u; ++p) wr_u8(p, 1);
+    memset(((uint8_t *)&native_game_image.record_updates_on), 1, 0xC45790u - RECORD_UPDATES_ON);
 }

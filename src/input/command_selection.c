@@ -1,30 +1,29 @@
 #include "input/command_selection.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
-static void observe(const CommandSelectionHooks *h, enum CommandSelectionPhase phase,
-                    uint32_t value, uint32_t limit) {
-    if(h && h->observe) h->observe(h->context,phase,value,limit);
+static uint8_t test_byte(const uint8_t *address) {
+    uint8_t value=*address;
+     return value;
 }
-static uint8_t test_byte(const CommandSelectionHooks *h,gaddr address) {
-    uint8_t value=rd_u8(address);
-    observe(h,COMMAND_TEST_BYTE,value,0); return value;
-}
-static int compare(const CommandSelectionHooks *h,enum CommandSelectionPhase phase,
-                   uint8_t value,uint8_t limit) {
-    observe(h,phase,value,limit);
+static int compare(uint8_t value,uint8_t limit) {
+
     return (int8_t)value-(int8_t)limit;
 }
 typedef struct { uint8_t code; enum CommandAction action; } KeyRoute;
-static int key_route(CommandRequest *request,const CommandSelectionHooks *h,
+static int key_route(CommandRequest *request,
                      const KeyRoute *table,unsigned count) {
     unsigned i;
     for(i=0;i<count;++i)
-        if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request->raw_event,table[i].code)) {
+        if(!compare((uint8_t)request->raw_event,table[i].code)) {
             request->action=table[i].action; return 1;
         }
     return 0;
 }
-#define KEY_ROUTES(request,h,table) key_route(request,h,table,sizeof(table)/sizeof(table[0]))
+#define KEY_ROUTES(request,table) key_route(request,table,sizeof(table)/sizeof(table[0]))
 
 /* C1AE28, C1AEF4, C1AFBE and C1B04A: source comparison order matters to
  * the CPU adapter, even when all failed keys have the same native result. */
@@ -57,143 +56,142 @@ static const KeyRoute release_keys[]={
     {0xc0,COMMAND_SPACE_RELEASE}
 };
 
-CommandRequest select_keyboard_command(uint32_t raw,const CommandSelectionHooks *h) {
+CommandRequest select_keyboard_command(uint32_t raw) {
     CommandRequest request={COMMAND_QUEUE_ONLY,raw,0,0,0,0};
     uint8_t value,recorder;
     unsigned i;
-    observe(h,COMMAND_READ_EVENT,raw,0);
-    value=rd_u8(COMMAND_EVENT_COUNTER);
-    observe(h,COMMAND_TEST_COUNTER,value,0);
+
+    value=native_game_image.command_event_counter;
+
     if((int8_t)value<=0) {
         uint8_t old=value;
-        ++value; wr_u8(COMMAND_EVENT_COUNTER,value);
-        observe(h,COMMAND_INCREMENT_COUNTER,old,0);
+        ++value; native_game_image.command_event_counter = value;
+
         if((int8_t)value<=0) { request.action=COMMAND_COUNTER_WAIT; return request; }
-        observe(h,COMMAND_CLEAR_RELEASE,request.raw_event,0);
+
         request.raw_event&=~0x80u;
     }
-    request.origin_mode=rd_u8(ORIGIN_ENABLE);
-    observe(h,COMMAND_READ_ORIGIN,request.origin_mode,0);
-    request.modifier=rd_u8(KEY_STATE);
+    request.origin_mode=native_game_image.context_select;
+
+    request.modifier=native_game_image.key_state;
 #ifdef __EMSCRIPTEN__
     /* Browsers do not reliably deliver Shift+Escape. Let plain Escape take
      * C1C224's existing return-to-menu branch in the web build. */
     if((uint8_t)request.raw_event==0x45u) request.modifier=1;
 #endif
-    observe(h,COMMAND_READ_MODIFIER,request.modifier,0);
-    request.detail_state=rd_u8(ORIGIN_DETAIL_MODE);
-    observe(h,COMMAND_READ_DETAIL,request.detail_state,0);
-    if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,3)) goto nonzero_context;
-    if(test_byte(h,COMMAND_RETURN_STATE)) goto nonzero_context;
-    if(test_byte(h,CONTEXT_GATE)) goto nonzero_context;
-    if(test_byte(h,COMMAND_ENABLE_GATE)) goto function_keys;
-    if(!test_byte(h,COMMAND_MODE_GATE)) goto function_keys;
-    if(!test_byte(h,MODE_SELECT)) goto function_keys;
-    recorder=rd_u8(RECORDER_MODE); observe(h,COMMAND_READ_RECORDER,recorder,0);
+    request.detail_state=native_game_image.context_state;
+
+    if(!compare(request.detail_state,3)) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.command_return_state))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.context_gate))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.command_enable_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.command_mode_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.mode_select))) goto function_keys;
+    recorder=native_game_image.recorder_mode;
     if((int8_t)recorder<0) goto function_keys;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,recorder,3)) goto mode_key;
-    observe(h,COMMAND_TEST_BYTE,request.detail_state,0);
+    if(!compare(recorder,3)) goto mode_key;
+
     if(request.detail_state) goto alternate_context;
-    if(!compare(h,COMMAND_COMPARE_MODE,rd_u8(MODE_SELECT),2)) goto alternate_context;
-    value=rd_u8(COMMAND_BLOCK_FLAGS)&0x0f;
-    observe(h,COMMAND_READ_BLOCK,value,0);
+    if(!compare(native_game_image.mode_select,2)) goto alternate_context;
+    value=native_game_image.control[0].command_flags&0x0f;
+    request.block_read=1; request.block_value=value;
     if(value) goto alternate_context;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,recorder,1)) goto alternate_context;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,recorder,2)) goto alternate_context;
-    if(compare(h,COMMAND_COMPARE_RECORDER,recorder,5)>=0) goto mode_key;
-    if(KEY_ROUTES(&request,h,direct_keys)) return request;
+    if(!compare(recorder,1)) goto alternate_context;
+    if(!compare(recorder,2)) goto alternate_context;
+    if(compare(recorder,5)>=0) goto mode_key;
+    if(KEY_ROUTES(&request,direct_keys)) return request;
 
 alternate_context:
-    request.detail_state=rd_u8(ORIGIN_DETAIL_MODE);
-    observe(h,COMMAND_READ_DETAIL,request.detail_state,0);
+    request.detail_state=native_game_image.context_state;
+
     if(request.detail_state) {
-        if(compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,6)) goto context_default;
-    } else if(KEY_ROUTES(&request,h,alternate_keys)) return request;
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x43)) {
+        if(compare(request.detail_state,6)) goto context_default;
+    } else if(KEY_ROUTES(&request,alternate_keys)) return request;
+    if(!compare((uint8_t)request.raw_event,0x43)) {
         request.action=COMMAND_CONTEXT_SPECIAL; return request;
     }
 context_default:
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x45)) {
+    if(!compare((uint8_t)request.raw_event,0x45)) {
         request.action=COMMAND_SIGN_INPUT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_MODE,rd_u8(MODE_SELECT),2)) goto fallback_keys;
-    if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,5)) goto function_keys;
-    if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,6)) goto function_keys;
-    observe(h,COMMAND_TEST_BYTE,request.detail_state,0);
+    if(!compare(native_game_image.mode_select,2)) goto fallback_keys;
+    if(!compare(request.detail_state,5)) goto function_keys;
+    if(!compare(request.detail_state,6)) goto function_keys;
+
     if((int8_t)request.detail_state>0) goto nonzero_context;
 function_keys:
     value=(uint8_t)request.raw_event;
-    if(compare(h,COMMAND_COMPARE_KEY,value,1)>=0) {
-        if(compare(h,COMMAND_COMPARE_KEY,value,10)<=0) {
+    if(compare(value,1)>=0) {
+        if(compare(value,10)<=0) {
             request.action=COMMAND_LOW_INDEX; return request;
         }
-        if(compare(h,COMMAND_COMPARE_KEY,value,0x50)>=0 &&
-           compare(h,COMMAND_COMPARE_KEY,value,0x59)<=0) {
+        if(compare(value,0x50)>=0 &&
+           compare(value,0x59)<=0) {
             request.action=COMMAND_FUNCTION_LEVEL; return request;
         }
     }
     for(i=0;i<sizeof indexed_keys;++i)
-        if(!compare(h,COMMAND_COMPARE_KEY,value,indexed_keys[i])) {
+        if(!compare(value,indexed_keys[i])) {
             request.index=(int16_t)i; request.action=COMMAND_INDEXED;
-            observe(h,COMMAND_SET_INDEX,i,0); return request;
+             return request;
         }
 fallback_keys:
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x1b)) {
+    if(!compare((uint8_t)request.raw_event,0x1b)) {
         request.action=COMMAND_ZOOM_OUT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x1a)) {
+    if(!compare((uint8_t)request.raw_event,0x1a)) {
         request.action=COMMAND_ZOOM_IN; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x9b) ||
-       !compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x9a)) {
+    if(!compare((uint8_t)request.raw_event,0x9b) ||
+       !compare((uint8_t)request.raw_event,0x9a)) {
         request.action=COMMAND_FIRE_REQUEST; return request;
     }
 mode_key:
-    if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x19)) {
+    if(!compare((uint8_t)request.raw_event,0x19)) {
         request.action=COMMAND_CONTEXT_REQUEST; return request;
     }
 nonzero_context:
-    if(!compare(h,COMMAND_COMPARE_GATE,rd_u8(CONTEXT_GATE),2) &&
-       !compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x43)) {
+    if(!compare(native_game_image.context_gate,2) &&
+       !compare((uint8_t)request.raw_event,0x43)) {
         request.action=COMMAND_CONTEXT_SPECIAL; return request;
     }
-    if(KEY_ROUTES(&request,h,release_keys)) return request;
+    if(KEY_ROUTES(&request,release_keys)) return request;
     value=(uint8_t)request.raw_event;
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x60) ||
-       !compare(h,COMMAND_COMPARE_KEY,value,0x61)) {
-        wr_u8(KEY_STATE,1); observe(h,COMMAND_SET_LATCH,1,0);
+    if(!compare(value,0x60) ||
+       !compare(value,0x61)) {
+        native_game_image.key_state = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0xe0) ||
-       !compare(h,COMMAND_COMPARE_KEY,value,0xe1)) {
+    if(!compare(value,0xe0) ||
+       !compare(value,0xe1)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x66)) {
-        wr_u8(KEY_STATE+1,1); observe(h,COMMAND_SET_LATCH,1,1);
+    if(!compare(value,0x66)) {
+        native_game_image.key_state_01 = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0xe6)) {
+    if(!compare(value,0xe6)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x67)) {
-        wr_u8(KEY_STATE+2,1); observe(h,COMMAND_SET_LATCH,1,2);
+    if(!compare(value,0x67)) {
+        native_game_image.key_state_02 = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0xe7)) {
+    if(!compare(value,0xe7)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(compare(h,COMMAND_COMPARE_MODE,rd_u8(MESSAGE_STATE_C),2) &&
-       !compare(h,COMMAND_COMPARE_KEY,value,0x31)) {
+    if(compare(native_game_image.message_state_c,2) &&
+       !compare(value,0x31)) {
         request.action=COMMAND_RESET_CONTEXT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x46)) {
+    if(!compare(value,0x46)) {
         request.action=COMMAND_RESET_CONTEXT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x45)) {
+    if(!compare(value,0x45)) {
         request.action=COMMAND_SIGN_INPUT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_KEY,value,0x44)) {
-        wr_u8(COMMAND_RETURN_STATE,0); observe(h,COMMAND_CLEAR_CONTEXT,0,0);
+    if(!compare(value,0x44)) {
+        native_game_image.command_return_state = 0;
     }
     return request;
 }
@@ -210,37 +208,36 @@ static const enum CommandAction second_word[]={
     COMMAND_VIEW_THIRTEEN,COMMAND_VIEW_DECREMENT,COMMAND_VIEW_TWELVE,
     COMMAND_VIEW_EIGHT,COMMAND_VIEW_NINE,COMMAND_FIRE_REQUEST,COMMAND_CONTEXT_VIEW_INCREMENT
 };
-static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
-                        gaddr word,const enum CommandAction *actions,unsigned count) {
-    uint16_t value=rd_u16(word);
+static int consume_word(CommandRequest *request, uint8_t *word, const enum CommandAction *actions, unsigned count) {
+    uint16_t *const value=(uint16_t *)word;
     unsigned i;
-    observe(h,COMMAND_TEST_WORD,value,0);
-    if(!value) return 0;
+
+    if(!*value) return 0;
+    /* Action i is bit i%8 of the word's first byte (i < 8), else of its second: the high byte of the value comes first. */
     for(i=0;i<count;++i) {
-        gaddr address=word+i/8;
-        uint8_t old=rd_u8(address),mask=(uint8_t)(1u<<(i%8));
-        wr_u8(address,(uint8_t)(old&~mask));
-        observe(h,COMMAND_CLEAR_WORD_BIT,old,i%8);
+        const uint16_t mask=(uint16_t)(1u<<((i<8?8:0)+i%8));
+        const uint16_t old=*value;
+        *value=(uint16_t)(old&~mask);
+
         if(old&mask) { request->action=actions[i]; return 1; }
     }
     return 0;
 }
-CommandRequest select_pending_command(const CommandSelectionHooks *h) {
+CommandRequest select_pending_command(void) {
     CommandRequest request={COMMAND_PENDING_EMPTY,0,0,0,0,0};
-    uint16_t first=rd_u16(RECORD_WORD_A);
-    observe(h,COMMAND_READ_WORD_A,first,0);
-    observe(h,COMMAND_MASK_WORD_A,first&0xf0,0);
+    uint16_t first=native_game_image.record_word_a;
+
     if(first&0xf0) { request.action=COMMAND_INVALID_WORD; return request; }
-    request.origin_mode=rd_u8(ORIGIN_ENABLE);
-    observe(h,COMMAND_PENDING_BEGIN,request.origin_mode,0);
-    if(consume_word(&request,h,RECORD_WORD_A,first_word,sizeof first_word/sizeof first_word[0]))
+    request.origin_mode=native_game_image.context_select;
+
+    if(consume_word(&request,((uint8_t *)&native_game_image.record_word_a),first_word,sizeof first_word/sizeof first_word[0]))
         return request;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,rd_u8(RECORDER_MODE),2)) return request;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,rd_u8(RECORDER_MODE),1)) return request;
-    observe(h,COMMAND_SELECT_WORD_B,0,0);
-    if(consume_word(&request,h,RECORD_WORD_B,second_word,sizeof second_word/sizeof second_word[0]))
+    if(!compare(native_game_image.recorder_mode,2)) return request;
+    if(!compare(native_game_image.recorder_mode,1)) return request;
+
+    if(consume_word(&request,((uint8_t *)&native_game_image.record_word_b),second_word,sizeof second_word/sizeof second_word[0]))
         return request;
-    wr_u8(KEY_STATE+1,0); observe(h,COMMAND_CLEAR_LATCH,0,1);
-    wr_u8(KEY_STATE+2,0); observe(h,COMMAND_CLEAR_LATCH,0,2);
+    native_game_image.key_state_01 = 0;
+    native_game_image.key_state_02 = 0;
     return request;
 }

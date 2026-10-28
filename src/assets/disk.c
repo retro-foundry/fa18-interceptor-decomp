@@ -148,18 +148,6 @@ uint8_t *amiga_ofs_read(const AmigaOfs *disk, const char *path, size_t *size) {
     return data;
 }
 
-int amiga_ofs_read_range(const AmigaOfs *disk,const char *path,size_t offset,
-                         void *data,size_t capacity,size_t *read_size) {
-    if (read_size) *read_size=0;
-    if (capacity && !data) return 0;
-    size_t size; uint8_t *file=amiga_ofs_read(disk,path,&size);
-    if (!file) return 0;
-    size_t bytes=offset<size?size-offset:0;
-    if (bytes>capacity) bytes=capacity;
-    if (bytes) memcpy(data,file+offset,bytes);
-    if (read_size) *read_size=bytes;
-    free(file); return 1;
-}
 int amiga_ofs_list(const AmigaOfs *disk,const char *directory,
                    int (*visit)(void *,const AmigaOfsEntry *),void *context) {
     AmigaOfsEntry dir;
@@ -177,7 +165,3 @@ int amiga_ofs_list(const AmigaOfs *disk,const char *directory,
     }
     return 1;
 }
-/* Existing native-port API aliases the reusable read-only backend. */
-int fa18_disk_open(FA18Disk *d,const char *p) { return amiga_ofs_open(d,p); }
-void fa18_disk_close(FA18Disk *d) { amiga_ofs_close(d); }
-uint8_t *fa18_disk_read(const FA18Disk *d,const char *p,size_t *n) { return amiga_ofs_read(d,p,n); }

@@ -32,7 +32,7 @@ uint8_t *fa18_media_read_executable(const AmigaOfs *disk,size_t *size) {
     if(size) *size=0;
     return NULL;
 }
-static int game_resources_match(const AmigaOfs *disk) {
+int fa18_media_resources_match(const AmigaOfs *disk) {
     size_t size=0; uint8_t *config=amiga_ofs_read(disk,"config",&size);
     int match=config && size==78;
     free(config);
@@ -64,7 +64,7 @@ void fa18_media_inspect(const AmigaOfs *disk,const void *executable,size_t size,
          !strcmp(info->executable_sha256,"0c3cb1b81efde14150878930cb1242c24aec132322704c3ab51934c909b64a0f") ||
          !strcmp(info->executable_sha256,"38b6e1f331460aa4939690173d95c38b105d1d089226359a4c8655052ea29ab5") ||
          !strcmp(info->executable_sha256,"e34cba0e0b7a21712807f4f63ffa9a32cf53b4cd87f3cdf55c7e93e66f0dc59c"));
-    if(info->supported) info->supported=game_resources_match(disk);
+    if(info->supported) info->supported=fa18_media_resources_match(disk);
     for (size_t i=0;i<sizeof versions/sizeof versions[0];++i)
         if (!strcmp(info->disk_sha256,versions[i].sha256)) { info->version=versions[i].name; break; }
 }
@@ -83,76 +83,6 @@ int fa18_media_probe(const char *path,FA18MediaInfo *info) {
     }
     free(data); if (fclose(f)) ok=0; return ok;
 }
-static int consider(const char *directory,const char *name,char *selected,size_t capacity,char hash[65]) {
-    size_t n=strlen(name); if (n<4 || name[n-4]!='.' ||
-        tolower((unsigned char)name[n-3])!='a' || tolower((unsigned char)name[n-2])!='d' ||
-        tolower((unsigned char)name[n-1])!='f') return 1;
-    char candidate[4096]; const size_t length=strlen(directory);
-    const char *separator=length && directory[length-1]==':'?"":"/";
-    int written=snprintf(candidate,sizeof candidate,"%s%s%s",directory,separator,name);
-    if (written<0 || (size_t)written>=sizeof candidate) return 0;
-    FA18MediaInfo info; if (!fa18_media_probe(candidate,&info) || !info.supported) return 1;
-    if (*selected && strcmp(hash,info.disk_sha256)) return 0;
-    if (!*selected || strcmp(candidate,selected)<0) {
-        if (strlen(candidate)>=capacity) return 0;
-        strcpy(selected,candidate); strcpy(hash,info.disk_sha256);
-    }
-    return 1;
-}
 #ifdef FA18_AMIGA
 typedef struct { const char *directory;char *path;size_t capacity;char *hash; } MediaScan;
-static int amiga_media_entry(void *context,const char *name,const NativeFileInfo *info) {
-    MediaScan *scan=context;
-    return info->directory || consider(scan->directory,name,scan->path,scan->capacity,scan->hash);
-}
 #endif
-int fa18_media_discover(const char *argv0,char *path,size_t capacity,char *error,size_t error_size) {
-    char directory[4096],hash[65]={0}; int ok=1;
-    if (!path || !capacity) return 0;
-    *path=0;
-#ifdef FA18_AMIGA
-    (void)argv0;strcpy(directory,"PROGDIR:");
-    MediaScan scan={directory,path,capacity,hash};
-    if(!native_file_enumerate(directory,amiga_media_entry,&scan)) goto location_failed;
-#else
-#ifdef _WIN32
-    (void)argv0;
-    DWORD length=GetModuleFileNameA(NULL,directory,sizeof directory);
-    if (!length || length>=sizeof directory) goto location_failed;
-#elif defined(__APPLE__)
-    uint32_t length=sizeof directory;
-    if (_NSGetExecutablePath(directory,&length)) goto location_failed;
-#elif defined(__linux__)
-    (void)argv0;
-    ssize_t length=readlink("/proc/self/exe",directory,sizeof directory-1);
-    if (length<0 || (size_t)length>=sizeof directory-1) goto location_failed;
-    directory[length]=0;
-#else
-    if (!argv0 || !realpath(argv0,directory)) goto location_failed;
-#endif
-    char *slash=strrchr(directory,'/'),*backslash=strrchr(directory,'\\');
-    if (backslash && (!slash || backslash>slash)) slash=backslash;
-    if (!slash) goto location_failed;
-    if (slash==directory) slash[1]=0; else *slash=0;
-#ifdef _WIN32
-    char pattern[4096];
-    if (snprintf(pattern,sizeof pattern,"%s/*",directory)>=(int)sizeof pattern) goto location_failed;
-    WIN32_FIND_DATAA entry; HANDLE scan=FindFirstFileA(pattern,&entry);
-    if (scan==INVALID_HANDLE_VALUE) goto location_failed;
-    do { if (!(entry.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) &&
-              !consider(directory,entry.cFileName,path,capacity,hash)) { ok=0; break; } } while (FindNextFileA(scan,&entry));
-    if (ok && GetLastError()!=ERROR_NO_MORE_FILES) ok=0;
-    FindClose(scan);
-#else
-    DIR *scan=opendir(directory); if (!scan) goto location_failed;
-    struct dirent *entry;
-    while ((entry=readdir(scan))) if (!consider(directory,entry->d_name,path,capacity,hash)) { ok=0; break; }
-    closedir(scan);
-#endif
-#endif
-    if (!ok) { snprintf(error,error_size,"Multiple distinct supported ADFs or a directory error beside the executable; select one with --adf PATH"); *path=0; return 0; }
-    if (!*path) { snprintf(error,error_size,"No supported ADF beside the executable (%s). Add a supported game ADF there or use --adf PATH",directory); return 0; }
-    return 1;
-location_failed:
-    snprintf(error,error_size,"Cannot scan executable directory; use --adf PATH"); return 0;
-}

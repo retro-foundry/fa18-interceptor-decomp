@@ -1,25 +1,27 @@
 #include "render/vertex_tail.h"
 
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
 /* A vertex: three coordinate words, wrapping as the 68000 word arithmetic
  * does. */
-typedef struct {
+typedef struct GAME_PACKED {
     int16_t x, y, z;
 } Vertex;
 
-static Vertex get(gaddr w, int offset) {
-    Vertex v;
-    v.x = rd_s16(w + (gaddr)offset);
-    v.y = rd_s16(w + (gaddr)offset + 2);
-    v.z = rd_s16(w + (gaddr)offset + 4);
-    return v;
-}
+/* The vertex `offset` bytes into a bank of vertices. */
+static Vertex get(const Vertex *w, int offset) { return *(const Vertex *)((const uint8_t *)w + offset); }
+static void put(Vertex *w, int offset, Vertex v) { *(Vertex *)((uint8_t *)w + offset) = v; }
 
-static void put(gaddr w, int offset, Vertex v) {
-    wr_s16(w + (gaddr)offset, v.x);
-    wr_s16(w + (gaddr)offset + 2, v.y);
-    wr_s16(w + (gaddr)offset + 4, v.z);
+/* The transformed workspace's vertex at a signed byte offset (WORKSPACES +- 32768 lies inside the image). */
+static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.view_vertex_bytes + (int32_t)offset); }
+/* The shown record's own bank of vertices (record + $A4); ADDI.W wraps the record offset before ADDA.W. */
+static Vertex *shown_points(void) {
+    return (Vertex *)(((uint8_t *)&native_game_image.control[0]) + (int16_t)(((int16_t)native_game_image.script_record) + 0xa4));
 }
 
 static Vertex add(Vertex a, Vertex b) {
@@ -42,7 +44,7 @@ static Vertex midpoint(Vertex a, Vertex b) {
     return half(add(a, b));
 }
 
-static void translated_tail(gaddr workspace) {
+static void translated_tail(Vertex *workspace) {
     const Vertex displacement=sub(get(workspace,0x0c),get(workspace,0));
     put(workspace,0x8a,add(get(workspace,6),displacement));
     put(workspace,0x90,add(get(workspace,0x1e),displacement));
@@ -50,11 +52,11 @@ static void translated_tail(gaddr workspace) {
 
 void derive_shown_translated_vertices(void) {
     /* C0D6C4/C0D6E0: ADDI.W wraps the record offset before ADDA.W. */
-    translated_tail(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    translated_tail(WORKSPACES);
+    translated_tail(shown_points());
+    translated_tail(workspace_at(0));
 }
 
-void derive_vertex_tail(gaddr w) {
+static void derive_vertex_tail(Vertex *w) {
     Vertex p = get(w, 0x12), q = get(w, 0x18), t = get(w, 0x1E);
     Vertex r = get(w, 0x36), s = get(w, 0x30);
     Vertex m = midpoint(p, q), a, b, u, edge, x, l, n;
@@ -89,9 +91,9 @@ void derive_vertex_tail(gaddr w) {
     put(w, 0xD2, add(get(w, 0x4E), n));
 }
 
-gaddr derive_shown_vertices(gaddr stream) {
-    gaddr shown = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD) + 0xA4);
-    gaddr w = WORKSPACES + (gaddr)(int32_t)rd_s16(stream);
+StreamPtr derive_shown_vertices(StreamPtr stream) {
+    Vertex *shown = shown_points();
+    Vertex *w = workspace_at(*(const GameWord *)stream);
 
     derive_vertex_tail(shown);
     derive_vertex_tail(w);
@@ -99,7 +101,7 @@ gaddr derive_shown_vertices(gaddr stream) {
     return stream + 2;
 }
 
-static void parallelogram_vertices(gaddr workspace) {
+static void parallelogram_vertices(Vertex *workspace) {
     static const int starts[]={0,0x12,0x2a,0x3c,0x4e};
     for(unsigned i=0;i<5;++i) {
         int at=starts[i];
@@ -108,10 +110,10 @@ static void parallelogram_vertices(gaddr workspace) {
     }
 }
 void derive_shown_parallelogram_vertices(void) {
-    parallelogram_vertices(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    parallelogram_vertices(WORKSPACES);
+    parallelogram_vertices(shown_points());
+    parallelogram_vertices(workspace_at(0));
 }
-static void reflected_vertices(gaddr workspace) {
+static void reflected_vertices(Vertex *workspace) {
     for(unsigned group=0;group<2;++group) {
         const Vertex origin=get(workspace,group?0x12:0x18);
         for(unsigned i=0;i<4;++i)
@@ -120,10 +122,10 @@ static void reflected_vertices(gaddr workspace) {
     }
 }
 void derive_shown_reflected_vertices(void) {
-    reflected_vertices(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    reflected_vertices(WORKSPACES);
+    reflected_vertices(shown_points());
+    reflected_vertices(workspace_at(0));
 }
-static void midpoint_vertices(gaddr workspace) {
+static void midpoint_vertices(Vertex *workspace) {
     Vertex p=get(workspace,0),q=add(get(workspace,6),sub(get(workspace,12),p));
     put(workspace,0x8a,q);
     q=midpoint(q,p);put(workspace,0x90,q);
@@ -135,11 +137,11 @@ static void midpoint_vertices(gaddr workspace) {
     put(workspace,0x9c,sub(get(workspace,0x96),halfway));
 }
 void derive_shown_midpoint_vertices(void) {
-    midpoint_vertices(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    midpoint_vertices(WORKSPACES);
+    midpoint_vertices(shown_points());
+    midpoint_vertices(workspace_at(0));
 }
 void derive_workspace_extensions(void) {
-    const gaddr w=WORKSPACES;
+    Vertex *const w=workspace_at(0);
     Vertex p=get(w,0),q=get(w,6),r=get(w,12);
     p=add(p,sub(q,r));put(w,0x42,p);
     p=add(p,sub(r,get(w,0x18)));put(w,0x48,p);
@@ -157,7 +159,7 @@ void derive_workspace_extensions(void) {
     put(w,0x78,sub(sub(p,displacement),displacement));
 }
 void derive_workspace_midpoint_extensions(void) {
-    const gaddr w=WORKSPACES;
+    Vertex *const w=workspace_at(0);
     Vertex mid=half(add(get(w,6),get(w,12)));
     Vertex reflection=sub(mid,sub(get(w,0x12),mid));
     put(w,0x1e,mid);put(w,0x24,reflection);
@@ -169,23 +171,24 @@ void derive_workspace_midpoint_extensions(void) {
     Vertex p=get(w,0x2a);displacement=sub(get(w,0),p);
     put(w,0x42,sub(sub(p,displacement),displacement));
 }
-gaddr derive_edge_vertices(gaddr stream) {
-    int16_t a = rd_s16(stream), b = rd_s16(stream + 2), w = rd_s16(stream + 4);
-    gaddr bank = WORKSPACES, target = WORKSPACES + (gaddr)(int32_t)w;
-    Vertex edge = sub(get(bank + (gaddr)(int32_t)b, 0), get(bank + (gaddr)(int32_t)a, 0));
+StreamPtr derive_edge_vertices(StreamPtr stream) {
+    const GameWord *words = (const GameWord *)stream;
+    int16_t a = words[0], b = words[1], w = words[2];
+    Vertex *target = workspace_at(w);
+    Vertex edge = sub(get(workspace_at(b), 0), get(workspace_at(a), 0));
     int steps;
 
     put(target, 0x12, add(get(target, 0x00), edge));
     edge = half(edge);
     put(target, 0x18, add(get(target, 0x06), edge));
     put(target, 0x1E, add(get(target, 0x0C), edge));
-    steps = (int8_t)(rd_u8(CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(SCRIPT_RECORD) + 0x7C) & 0x7F) >> 4;
-    return stream + 6 + (gaddr)(14 * steps);
+    steps = (int8_t)(control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)))->command_flags & 0x7F) >> 4;
+    return stream + 6 + 14 * steps;
 }
 static Vertex quarter(Vertex a) {
     Vertex v={(int16_t)(a.x>>2),(int16_t)(a.y>>2),(int16_t)(a.z>>2)};return v;
 }
-static void compact_tail(gaddr w) {
+static void compact_tail(Vertex *w) {
     Vertex p=get(w,0x12),q=get(w,0x18),edge=sub(get(w,0x1e),p);
     put(w,0x54,add(q,edge));
     put(w,0x5a,add(q,sub(p,get(w,0x2a))));
@@ -195,11 +198,11 @@ static void compact_tail(gaddr w) {
     Vertex split=quarter(sub(get(w,0x36),get(w,0x2a)));
     put(w,0x4e,add(add(get(w,0x2a),split),half(split)));
 }
-gaddr derive_compact_shown_vertices(gaddr stream) {
-    compact_tail(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    compact_tail(WORKSPACES+(gaddr)(int32_t)rd_s16(stream));return stream+2;
+StreamPtr derive_compact_shown_vertices(StreamPtr stream) {
+    compact_tail(shown_points());
+    compact_tail(workspace_at(*(const GameWord *)stream));return stream+2;
 }
-static void extended_tail(gaddr w) {
+static void extended_tail(Vertex *w) {
     Vertex p=get(w,0x12),q=get(w,0x18),edge=sub(get(w,0x1e),p);
     put(w,0x96,add(q,edge));
     Vertex base=add(q,sub(p,get(w,0x30)));
@@ -215,9 +218,9 @@ static void extended_tail(gaddr w) {
     put(w,0x7e,wing);put(w,0x84,midpoint(wing,get(w,0)));
     put(w,0xae,add(get(w,0),half_edge));put(w,0x90,midpoint(get(w,0x30),get(w,0x42)));
 }
-gaddr derive_extended_shown_vertices(gaddr stream) {
-    extended_tail(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(rd_s16(SCRIPT_RECORD)+0xa4));
-    gaddr w=WORKSPACES+(gaddr)(int32_t)rd_s16(stream);extended_tail(w);
+StreamPtr derive_extended_shown_vertices(StreamPtr stream) {
+    extended_tail(shown_points());
+    Vertex *w=workspace_at(*(const GameWord *)stream);extended_tail(w);
     put(w,0x258,midpoint(midpoint(get(w,0x4e),get(w,0x54)),get(w,0x3c)));
     return stream+2;
 }

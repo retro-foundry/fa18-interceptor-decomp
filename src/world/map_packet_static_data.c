@@ -1,27 +1,14 @@
 #include "world/map_packet_static_data.h"
+#include "game/storage.h"
 
 static int resolve(const uint8_t *bytes, size_t byte_count, uint32_t base,
                    uint32_t address, const uint8_t **result, size_t *size) {
+    address = native_address(address);   /* the tables hold native pointers once the image is relocated */
     if (!bytes || !result || !size || address < base) return -1;
     const size_t offset = (size_t)(address - base);
     if (offset >= byte_count) return -1;
     *result = bytes + offset;
     *size = byte_count - offset;
-    return 0;
-}
-
-int fa18_load_map_packet_static_data(const FA18Hunks *hunks,
-                                     FA18MapPacketStaticData *data) {
-    const FA18HunkSegment *control;
-    const FA18HunkSegment *packet;
-    if (!hunks || !data || hunks->count <= FA18_MAP_PACKET_PACKET_HUNK)
-        return -1;
-    control = &hunks->segments[FA18_MAP_PACKET_CONTROL_HUNK];
-    packet = &hunks->segments[FA18_MAP_PACKET_PACKET_HUNK];
-    if (!control->data || !control->size || !packet->data || !packet->size)
-        return -1;
-    *data = (FA18MapPacketStaticData){control->data, control->size,
-                                      packet->data, packet->size};
     return 0;
 }
 

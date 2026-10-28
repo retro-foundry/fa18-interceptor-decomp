@@ -11,7 +11,6 @@ enum CommandDispatchChild {
 };
 enum CommandDispatchPhase { COMMAND_DISPATCH_ERROR, COMMAND_DISPATCH_PUBLICATION };
 typedef struct {
-    const CommandSelectionHooks *selection;
     const CommandPublicationHooks *publication;
     const FlightCommandHooks *flight;
     const ViewCommandHooks *view;
@@ -19,16 +18,12 @@ typedef struct {
     const ContextCommandHooks *context_actions;
     int16_t (*carried_selection)(void *context);
     void (*consume)(void *context,enum CommandDispatchChild child);
-    void (*observe)(void *context,enum CommandDispatchPhase phase,uint32_t value);
     void *context;
     /* Native consumers need the selected action's arguments, including an
      * event byte changed by the selection owner. CPU adapters already have
      * these values in their caller state and can leave this unset. */
     void (*prepare_action)(void *context,const CommandRequest *request);
 } CommandDispatchHooks;
-/* Complete original owners, including shared actions and every exit. */
-void dispatch_keyboard_command(uint32_t raw,const CommandDispatchHooks *hooks);
-void dispatch_pending_command(const CommandDispatchHooks *hooks);
 /* Selection/action and the actual shared publication result. The action's
  * other outputs belong to its own domain owner, not a CPU register shadow. */
 typedef struct {
@@ -36,6 +31,8 @@ typedef struct {
     int publication_ran;
     CommandPublicationResult publication;
     FlightActionOutput flight_output;
+    int16_t flight_carried; /* the carried word a deployed countermeasure replaced it with, when flight_carried_set */
+    int flight_carried_set;
     ViewActionOutput view_output;
     IndexedActionOutput indexed_output;
     ContextActionOutput context_output;

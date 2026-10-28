@@ -13,11 +13,18 @@
 typedef struct {
     NativeCounter deadline;
     int enabled,active;
+    /* external: an outside driver (lockstep) grants every source update, one per iteration of the original's main loop;
+     * an update runs only while grants are outstanding */
+    int external;unsigned granted,consumed;
 } NativeFlightCadence;
 
 /* PAL ticks expressed in the exact denominator of the update period:
  * 50 * 10287/74080 = 51435/7408. No rounding or frame-rate feedback. */
 static int native_flight_cadence_due(NativeFlightCadence *cadence,unsigned tick,int flight) {
+    if(cadence->external) { /* lockstep: every source update, on any screen, is one the driver granted */
+        if(cadence->consumed==cadence->granted) return 0;
+        ++cadence->consumed;return 1;
+    }
     if(!cadence->enabled) return 1;
     if(!flight) { cadence->active=0;return 1; }
     const NativeCounter now=(NativeCounter)tick*7408u;

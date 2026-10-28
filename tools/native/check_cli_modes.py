@@ -27,7 +27,6 @@ def main():
                        '--aspect', aspect, '--render-hz', str(render),
                        '--data-out', str(work / f'{name}.dat'),
                        '--ppm', str(work / f'{name}.ppm'),
-                       '--presentation-ppm', str(work / f'{name}.display.ppm'),
                        '--memory-report', str(work / f'{name}.memory.json')]
             command += ['--hidden'] if window else ['--headless']
             if explicit:
@@ -43,11 +42,9 @@ def main():
             assert stats['voice_ticks'] == stats['frames']
             assert stats['sample_frames'] == stats['frames'] * 960
             assert math.isclose(stats['simulation_hz'], 74080 / 10287 if rate == 'original' else int(rate))
-            assert stats['interpolation_enabled']
-            display = work / f'{name}.display.ppm'
-            assert display.read_bytes().splitlines()[:2] == [b'P6', b'320 256']
+            assert not stats['interpolation_enabled']
             hashes = [hashlib.sha256((work / f'{name}.{suffix}').read_bytes()).hexdigest()
-                      for suffix in ('dat', 'ppm', 'display.ppm')]
+                      for suffix in ('dat', 'ppm')]
             return stats, hashes
 
         original, original_hashes = run('source', 'original', render=30)

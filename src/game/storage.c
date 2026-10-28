@@ -1,5 +1,6 @@
 #include "game/storage.h"
 #include "render/chunky.h"
+#include "game/game_image.h"
 #include <stdio.h>
 #include <stdlib.h>
 static NativeStorage *active;
@@ -9,6 +10,9 @@ uint8_t *native_storage_buffers;
 uint32_t native_storage_screen_first,native_storage_screen_end;
 static int indexed;
 void native_storage_bind(NativeStorage *storage) {
+#ifdef NATIVE_GAME_IMAGE_BYTES
+    if(storage) storage->source=NATIVE_GAME_IMAGE_BYTES;
+#endif
     active=storage;native_storage_source=storage?storage->source:NULL;
     native_chunky_storage_bind(storage);
     NativeChunky *owner=native_chunky_current();indexed=owner!=NULL;
@@ -16,7 +20,9 @@ void native_storage_bind(NativeStorage *storage) {
     native_storage_screen_first=owner?owner->first_component:0;
     native_storage_screen_end=owner?owner->end_components:0;
 }
+const void *native_data_site;
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
+    address=native_address(address);
     uint32_t offset=address;
     uint8_t *base=NULL;
     if(storage) {
@@ -24,17 +30,18 @@ uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t byte
         else if(address>=0xc00000u && address<0xc80000u) { base=storage->source; offset-=0xc00000u; }
     }
     if(!base || bytes>0x80000u-offset) {
-        fprintf(stderr,"native data range invalid: %08X + %zu\n",address,bytes); abort();
+        fprintf(stderr,"native data range invalid: %08X + %zu (from %p, native_storage_span at %p)\n",address,bytes,native_data_site,(void *)native_storage_span); abort();
     }
     return base+offset;
 }
 uint8_t *native_storage_range(uint32_t address,size_t bytes) {
+    address=native_address(address);
     /* Indexed screen components are validated as low buffer addresses at
      * attach. Source data needs one range check, without screen-owner lookup. */
     if(active && address>=0xc00000u && address<0xc80000u && bytes<=0xc80000u-address)
         return active->source+(address-0xc00000u);
-    if(indexed && native_chunky_screen_range(address,bytes)) {
-        fprintf(stderr,"RTG attempted screen bitplane access: %08X + %zu\n",address,bytes);abort();
+    if(indexed && native_chunky_screen_range(active->buffers+address,bytes)) {
+        fprintf(stderr,"RTG attempted screen bitplane access: %08X + %zu (from %p)\n",address,bytes,native_data_site);abort();
     }
     return native_storage_span(active,address,bytes);
 }

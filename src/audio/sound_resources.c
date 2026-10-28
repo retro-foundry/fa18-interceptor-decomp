@@ -3,12 +3,15 @@
 #include "audio/sound_resources.h"
 #include "game/globals.h"
 #include "math/fixed_math.h"
-static gaddr voice(unsigned slot) { return rd_u32(SOUND_VOICES+4*slot); }
+#include "audio/audio_records.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+static Voice *voice(unsigned slot) { return ((Voice *)native_game_image.sound_voices[slot]); }
 void load_intro_sound_resources(const SoundResourceHooks *h) {
     if(!h->load(h->context,"text/text201",35) || !h->duplicate(h->context,35,36)) return;
-    wr_u32(voice(35)+16,0xffffffffu);wr_u32(voice(36)+16,0xffffffffu);
-    wr_u32(voice(35)+8,0xb30000);wr_u32(voice(36)+8,0xb50000);
-    wr_u8(SOUND_FLAGS-1,rd_u8(SOUND_FLAGS-1)|4u);
+    voice(35)->repetitions = 0xffffffffu;voice(36)->repetitions = 0xffffffffu;
+    voice(35)->period = 0xb30000;voice(36)->period = 0xb50000;
+    native_game_image.command_gear_gate |= 4u<<8;
 }
 void load_menu_sound_resources(const SoundResourceHooks *h) {
     h->load(h->context,"text/texti0a",13);h->duplicate(h->context,13,14);
@@ -27,24 +30,24 @@ void load_menu_sound_resources(const SoundResourceHooks *h) {
         return;
     }
     for(unsigned slot=13;slot<35;++slot) {
-        wr_u32(voice(slot)+16,0);wr_u32(voice(slot)+20,0);
-        wr_u32(voice(slot)+32,voice(slot+2));
+        voice(slot)->repetitions = 0;voice(slot)->repetitions_reload = 0;
+        voice(slot)->next_voice = (uint8_t *)voice(slot+2);
     }
-    wr_u32(voice(13)+16,13);wr_u32(voice(14)+16,13);
-    wr_u32(voice(15)+16,1);wr_u32(voice(16)+16,1);
+    voice(13)->repetitions = 13;voice(14)->repetitions = 13;
+    voice(15)->repetitions = 1;voice(16)->repetitions = 1;
     static const unsigned repeated[]={17,18,21,22,25,26,29,30};
     for(unsigned i=0;i<sizeof repeated/sizeof *repeated;++i) {
-        wr_u32(voice(repeated[i])+16,2);wr_u32(voice(repeated[i])+20,2);
+        voice(repeated[i])->repetitions = 2;voice(repeated[i])->repetitions_reload = 2;
     }
-    wr_u32(voice(33)+16,3);wr_u32(voice(33)+20,3);
-    wr_u32(voice(34)+16,3);wr_u32(voice(34)+20,3);
-    wr_u32(voice(33)+32,voice(17));wr_u32(voice(34)+32,voice(18));
-    wr_u8(SOUND_FLAGS,rd_u8(SOUND_FLAGS)|0x80u);
+    voice(33)->repetitions = 3;voice(33)->repetitions_reload = 3;
+    voice(34)->repetitions = 3;voice(34)->repetitions_reload = 3;
+    voice(33)->next_voice = (uint8_t *)voice(17);voice(34)->next_voice = (uint8_t *)voice(18);
+    native_game_image.command_gear_gate |= 0x80u;
 }
-void initialize_square_wave_samples(gaddr samples,int32_t bytes) {
-    for(int32_t i=0;i<bytes/2;++i) wr_u8(samples++,0x7f);
-    for(int32_t i=0;i<bytes/2;++i) wr_u8(samples++,0x82);
+void initialize_square_wave_samples(uint8_t *samples,int32_t bytes) {
+    for(int32_t i=0;i<bytes/2;++i) *samples++ = 0x7f;
+    for(int32_t i=0;i<bytes/2;++i) *samples++ = 0x82;
 }
-void initialize_noise_samples(gaddr samples,int32_t bytes) {
-    for(int32_t i=0;i<bytes;++i) wr_u8(samples++,(uint8_t)random_bits(8));
+void initialize_noise_samples(uint8_t *samples,int32_t bytes) {
+    for(int32_t i=0;i<bytes;++i) *samples++ = (uint8_t)random_bits(8);
 }

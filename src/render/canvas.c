@@ -4,6 +4,7 @@
 #define FA18_CANVAS_NATIVE_DIVIDE 1
 #endif
 #include "render/canvas.h"
+#include "render/circle.h"
 #include "render/canvas_span.h"
 #include "render/extended.h"
 #include "game/globals.h"
@@ -12,6 +13,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include "math/integer.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 #ifdef FA18_AMIGA
 typedef int32_t CanvasValue;
 #else
@@ -110,14 +116,14 @@ NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
     NativeWidescreen *previous=active;active=w;return previous;
 }
 static int polygon_colours(uint8_t colours[16]) {
-    const int given=rd_s16(LINE_COLOUR)>=0;
-    if(given && rd_u16(POLY_MASK_BLIT)) {
+    const int given=((int16_t)((uint16_t)native_game_image.line_style))>=0;
+    if(given && ((uint16_t)native_game_image.poly_complement)) {
         for(unsigned value=0;value<16;++value) colours[value]=(uint8_t)((value&~4u)|((value&8u)>>1));
         return 1;
     }
-    const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
-    const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
-    const unsigned planes=rd_u8(LINE_PLANES)&15u;
+    const unsigned colour=given?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
+    const unsigned complement=given?((uint16_t)(native_game_image.poly_complement >> 16)):(((uint16_t)(native_game_image.poly_complement >> 16))&1u?15u:0u);
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
     if(planes==15u && !(complement&15u)) {memset(colours,(int)(colour&15u),16);return 0;}
     for(unsigned value=0;value<16;++value)
         colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
@@ -127,13 +133,13 @@ static int polygon_colours(uint8_t colours[16]) {
 /* The unfogged span kernels need only this affine colour operation. Build
  * the sixteen-entry map only if a general per-pixel walk is required. */
 static inline __attribute__((always_inline)) int polygon_masks(uint32_t *keep,uint32_t *flip) {
-    const int given=rd_s16(LINE_COLOUR)>=0;
-    if(given && rd_u16(POLY_MASK_BLIT)) {
+    const int given=((int16_t)((uint16_t)native_game_image.line_style))>=0;
+    if(given && ((uint16_t)native_game_image.poly_complement)) {
         *keep=UINT32_C(0x0b0b0b0b);*flip=0;return 1;
     }
-    const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
-    const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
-    const unsigned planes=rd_u8(LINE_PLANES)&15u;
+    const unsigned colour=given?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
+    const unsigned complement=given?((uint16_t)(native_game_image.poly_complement >> 16)):(((uint16_t)(native_game_image.poly_complement >> 16))&1u?15u:0u);
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
     *keep=native_canvas_byte_lanes((~planes|complement)&15u);
     *flip=native_canvas_byte_lanes(((colour&planes&~complement)^(planes&complement))&15u);
     return 0;
@@ -354,7 +360,7 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         if(row!=(unsigned)last_y+1)return 0;
     }
     if(geometry) {
-        geometry->count=rd_u16(CLIP_INPUT+2);geometry->height=height;geometry->subpixel=(unsigned)subpixel;
+        geometry->count=native_game_image.clip_input.count;geometry->height=height;geometry->subpixel=(unsigned)subpixel;
         geometry->clipped_count=clipped_count;
         geometry_copy(geometry->input,s->input,geometry->count*sizeof s->input[0]);
         geometry_copy(geometry->clipped,s->clipped,clipped_count*sizeof s->clipped[0]);
@@ -581,9 +587,9 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
     return (NativeCanvasPoint){a.x+(dx<0?-(int32_t)x:(int32_t)x),
         a.y+(dy<0?-(int32_t)y:(int32_t)y),1};
 }
-static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_PREPARED_PARAMETER) {
+static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVAS_PREPARED_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
-    const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
+    const unsigned count=native_game_image.clip_input.count,shift=native_game_image.clip_input.shift&63u;
     if(count<3) return 0;
     if(count>NATIVE_CANVAS_VERTICES) abort();
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
@@ -596,10 +602,10 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
     }
 #endif
     for(unsigned i=0;i<count;++i) {
-        const gaddr at=CLIP_INPUT+4+6*i;
-        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at)<<shift);
-        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+2)<<shift);
-        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
+        Point3 *const at = (((Point3 *)((uint8_t *)&native_game_image.clip_input.vertex[i])));
+        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->x<<shift);
+        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->y<<shift);
+        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->z<<shift);
     }
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     CanvasGeometry *geometry=NULL;
@@ -617,7 +623,7 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
         /* CLIP_INPUT's optional common left shift is raster precision, not
          * physical displacement. Use the original model-space scale here. */
         for(unsigned i=0;i<count;++i) for(unsigned k=0;k<3;++k)
-            sum[k]+=rd_s16(CLIP_INPUT+4+6*i+2*k);
+            sum[k]+=((int16_t *)&native_game_image.clip_input.vertex[i])[k];
         native_atmosphere_primitive(&w->atmosphere,(int32_t)(sum[0]/count),
             (int32_t)(sum[1]/count),(int32_t)(sum[2]/count));
     }
@@ -667,13 +673,13 @@ int native_canvas_terrain_input_prepared(NativeWidescreen *w,uint8_t *pixels) {
 #endif
 void native_canvas_polygon(void) {
     native_material_sync();
-    const unsigned count=rd_u16(POLY_VERTICES);
+    const unsigned count=native_game_image.poly_vertex_words[0];
     if(count<3) return;
     if(count>NATIVE_CANVAS_VERTICES) abort();
     const int left=(int)(active->width-320)/2;
     for(unsigned i=0;i<count;++i) {
-        active->scratch.screen[i].x=left+rd_s16(POLY_VERTICES+2+4*i);
-        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
+        active->scratch.screen[i].x=left+native_game_image.poly_vertex_words[1 + 2*i];
+        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+native_game_image.poly_vertex_words[2 + 2*i];
     }
     ++active->polygons;
     fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0) CANVAS_GEOMETRY_ARG(NULL));
@@ -703,8 +709,8 @@ static inline __attribute__((always_inline)) void visible_line_pixels(uint8_t *p
 #endif
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
     uint8_t colours[16];
-    const unsigned planes=rd_u8(LINE_PLANES)&15u;
-    const unsigned colour=rd_s16(LINE_COLOUR)>=0?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
+    const unsigned colour=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
     for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)((i&~planes)|(colour&planes));
     if(y1<y0) {int32_t t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t;}
     /* C2FAB2 starts one row below the upper endpoint, including horizontals. */
@@ -853,8 +859,8 @@ int native_canvas_segment(const int16_t points[6],int clip) {
         159-project_ratio(160*b.x,b.z),89-project_ratio(90*b.y,b.z));
 }
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows) {
-    const unsigned planes=rd_u8(LINE_PLANES)&15u,colour=rd_u16(CURRENT_COLOUR);
-    const unsigned toggle=rd_s16(LINE_COLOUR)>=0?rd_u8(POINT_XOR_PLANES)&15u:0;
+    const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u,colour=native_game_image.current_colour;
+    const unsigned toggle=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint8_t)(native_game_image.poly_complement >> 16))&15u:0;
     uint8_t colours[16];
     for(unsigned i=0;i<16;++i) colours[i]=toggle?(uint8_t)(i^(toggle&planes)):
         (uint8_t)((i&~planes)|(colour&planes));
@@ -870,20 +876,20 @@ void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
     native_material_sync();
     canvas_plot(active,native_canvas_pixels(active),x,y,pair,rows);
 }
-void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
+void native_canvas_circle(int16_t x,int16_t y,int radius,const CircleTable *table) {
     native_material_sync();
     uint8_t colours[16];
-    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(rd_u16(CURRENT_COLOUR)&15u);
+    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(native_game_image.current_colour&15u);
     int row=y-radius+1,rising=radius-1,falling=radius;
-    gaddr span=table+2;
+    const CircleSpan *span=table->spans;
     const int left=(int)(active->width-320)/2;
     for(;;) {
-        int first=x+left+rd_s16(span),last=x+left+rd_s16(span+2);
+    int first=x+left+span->left,last=x+left+span->right;
         if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
         for(int col=first;col<=last;++col) pixel(active,native_canvas_pixels(active),col,row+NATIVE_VERTICAL_EXTRA,colours);
         ++row;
-        if(rising>=0) {span+=4;if(--rising>=0) continue;}
-        span-=4;if(--falling<0) break;
+        if(rising>=0) {++span;if(--rising>=0) continue;}
+        --span;if(--falling<0) break;
     }
     ++active->points;
 }

@@ -3,9 +3,6 @@
 
 #include "game/memory.h"
 
-/* A stage with nothing to do (several update tables point here). */
-void empty_stage(void);
-
 /* Empty the list at LIST_BUFFER. */
 void reset_list(void);
 
@@ -19,15 +16,6 @@ void set_event_bit_and_clear_command_word_bit(void);
 void reset_throttle_input_state(void);
 /* Space command's observed state effects ($C0833E); returns its D4 byte. */
 uint8_t dispatch_space_command_effect(void);
-/* $C118A0: when the countdown expires, queue the selected failure message. */
-void queue_postflight_failure_message(void);
-/* $C11788/$C11830: restart the scene after the postflight result, then
- * schedule the next callback. */
-void advance_postflight_reset(void);
-void restart_postflight_scene(void);
-/* $C10C68: after the post-input countdown, queue the context command and
- * optional heading marker, then install the next callback. */
-void queue_post_input_context_command(void);
 
 /* $C0FAA4: reset and enter a scene. Glue supplies the ordered child calls
  * when their register effects must be replayed. */
@@ -48,15 +36,12 @@ typedef struct PostInputFollowupHooks {
 void finish_post_input_followup(const PostInputFollowupHooks *hooks);
 
 /* Count a byte timer down to zero; negative timers are stopped. */
-void tick_timer(gaddr timer);
-
-/* Handlers that report "nothing" (0). */
-int zero_result(void);
+void tick_timer(uint8_t *timer);
 
 /* Clear the 16-long table at LONG_TABLE. */
 void clear_long_table(void);
 /* Fill it from `src` instead ($C11ACC). */
-void load_long_table(gaddr src);
+void load_long_table(const uint8_t *src);
 
 /* Depth sort: output the values of the `count` keys from largest to
  * smallest (ties keep the earlier key), skipping negative keys. */
@@ -69,7 +54,6 @@ void sort_by_depth(int16_t count);
  * entries are sorted. The lists are taken in turn from SORT_LIST_NEXT down;
  * `all` goes on through the rest this pass. A list with no entries is a
  * fatal error ($37). */
-void sort_display_list(int all);
 typedef struct {
     /* Incoming projection/template planar value; cached depth words retain
      * its upper half. The copy/reorder stage supplies it to the next list. */
@@ -86,22 +70,23 @@ void reset_message_sequence(void);
 int16_t mode_offset(void);
 
 /* Skip the stream records selected by STREAM_SKIP (52 bytes each). */
-gaddr skip_stream_records(gaddr stream);
+StreamPtr skip_stream_records(StreamPtr stream);
 
 /* A display value cached in *cache (bit 15 = drawn). Returns the value to
  * draw, or -1 when nothing needs drawing. */
-int16_t display_value_to_draw(gaddr cache, int16_t value);
+int16_t display_value_to_draw(uint16_t *cache, int16_t value);
 
 /* Index of `key` in a sorted word table (count word, then entries), or -1
  * (after raising error $1C) when it is absent. */
-int16_t find_sorted_word(gaddr table, int16_t key);
+struct TemplateCellSet;
+int16_t find_sorted_key(const struct TemplateCellSet *set, int16_t key);
 
 /* Stream operation $C21940: a word operand, and a skip over that many bytes
  * when the shown record's flags (+2) have bit 3 set. Returns the stream
  * position after it. */
-gaddr skip_if_shown_record_flag(gaddr stream);
+StreamPtr skip_if_shown_record_flag(StreamPtr stream);
 
 /* Past one more word of a face stream in STREAM_MODE $57 ($C1FED4). */
-gaddr skip_word_for_mode_57(gaddr stream);
+StreamPtr skip_word_for_mode_57(StreamPtr stream);
 
 #endif

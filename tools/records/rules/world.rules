@@ -1,0 +1,32 @@
+@file world/placement_order.c
+entry reference_entry scratch = PlacementEntry
+record = ControlRecord
+relation.base = ControlRecord
+vertex other a b c = Point3
+relation.first = Point3
+descriptor = ModelDescriptor
+planes = PlacementPlane
+face = IndexedFace
+
+@file world/followup_placements.c
+alternate_records.record = PlacementEntry
+relative_points.other = ControlRecord
+
+@file world/scene.c
+project.record = ControlRecord
+
+@file world/scene_dispatch.c
+record_components.record create_record.record dispatch_scene_records.record initialize_special_scene_record.record = ControlRecord
+create_record.parameters create_record.at = ViewParams
+
+@file world/scene_placements.c
+visit_placement.record = PlacementEntry
+visit_placement.descriptor = ModelDescriptor
+
+@file world/scene_setup.c
+ROOT place_root_from_entry.record place_root_from_record.selected = ControlRecord
+
+@file world/template_placements.c
+publish_descriptor_packets.placement = PlacementEntry
+publish_descriptor_packets.descriptor emit_cell.descriptor = ModelDescriptor
+publish_control_list.record = ControlRecord

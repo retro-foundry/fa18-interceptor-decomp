@@ -299,7 +299,7 @@
         const sampleRate = rateOption < 0 ? 48000 : Number(Module.arguments[rateOption + 1]);
         Module.fa18AudioContext = new AudioContextClass({ sampleRate, latencyHint: 'interactive' });
         Module.fa18AudioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
-        Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
+        displayAspect = screenAspect();
         launching = true;
         startButton.disabled = true;
         chooser.disabled = true;

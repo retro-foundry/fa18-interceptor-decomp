@@ -1,11 +1,12 @@
 #ifndef FA18_GAME_INDEXED_RECORD_UPDATE_H
 #define FA18_GAME_INDEXED_RECORD_UPDATE_H
+#include "game/records.h"
 
 #include "game/memory.h"
 
 /* State carried between the source blocks of $C13D84. */
 typedef struct IndexedRecordWork {
-    gaddr record;
+    ControlRecord *record;
     int16_t index;
     int16_t neg_word_6c;
     int16_t reference_distance;
@@ -13,7 +14,7 @@ typedef struct IndexedRecordWork {
     int16_t current_word_6c;
     int16_t attitude_adjustment;
     int16_t comparison_bound;
-    gaddr helper_record;
+    ControlRecord *helper_record;
     int16_t helper_m6c, helper_m6e, helper_old76;
     int helper_enabled;
 } IndexedRecordWork;

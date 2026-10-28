@@ -7,10 +7,17 @@ set(FA18_CORE_SOURCES
     diagnostics/frame_capture.c
     diagnostics/flight_trace.c
     diagnostics/audio_trace.c
+    diagnostics/lockstep_dump.c
+    diagnostics/read_trap.c
+    diagnostics/practice_bot.c
+    diagnostics/game_data_layout.c
     menu/files.c
     menu/postflight_file_callers.c
     game/frontend.c
     game/storage.c
+    game/image_pointers.c
+    data/game_data.c
+    data/template_cells.c
     menu/menu.c
     flight/flight.c
     flight/records.c
@@ -39,7 +46,6 @@ set(FA18_CORE_SOURCES
     cockpit/stores.c
     cockpit/hud_stores.c
     input/input.c
-    input/analog_flight.c
     input/pending_input.c
     input/input_events.c
     input/command_dispatch.c
@@ -176,9 +182,7 @@ set(FA18_CORE_SOURCES
     platform/guest_memory.c
     platform/host_keys.c
     platform/runtime_memory.c
-    render/presentation.c
     render/widescreen.c
-    render/extended.c
     cockpit/panel_extension.c
     render/terrain.c
     render/material_phase.c

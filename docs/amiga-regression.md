@@ -48,13 +48,10 @@ With `FA18_COMPACT_VIDEO=ON` and `BUILD_TESTING=ON`, build
 `fa18_native_mission_flight_check_test`, then run:
 
 ```text
-ctest --test-dir build/<compact-build> -C Release --output-on-failure -R "fa18_native_(demo_restart|chunky_points|amiga_missions)$"
+ctest --test-dir build/<compact-build> -C Release --output-on-failure -R "fa18_native_amiga_demo$"
 ```
 
-`tools/native/check_amiga_missions.py` accepts `--runner` and `--out` for an
-existing compact mission-check executable. It verifies the ADF and starting
-pilot hashes, retains the produced inputs/results and compresses full traces
-and final RAM. It never loads a captured flight state.
+The desktop mission-check executables and their checker were removed with the address-based test tools.
 
 Local detailed evidence is retained under the framework project's ignored
 `build/amiga-review-20261019/` and the native ignored

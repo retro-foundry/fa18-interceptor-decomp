@@ -18,8 +18,6 @@ enum IndexedCommandPhase {
 };
 typedef struct {
     uint32_t (*mode_changed)(void *context);
-    void (*observe)(void *context,enum IndexedCommandPhase phase,
-                    uint32_t value,uint32_t limit,gaddr address);
     void *context;
 } IndexedCommandHooks;
 int is_indexed_command(enum CommandAction action);

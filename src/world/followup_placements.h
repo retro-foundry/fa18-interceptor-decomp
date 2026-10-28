@@ -1,7 +1,9 @@
 #ifndef FA18_GAME_FOLLOWUP_PLACEMENTS_H
 #define FA18_GAME_FOLLOWUP_PLACEMENTS_H
+#include "game/records.h"
 #include "game/memory.h"
 #include "world/placement_visibility.h"
+#include "world/placement_routines.h"
 
 /* Complete C1CCBC. Synchronous semantic observations expose computed data,
  * not CPU state. Descriptor consumers remain required independent children. */
@@ -16,7 +18,10 @@ enum FollowupPlacementPhase {
 };
 typedef struct {
     enum FollowupPlacementPhase phase;
-    gaddr record, descriptor, routine, parameters;
+    ControlRecord *record;
+    const uint8_t *descriptor;
+    enum PlacementRoutine routine;
+    uint8_t *parameters;
     int32_t point[3], terms[3], value;
     uint16_t header, index, shift;
     int selected, transformed;
@@ -24,7 +29,6 @@ typedef struct {
 } FollowupPlacementEvent;
 typedef struct {
     int32_t (*consume)(void *context, const FollowupPlacementEvent *call);
-    void (*observe)(void *context, const FollowupPlacementEvent *event);
     void *context;
     enum PlacementVisibility visibility;
 } FollowupPlacementHooks;
@@ -32,6 +36,6 @@ void visit_followup_placements(const FollowupPlacementHooks *hooks);
 
 /* C1D0A4/C1D0B6 share the same complete position body, with signed workspace
  * or control-record selection. Results are packed long coordinates. */
-gaddr accumulate_selected_position(int workspace, uint16_t header,
+ControlRecord *accumulate_selected_position(int workspace, uint16_t header,
                                    int32_t point[3]);
 #endif

@@ -3,46 +3,19 @@
 
 /* Game memory access for the recreated source.
  *
- * While part of the game is still generated code, game state lives in the
- * original big-endian 68000 memory image (Chip RAM and Slow RAM) owned by the
- * machine layer, and C code addresses it with the original addresses. Tables
- * and records are therefore referenced as `gaddr` values with named field
- * offsets. When the last generated routine is gone, these become ordinary C
- * pointers and structs. */
+ * Game state lives in the original big-endian 68000 memory image. Variables that hold
+ * addresses are native pointers (relocated at start-up, see game/image_pointers.c); the
+ * original's code addresses (`fnaddr`) are only compared. */
 
 #include <stdint.h>
-
-#ifdef FA18_NATIVE
 #include "game/storage.h"
-#define GAME_READ8 native_data_read8
-#define GAME_READ16 native_data_read16
-#define GAME_READ32 native_data_read32
-#define GAME_WRITE8 native_data_write8
-#define GAME_WRITE16 native_data_write16
-#define GAME_WRITE32 native_data_write32
-#else
-#include "machine.h"
-#define GAME_READ8 fa18_bus_read8
-#define GAME_READ16 fa18_bus_read16
-#define GAME_READ32 fa18_bus_read32
-#define GAME_WRITE8 fa18_bus_write8
-#define GAME_WRITE16 fa18_bus_write16
-#define GAME_WRITE32 fa18_bus_write32
-#endif
 
-typedef uint32_t gaddr; /* an address in game memory */
-
-static inline uint8_t rd_u8(gaddr a) { return GAME_READ8(a); }
-static inline int8_t rd_s8(gaddr a) { return (int8_t)GAME_READ8(a); }
-static inline uint16_t rd_u16(gaddr a) { return GAME_READ16(a); }
-static inline int16_t rd_s16(gaddr a) { return (int16_t)GAME_READ16(a); }
-static inline uint32_t rd_u32(gaddr a) { return GAME_READ32(a); }
-static inline int32_t rd_s32(gaddr a) { return (int32_t)GAME_READ32(a); }
-
-static inline void wr_u8(gaddr a, uint8_t v) { GAME_WRITE8(a, v); }
-static inline void wr_u16(gaddr a, uint16_t v) { GAME_WRITE16(a, v); }
-static inline void wr_s16(gaddr a, int16_t v) { GAME_WRITE16(a, (uint16_t)v); }
-static inline void wr_u32(gaddr a, uint32_t v) { GAME_WRITE32(a, v); }
-static inline void wr_s32(gaddr a, int32_t v) { GAME_WRITE32(a, (uint32_t)v); }
+typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */
+typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
+/* A big-endian word or long in the image, which streams read at any 2-byte step. */
+typedef int16_t GameWord __attribute__((aligned(1)));
+typedef uint32_t GameLong __attribute__((aligned(1)));
+/* A pointer stored in the image's data (command streams and tables), at any 2-byte step. */
+typedef uint8_t *GamePointer __attribute__((aligned(1)));
 
 #endif

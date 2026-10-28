@@ -1,14 +1,16 @@
 #include "render/raster.h"
+#include "render/plane_bits.h"
 #include "render/chunky.h"
-#include "cockpit/text.h"
-static uint16_t source_word(gaddr address) {
+#include "game/shapes.h"
+#include "game/game_image.h"
+static uint16_t source_word(const uint8_t *address) {
     uint32_t bits;
-    return native_chunky_read(address,2,&bits)?(uint16_t)bits:rd_u16(address);
+    return native_chunky_read(address,2,&bits)?(uint16_t)bits:plane_load(address);
 }
-static void pixel_word(gaddr address,uint16_t coverage,uint16_t ink) {
-    native_text_coverage_raster(address,coverage,2);
-    if(!native_chunky_span(address,coverage,ink,2))
-        wr_u16(address,coverage==0xffff?ink:(uint16_t)((rd_u16(address)&~coverage)|(ink&coverage)));
+static void pixel_word(uint8_t *address,uint16_t coverage,uint16_t ink) {
+    if(!native_chunky_span(address,coverage,ink,2)) {
+        plane_store(address,coverage==0xffff?ink:(uint16_t)((plane_load(address)&~coverage)|(ink&coverage)));
+    }
 }
 static int semantic_only(void) {
     NativeChunky *target=native_chunky_current();return target && target->semantic_only;
@@ -16,32 +18,30 @@ static int semantic_only(void) {
 
 /* Ordinary CPU bitmaps retain the same word walk. A view is accepted
  * only for a complete non-indexed range; aliases/spills keep the scalar owner. */
-static uint8_t *cpu_bytes(gaddr first,unsigned bytes) {
-    uint8_t *p=native_storage_cpu_buffer(first,bytes);
-    if(p) return p;
-    if(native_storage_buffers && bytes && bytes<=0x80000u &&
-       first>=0xc00000u && first<=0xc80000u-bytes)
-        return native_storage_range(first,bytes);
+static uint8_t *cpu_bytes(uint8_t *first,unsigned bytes) {
+    uint8_t *const buffers=native_storage_buffers,*const image=((uint8_t *)&native_game_image.image_start);
+    if(!buffers || !bytes || bytes>0x80000u) return NULL;
+    if(first>=buffers && first<buffers+0x80000u)
+        return native_storage_cpu_buffer((uint32_t)(first-buffers),bytes)?first:NULL;
+    if(first>=image && first<=image+0x80000u-bytes) return first;
     return NULL;
 }
-static uint8_t *cpu_words(gaddr first,int row_step,int word_step,unsigned words,unsigned rows) {
+static uint8_t *cpu_words(uint8_t *first,int row_step,int word_step,unsigned words,unsigned rows) {
     const int32_t row=(int32_t)(rows-1)*row_step,word=(int32_t)(words-1)*word_step;
     const int32_t low=(row<0?row:0)+(word<0?word:0);
     const int32_t high=(row>0?row:0)+(word>0?word:0)+2;
-    if(low<0 && first<(uint32_t)-low) return NULL;
-    uint8_t *p=cpu_bytes(first+(uint32_t)low,(unsigned)(high-low));
+    uint8_t *p=cpu_bytes(first+low,(unsigned)(high-low));
     return p?p-low:NULL;
 }
-static uint8_t *cpu_line(gaddr start,int x,int direction,unsigned dots) {
+static uint8_t *cpu_line(uint8_t *start,int x,int direction,unsigned dots) {
     const int last=x+direction*(int)(dots-1),first_word=x>>4;
     const int low=2*(((last<x?last:x)>>4)-first_word);
     const int high=40*(int)(dots-1)+2*(((last>x?last:x)>>4)-first_word)+2;
-    if(low<0 && start<(uint32_t)-low) return NULL;
-    uint8_t *p=cpu_bytes(start+(uint32_t)low,(unsigned)(high-low));
+    uint8_t *p=cpu_bytes(start+low,(unsigned)(high-low));
     return p?p-low:NULL;
 }
 
-void native_raster_line(gaddr plane,const LineSetup *line,PlaneOp op,int one_dot) {
+void native_raster_line(uint8_t *plane,const LineSetup *line,PlaneOp op,int one_dot) {
     if(semantic_only()) return;
     int x=line->x,y=line->row,marked=0;
     int16_t error=line->error;
@@ -49,7 +49,7 @@ void native_raster_line(gaddr plane,const LineSetup *line,PlaneOp op,int one_dot
      * extended. Preserve that starting address, including negative-X spill,
      * rather than rebuilding it from signed screen coordinates. BLT pointers
      * address words; an odd setup byte offset selects the same aligned word. */
-    const gaddr start=(plane+(gaddr)line->offset)&~1u;
+    uint8_t *const start=(uint8_t *)((uintptr_t)(plane+line->offset)&~(uintptr_t)1);
     const int first_word=line->x>>4;
     int negative=(line->con1 & 0x40u)!=0;
     int direction=(line->con1 & (line->x_major?0x04u:0x08u))?-1:1;
@@ -58,13 +58,12 @@ void native_raster_line(gaddr plane,const LineSetup *line,PlaneOp op,int one_dot
     uint8_t *cpu=cpu_line(start,x,direction,dots);
     for(unsigned i=0;i<dots;++i) {
         if(!one_dot || !marked) {
-            gaddr at=start+(gaddr)((y-line->row)*40+2*((x>>4)-first_word));
+            uint8_t *at=start+((y-line->row)*40+2*((x>>4)-first_word));
             uint16_t bit=(uint16_t)(0x8000u>>(x&15));
             if(cpu) {
-                native_text_coverage_raster(at,bit,2);
                 uint8_t *p=cpu+(y-line->row)*40+2*((x>>4)-first_word);
-                const uint16_t before=native_storage_load16(p);
-                native_storage_store16(p,op==PLANE_SET?(uint16_t)(before|bit):
+                const uint16_t before=plane_load(p);
+                plane_store(p,op==PLANE_SET?(uint16_t)(before|bit):
                     op==PLANE_CLEAR?(uint16_t)(before&~bit):(uint16_t)(before^bit));
             } else pixel_word(at,bit,op==PLANE_SET?bit:op==PLANE_CLEAR?0:(uint16_t)(source_word(at)^bit));
         }
@@ -84,7 +83,7 @@ void native_raster_line(gaddr plane,const LineSetup *line,PlaneOp op,int one_dot
 static unsigned width(uint16_t size) { return (size&63u)?size&63u:64u; }
 static unsigned height(uint16_t size) { return (size>>6)?size>>6:1024u; }
 
-void native_raster_panel_copy(gaddr image,gaddr dest,uint16_t size,int16_t modulo) {
+void native_raster_panel_copy(uint8_t *image,uint8_t *dest,uint16_t size,int16_t modulo) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
@@ -92,7 +91,7 @@ void native_raster_panel_copy(gaddr image,gaddr dest,uint16_t size,int16_t modul
         for(unsigned x=0;x<words;++x)
             pixel_word(dest+y*stride+2*x,0xffff,source_word(image+y*stride+2*x));
 }
-void native_raster_panel_image(gaddr mask,gaddr image,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
+void native_raster_panel_image(uint8_t *mask,uint8_t *image,uint8_t *dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
@@ -104,7 +103,7 @@ void native_raster_panel_image(gaddr mask,gaddr image,gaddr dest,uint16_t size,i
             pixel_word(dest+to,(uint16_t)(a|b),b);
         }
 }
-void native_raster_bar(gaddr dest,uint16_t size,int16_t modulo,uint16_t first,uint16_t last,int set) {
+void native_raster_bar(uint8_t *dest,uint16_t size,int16_t modulo,uint16_t first,uint16_t last,int set) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
@@ -115,7 +114,7 @@ void native_raster_bar(gaddr dest,uint16_t size,int16_t modulo,uint16_t first,ui
             pixel_word(dest+y*stride+2*x,mask,set?mask:0);
         }
 }
-void native_raster_panel_inverted(gaddr mask,gaddr pattern,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
+void native_raster_panel_inverted(uint8_t *mask,uint8_t *pattern,uint8_t *dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
@@ -127,7 +126,7 @@ void native_raster_panel_inverted(gaddr mask,gaddr pattern,gaddr dest,uint16_t s
             pixel_word(dest+to,a,(uint16_t)~b);
         }
 }
-void native_raster_compass(gaddr image,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo,uint16_t first,uint16_t last,unsigned shift) {
+void native_raster_compass(uint8_t *image,uint8_t *dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo,uint16_t first,uint16_t last,unsigned shift) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);uint16_t previous=0;
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
@@ -140,7 +139,7 @@ void native_raster_compass(gaddr image,gaddr dest,uint16_t size,int16_t source_m
             pixel_word(dest+y*dest_stride+2*x,a,(uint16_t)~shifted);
         }
 }
-void native_raster_mark_clear(gaddr image,gaddr dest,uint16_t size,int16_t dest_modulo) {
+void native_raster_mark_clear(uint8_t *image,uint8_t *dest,uint16_t size,int16_t dest_modulo) {
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
     uint8_t *image_cpu=cpu_words(image,2*(int)words,2,words,height(size));
@@ -148,20 +147,20 @@ void native_raster_mark_clear(gaddr image,gaddr dest,uint16_t size,int16_t dest_
         2*(int)words,0,2,0)) return;
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<words;++x) {
-            gaddr at=dest+y*dest_stride+2*x;
+            uint8_t *at=dest+y*dest_stride+2*x;
             const unsigned from=y*2*words+2*x;
-            pixel_word(at,image_cpu?native_storage_load16(image_cpu+from):source_word(image+from),0);
+            pixel_word(at,image_cpu?plane_load(image_cpu+from):source_word(image+from),0);
         }
 }
 
-void native_raster_fill(gaddr end,uint16_t size) {
+void native_raster_fill(uint8_t *end,uint16_t size) {
     if(semantic_only()) return;
     uint8_t *cpu=cpu_words(end,-40,-2,width(size),height(size));
     for(unsigned y=0;y<height(size);++y) {
         int inside=0;
         for(unsigned x=0;x<width(size);++x) {
-            gaddr at=end-40*y-2*x;
-            const uint16_t original=cpu?native_storage_load16(cpu-40*y-2*x):source_word(at);
+            uint8_t *at=end-40*y-2*x;
+            const uint16_t original=cpu?plane_load(cpu-40*y-2*x):source_word(at);
             /* Inclusive right-to-left fill uses the parity of all preceding
              * edge bits. Compute those sixteen carries together; a set edge
              * remains included regardless of the incoming carry. */
@@ -170,30 +169,32 @@ void native_raster_fill(gaddr end,uint16_t size) {
             parity^=(uint16_t)(parity<<4);parity^=(uint16_t)(parity<<8);
             const uint16_t filled=(uint16_t)(original|((uint16_t)(parity<<1)^(inside?0xffffu:0u)));
             inside^=parity>>15;
-            if(cpu) {native_text_coverage_raster(at,0xffff,2);native_storage_store16(cpu-40*y-2*x,filled);}
-            else pixel_word(at,0xffff,filled);
+            if(cpu) plane_store(cpu-40*y-2*x,filled);else pixel_word(at,0xffff,filled);
         }
     }
 }
-void native_raster_composite(gaddr mask,gaddr dest,uint16_t size,PlaneOp op) {
+extern void native_lockstep_draw_op(void);
+void native_raster_composite(uint8_t *mask,uint8_t *dest,uint16_t size,PlaneOp op) {
     if(semantic_only()) return;
-    for(unsigned y=0;y<height(size);++y)
+    for(unsigned y=0;y<height(size);++y) {
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;
             uint16_t a=source_word(mask-offset);
             pixel_word(dest-offset,a,op==PLANE_SET?a:op==PLANE_CLEAR?0:(uint16_t)(source_word(dest-offset)^a));
         }
+        native_lockstep_draw_op();   /* lockstep snapshots: the blitter's progress, row by row */
+    }
 }
-void native_raster_clear(gaddr end,uint16_t size) {
+void native_raster_clear(uint8_t *end,uint16_t size) {
     if(semantic_only()) return;
     uint8_t *cpu=cpu_words(end,-40,-2,width(size),height(size));
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<width(size);++x) {
-            if(cpu) {native_text_coverage_raster(end-40*y-2*x,0xffff,2);native_storage_store16(cpu-40*y-2*x,0);}
+            if(cpu) plane_store(cpu-40*y-2*x,0);
             else pixel_word(end-40*y-2*x,0xffff,0);
         }
 }
-void native_raster_copy_masked(gaddr mask,gaddr from,gaddr to,uint16_t size) {
+void native_raster_copy_masked(uint8_t *mask,uint8_t *from,uint8_t *to,uint16_t size) {
     if(semantic_only()) return;
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<width(size);++x) {
@@ -206,7 +207,7 @@ void native_raster_copy_masked(gaddr mask,gaddr from,gaddr to,uint16_t size) {
             else pixel_word(to-offset,0xffff,(uint16_t)((a&b)|(~a&source_word(to-source_offset))));
         }
 }
-void native_raster_lane(gaddr mask,gaddr pattern,gaddr dest,uint16_t size,int16_t modulo,int set) {
+void native_raster_lane(uint8_t *mask,uint8_t *pattern,uint8_t *dest,uint16_t size,int16_t modulo,int set) {
     if(semantic_only()) return;
     int stride=(int)(2*width(size))+(int16_t)((uint16_t)modulo&0xfffeu);
     uint8_t *mask_cpu=cpu_words(mask,-40,-2,width(size),height(size));
@@ -217,8 +218,8 @@ void native_raster_lane(gaddr mask,gaddr pattern,gaddr dest,uint16_t size,int16_
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;
             const int pattern_offset=(int)y*stride+2*(int)x;
-            uint16_t a=mask_cpu?native_storage_load16(mask_cpu-offset):source_word(mask-offset);
-            uint16_t c=pattern_cpu?native_storage_load16(pattern_cpu-pattern_offset):source_word(pattern-(gaddr)pattern_offset);
+            uint16_t a=mask_cpu?plane_load(mask_cpu-offset):source_word(mask-offset);
+            uint16_t c=pattern_cpu?plane_load(pattern_cpu-pattern_offset):source_word(pattern-pattern_offset);
             pixel_word(dest-offset,(uint16_t)(a&c),set?(uint16_t)(a&c):0);
         }
 }

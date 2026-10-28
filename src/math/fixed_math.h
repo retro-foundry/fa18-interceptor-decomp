@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_FIXED_MATH_H
 #define FA18_GAME_FIXED_MATH_H
+#include "game/records.h"
 
 #include <stdint.h>
 
@@ -27,11 +28,11 @@ void divide_rounded(void);
 
 /* 3x3 rotation about the vertical axis, 2.14: [c 0 s / 0 1 0 / -s 0 c].
  * `angle` is in eighths of the sin_cos unit. */
-void y_rotation_matrix(int16_t angle, gaddr out);
+void y_rotation_matrix(int16_t angle, Matrix3 *out);
 
 /* Move *value toward zero: by value >> shift outside +-15, by 1 inside
  * (so 0 becomes -1). */
-void decay_toward_zero(gaddr value, int16_t shift);
+void decay_toward_zero(int16_t *value, int16_t shift);
 
 /* x * 5/8 (as x/2 + x/8, each rounded down). */
 int16_t five_eighths(int16_t x);
@@ -40,10 +41,10 @@ int16_t five_eighths(int16_t x);
 int32_t random_bit(void);
 
 /* Past +-limit, move *value toward zero by value >> shift; within it, zero. */
-void decay_outside_limit(gaddr value, int16_t limit, int16_t shift);
+void decay_outside_limit(int16_t *value, int16_t limit, int16_t shift);
 
 /* As y_rotation_matrix, in 2.8 fixed point ($100 = 1.0). */
-void y_rotation_matrix8(int16_t angle, gaddr out);
+void y_rotation_matrix8(int16_t angle, Matrix3 *out);
 
 /* Grid-cell difference as a 16.16 position step (a quarter unit per cell). */
 int32_t cell_step(int16_t cells);
@@ -93,9 +94,7 @@ typedef struct {
     uint32_t scale,length,shift,planar_factor,height_ratio,x,y,z;
     unsigned rounding_bit,rounding_valid;
 } NormalizedVectorState;
-enum FixedNormalizationPhase { FIXED_NORMALIZE_ENTER,FIXED_MAGNITUDE_ENTER,FIXED_NORMALIZE_LEAVE };
-typedef void (*FixedNormalizationHook)(void *,enum FixedNormalizationPhase,const NormalizedVectorState *);
-NormalizedVectorState normalize_record_vector(NormalizedVectorState state,FixedNormalizationHook hook,void *context);
+NormalizedVectorState normalize_record_vector(NormalizedVectorState state);
 
 /* $C265E8: the first flagged slot (bit 0 of +$27, scanning 19 down to 0)
  * that is armed (bit 5 of +$26, or any context running): 1 when its
@@ -116,9 +115,9 @@ void update_target_point(void);
  * stored in +$4A (capped at $7FFF), with +$7A toggled between 3 and 4
  * across $1E00 and, for the scripted view, a range band in +$63's high
  * nibble. */
-void classify_record_range(gaddr record);
+void classify_record_range(ControlRecord *record);
 /* $C244E2: warning latch, then range from the selected record's point. */
-void classify_selected_record_range(gaddr record);
+void classify_selected_record_range(ControlRecord *record);
 
 /* Seed the projection ($C1C54E). While a context runs: update_target_point
  * and PROJECTION_ORIGIN = the observer's second position. Otherwise from
@@ -136,10 +135,10 @@ void seed_projection(void);
  * side of the threshold (mode 0: not above it, else not below) and
  * CONDITION_BYTE_A is in its first list and CONDITION_BYTE_B in the list
  * that follows. Returns 1 when one passes. */
-int condition_table_matches(gaddr table);
+int condition_table_matches(const uint8_t *table);
 
 /* The same, also giving the last byte value compared (-1 when none). */
-int condition_table_scan(gaddr table, int *last_byte);
+int condition_table_scan(const uint8_t *table, int *last_byte);
 
 /* $C1FC42: compare a component of BOUND_RECORD (at `offset`, shifted down
  * by its +$06 low nibble) with a bound chosen by `selector` bits 10-11:

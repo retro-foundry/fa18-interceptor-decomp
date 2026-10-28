@@ -11,6 +11,6 @@ void native_model_retain_result(uint16_t value);
 void native_model_prepare_ground_bounds(void);
 /* C1EE14/C096CA descriptor rendering. Scratch is ordinary host storage;
  * streams contain original model data, never executable instructions. */
-int native_model_draw(gaddr parameters, gaddr frame);
+int native_model_draw(uint8_t *parameters, uint8_t *frame);
 int32_t native_scene_placement(void *context, const ScenePlacementCall *call);
 #endif

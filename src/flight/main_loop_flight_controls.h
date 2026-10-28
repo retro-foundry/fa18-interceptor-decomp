@@ -1,11 +1,14 @@
 #ifndef FA18_MAIN_LOOP_FLIGHT_CONTROLS_H
 #define FA18_MAIN_LOOP_FLIGHT_CONTROLS_H
+#include "game/records.h"
 #include "game/memory.h"
 /* Named working values survive actual child calls. Full halves of these
  * source values matter when byte and word operations share the same value. */
 typedef struct {
     uint32_t value,speed,turn,x,y,z,rate,depth;
-    gaddr current,record,auxiliary,viewer,route;
+    uint8_t *current;
+    ControlRecord *record;
+    uint8_t *auxiliary, *viewer, *route;
     int zero;
 } FlightWorking;
 enum FlightChild {
@@ -44,16 +47,15 @@ enum FlightPhase {
 };
 typedef struct {
     FlightWorking (*consume)(void *context,enum FlightChild child);
-    void (*observe)(void *context,enum FlightPhase phase,uint32_t value,uint32_t other);
     FlightWorking (*divide_exception)(void *context);
     void *context;
     /* Native children receive the actual scalar/vector arguments directly. */
     FlightWorking (*consume_values)(void *context,enum FlightChild child,FlightWorking work);
 } FlightHooks;
-void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h);
+void advance_main_loop_flight_controls(const FlightHooks *h);
 FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks *h);
-void begin_main_loop_mission_reset(const FlightHooks *h);
-void normalise_main_loop_control_vector(gaddr frame,const FlightHooks *h);
-void classify_main_loop_record_range(FlightWorking w,const FlightHooks *h);
-void update_main_loop_record_sight(FlightWorking w,const FlightHooks *h);
+/* The arguments the original received in its frame: a scale whose high word is the sign (as the
+ * Amiga reads the long) and three components. */
+typedef struct { uint32_t value, z, rate, depth; } NormaliseVectorArgs;
+void normalise_main_loop_control_vector(const NormaliseVectorArgs *args,const FlightHooks *h);
 #endif

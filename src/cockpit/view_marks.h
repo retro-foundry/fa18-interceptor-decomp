@@ -24,13 +24,13 @@ void draw_gauge_bar(void);
  * every point and lifts the lower quarters one row; otherwise it plots only
  * points inside x 15-305, SPAN_ORIGIN_Y + $56-$E8 and y $2E-$8F. Not yet
  * proven: the recordings never call it (its glue is ready, unregistered). */
-void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline);
+void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline);
 
 /* The point `steps` along the same walk of `outline` around (x, y) (the
  * lower quarters one row up), plotted as a 2x2 block when it lies inside x
  * 3-317, SPAN_ORIGIN_Y + $56-$E8 and y $2E-$8F; nothing when the walk ends
  * first ($C347F2). */
-void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline);
+void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline);
 
 /* A pixel symbol (dx, dy byte pairs to a 0, 0 pair) at (x, y) in the
  * view window: the small one, or the large one while STREAM_SKIP bits 0-1

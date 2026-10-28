@@ -4,8 +4,11 @@
 #include "assets/sha256.h"
 #include "game/globals.h"
 #include "game/memory.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdarg.h>
 #include <string.h>
+#include "game/game_image.h"
 typedef struct { char text[4096];size_t size;int failed; } AudioRow;
 static void append(AudioRow *row,const char *format,...) {
     if(row->failed) return;
@@ -41,7 +44,7 @@ void native_audio_trace_event(void *context,const NativeAudioEvent *event) {
     append(&row,"{\"kind\":\"%s\",\"tick\":%u,\"sample_frame\":%llu,\"channel\":%u,\"voice\":%u,\"active\":%s,\"samples\":%u,\"bytes\":%u,\"period\":%u,\"volume\":%u,\"sha256\":\"%s\"}\n",
         event->kind==NATIVE_AUDIO_REQUEST?"request":"stop",event->tick,
         (unsigned long long)event->output_frame,event->channel,event->voice,
-        event->sample.active?"true":"false",event->sample.samples,event->sample.bytes,
+        event->sample.active?"true":"false",native_address((uint32_t)(uintptr_t)(event->sample.samples)),event->sample.bytes,
         (uint16_t)event->sample.output.period,(uint16_t)event->sample.output.volume,hash);
     if(write_row(trace,&row)) {
         if(event->kind==NATIVE_AUDIO_REQUEST) ++trace->requests;else ++trace->stops;
@@ -50,15 +53,15 @@ void native_audio_trace_event(void *context,const NativeAudioEvent *event) {
 int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,unsigned iteration) {
     AudioRow row={0};
     append(&row,"{\"kind\":\"boundary\",\"tick\":%u,\"iteration\":%u,\"mode\":%u,\"stage\":%u,\"sample_frames\":%u,\"master_volume\":\"%08x\",\"voices\":[",
-        game->ticks,iteration,rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK),
-        game->audio.sample_frames,rd_u32(MASTER_VOLUME));
+        game->ticks,iteration,native_game_image.mode_select,native_game_image.stage_callback,
+        game->audio.sample_frames,native_game_image.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
-        gaddr address=rd_u32(VOICE_SLOTS+4*channel);
-        append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",address);
+        const uint8_t *address=native_game_image.voice_slots[channel];
+        append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",native_address((uint32_t)(uintptr_t)address));
         if(!address) append(&row,"null}");
         else {
             append(&row,"\"");
-            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",rd_u8(address+byte));
+            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",address[byte]);
             append(&row,"\"}");
         }
     }

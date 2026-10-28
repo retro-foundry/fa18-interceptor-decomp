@@ -1,5 +1,9 @@
 #include "audio/mixer.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 #include "game/globals.h"
+#include "game/game_vars.h"
+#include "game/shapes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,7 +52,7 @@ void native_audio_request_channel(int channel) {
     /* C50134-C50150 silences and stops an empty slot before the caller
      * starts another voice. Preserve that stop even when requests share a
      * host block, so the new pitch cannot be applied to the old music buffer. */
-    if(!rd_u32(VOICE_SLOTS+4u*(unsigned)channel)) {
+    if(!native_game_image.voice_slots[channel]) {
         memset(&active_audio->streams[channel],0,sizeof active_audio->streams[channel]);
         active_audio->channels[channel]=(VoiceOutput){PAULA_MIN_PERIOD,0};
         if(active_audio->observe) {
@@ -62,7 +66,7 @@ void native_audio_request_channel(int channel) {
 }
 
 static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
-    const gaddr voice=audio->observe?rd_u32(rd_u32(rd_u32(VOICE_TABLE+4*channel)+4)):0;
+    const uint32_t voice=audio->observe?*(const GameLong *)(*(const GamePointer *)(native_game_image.voice_table[channel] + 4)):0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
     audio->channels[channel]=sample.output;
@@ -74,11 +78,7 @@ static void service(NativeAudio *audio,unsigned channel,NativeCounter output_fra
         }
         return;
     }
-    if(!audio->resolve) {
-        fputs("native PCM request without a sample-buffer owner\n",stderr);abort();
-    }
-    NativePcmBuffer buffer={audio->resolve(audio->sample_context,sample.samples&~1u,sample.bytes),sample.bytes};
-    if(!buffer.data) { fputs("native PCM sample-buffer owner returned no bytes\n",stderr);abort(); }
+    NativePcmBuffer buffer={sample.samples,sample.bytes};
     if(audio->observe) {
         NativeAudioEvent event={NATIVE_AUDIO_REQUEST,channel,audio->ticks,output_frame,voice,sample,buffer};
         audio->observe(audio->observe_context,&event);
@@ -96,7 +96,7 @@ static void service(NativeAudio *audio,unsigned channel,NativeCounter output_fra
     } else audio->streams[channel].next=buffer;
 }
 
-static void publish(void *context, gaddr destination, VoiceOutput output) {
+static void publish(void *context, uint32_t destination, VoiceOutput output) {
     NativeAudio *audio=context;
     /* Disk hunk 74's four descriptors identify outputs DFF0A0..DFF0D0.
      * Resolve that asset identity to ordinary host channel state. There is

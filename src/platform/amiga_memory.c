@@ -80,4 +80,12 @@ void *memset(void *destination,int value,size_t bytes) {
     amiga_fill_span(destination,bytes,ink);
     return destination;
 }
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__mc68000__)
+#include "platform/amiga_memory.h"
+
+/* The CRT startup already runs main() on the stack that amiga_main.c sizes
+ * through __stack, so the entry point needs no stack swap of its own. */
+int native_amiga_fast_main(int (*entry)(int,char **),int argc,char **argv) {
+    return entry(argc,argv);
+}
 #endif

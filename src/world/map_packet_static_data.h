@@ -18,11 +18,6 @@ typedef struct {
     size_t packet_size;
 } FA18MapPacketStaticData;
 
-/* Bind the two original code-Hunk payloads that `$C2AA9C-$C2AFF9` reads as
- * data: Hunk 28 for selector/control streams and Hunk 68 for map packets. */
-int fa18_load_map_packet_static_data(const FA18Hunks *hunks,
-                                     FA18MapPacketStaticData *data);
-
 int fa18_resolve_map_packet_control_pair(void *context, uint8_t mode,
                                          int8_t pair[2]);
 int fa18_resolve_map_packet_control_stream(void *context, uint32_t address,

@@ -1,11 +1,13 @@
 #ifndef FA18_GAME_HISTORY_PROJECTION_H
 #define FA18_GAME_HISTORY_PROJECTION_H
+#include "game/records.h"
 
 #include "game/memory.h"
 
 /* Working state of the $C0D04C history-point projection loop. */
 typedef struct HistoryProjectionWork {
-    gaddr record, slot_address;
+    ControlRecord *record;
+    const LongTable *slot;
     int8_t remaining, slot_index;
     int16_t direction, shift;
     int32_t delta[3], absolute[3];

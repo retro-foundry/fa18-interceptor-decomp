@@ -7,9 +7,13 @@
 #include "game/globals.h"
 #include "render/render_page.h"
 #include "render/chunky.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
+#include "game/stream.h"
 
-enum { DISPLAY_FRAME=0x30c0,PLANE_BYTES=40*256 };
+enum { PLANE_BYTES=40*256 };
 static int is_wait(enum InputDisplayChild child) {
     switch(child) {
     case IDS_WAIT_PUBLICATION: case IDS_WAIT_ACTIVITY:
@@ -21,7 +25,7 @@ static int is_wait(enum InputDisplayChild child) {
 }
 static int await_child(void *context,enum InputDisplayChild child) {
     NativeFrontend *game=context;
-    if(!is_wait(child) || game->simulation_time.rate) return 1;
+    if(!is_wait(child) || game->simulation_time.rate || game->flight_cadence.external) return 1; /* lockstep: the original's iteration has already waited */
     if(!game->display_wait_pending) {
         game->display_wait_tick=game->ticks;
         game->display_wait_pending=1;
@@ -33,21 +37,21 @@ static int await_child(void *context,enum InputDisplayChild child) {
 }
 static int32_t consume(void *context,enum InputDisplayChild child) {
     NativeFrontend *game=context;
-    gaddr palette;
+    const WordTable *palette;
     if(is_wait(child) || child==IDS_WAIT_BLIT) return 0;
     switch(child) {
     case IDS_LOAD_VIEW:
         if(game->chunky && native_simulation_time_active() && !game->simulation_draw) return 0;
-        game->displayed_page=rd_u16(DISPLAY_FRAME-2);
+        game->displayed_page=game->display.page;
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;
-    case IDS_LOAD_STATIC_PALETTE: palette=0xc084d0; break;
+    case IDS_LOAD_STATIC_PALETTE: palette=((WordTable *)native_game_image.static_palette); break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
-        palette=rd_u32(LONG_TABLE); break;
+        palette=(const WordTable *)native_game_image.long_table; break;
     default: abort();
     }
-    for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(palette+2*i);
+    for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)palette->w[i];
     return 0;
 }
 void native_display_begin_frame(NativeFrontend *game) {
@@ -64,8 +68,8 @@ void native_display_finish_frame(NativeFrontend *game) {
     (void)native_display_resume(game);
 }
 int native_display_resume(NativeFrontend *game) {
-    const InputDisplayHooks hooks={consume,NULL,game};
-    if(!advance_outer_display(DISPLAY_FRAME,&hooks,&game->display,await_child)) {
+    const InputDisplayHooks hooks={consume,game};
+    if(!advance_outer_display(&hooks,&game->display,await_child)) {
         ++game->display_yields;
         return 0;
     }
@@ -90,12 +94,11 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
                 game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;
         return;
     }
-    gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
+    const PlaneTable *const table=((PlaneTable *)native_game_image.plane_table[game->displayed_page]);
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
-        const gaddr address=rd_u32(table+4*p);
         planes[p]=region->width && region->height && region->y<200?
-            native_storage_span(&game->storage,address,40*200):NULL;
+            native_storage_span(&game->storage,(uint32_t)(uintptr_t)table->plane[p],40*200):NULL;
     }
     /* Expand a nibble into four byte lanes, preserving original plane order.
      * Range validation happens once per plane, rather than four times per

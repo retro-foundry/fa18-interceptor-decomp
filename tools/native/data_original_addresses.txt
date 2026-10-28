@@ -1,0 +1,4 @@
+# Byte regions whose address cells keep the original numbers and big-endian bytes: the map packet
+# resolvers (world/map_packet_*.c) read them byte by byte and look addresses up by original number.
+C29F00 C2B3BC   # map packet control payload (hunk 28)
+C42CA8 C44500   # map packet packet payload (hunk 68)

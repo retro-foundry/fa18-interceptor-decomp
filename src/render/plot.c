@@ -1,48 +1,48 @@
+#include "render/plane_bits.h"
 #include "render/plot.h"
 
 #include "game/globals.h"
-#ifdef FA18_NATIVE
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include "render/canvas.h"
 #include "render/chunky.h"
-#endif
+#include "game/game_image.h"
 
 #define ROW_BYTES 40
 
 /* The four plane words at (x's word, y), plane table order. */
-static void plane_words(int16_t x, int16_t y, gaddr word[4]) {
-    gaddr table = rd_u32(PAGE_PLANE_TABLE);
+static void plane_words(int16_t x, int16_t y, uint8_t *word[4]) {
+    const PlaneTable *const table = ((PlaneTable *)native_game_image.page_plane_table);
     int16_t offset = (int16_t)((int16_t)((int16_t)(x & 0xFFF0) >> 3) + (int16_t)(y * ROW_BYTES));
     int k;
-    for (k = 0; k < 4; k++) word[k] = rd_u32(table + (gaddr)(4 * k)) + (gaddr)(int32_t)offset;
+    for (k = 0; k < 4; k++) word[k] = table->plane[k] + offset;
 }
 
-static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
-#ifdef FA18_NATIVE
+static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
     if(native_canvas_current()) {
         native_canvas_plot(x,y,masks==PAIR_MASKS,rows);
         /* C2ECA8 returns the original last plane word, not a canvas address. */
         if(y<=0) return masks;
-        gaddr word[4];plane_words(x,y,word);return word[3];
+        uint8_t *word[4];plane_words(x,y,word);return word[3];
     }
-#endif
-    uint16_t mask, colour = rd_u16(CURRENT_COLOUR) & 15;
-    uint8_t planes = rd_u8(LINE_PLANES);
-    gaddr word[4];
+    uint16_t mask, colour = native_game_image.current_colour & 15;
+    uint8_t planes = ((uint8_t)(native_game_image.line_style >> 16));
+    uint8_t *word[4];
     int bit, row;
 
     if (y <= 0) return masks;
-    mask = rd_u16(masks + (gaddr)(2 * (x & 15)));
+    mask = (uint16_t)*(GameWord *)(masks + 2 * (x & 15));
     plane_words(x, y, word);
-    if (rd_s16(LINE_COLOUR) >= 0) {
-        uint8_t toggle = rd_u8(POINT_XOR_PLANES);
+    if (((int16_t)((uint16_t)native_game_image.line_style)) >= 0) {
+        uint8_t toggle = ((uint8_t)(native_game_image.poly_complement >> 16));
         if (toggle & 15) {
             if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {
-                gaddr w = word[3 - bit];
+                uint8_t *w = word[3 - bit];
                 if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
                     uint32_t value;
                     if(!native_chunky_read(w,2,&value) || !native_chunky_span(w,mask,value^mask,2))
-                        wr_u16(w,(uint16_t)(rd_u16(w)^mask));
+                        plane_store(w,(uint16_t)(plane_load(w)^mask));
                 }
             }
             return word[3];
@@ -52,25 +52,25 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
     for (bit = 0; bit < 4; bit++) {
         if (!(planes & (1 << bit))) continue;
         for (row = 0; row < rows; row++) {
-            gaddr w = word[3 - bit] + (gaddr)(ROW_BYTES * row);
+            uint8_t *w = word[3 - bit] + ROW_BYTES * row;
             if(!native_chunky_span(w,mask,colour&(1<<bit)?mask:0,2)) {
-                if (colour & (1 << bit)) wr_u16(w, (uint16_t)(rd_u16(w) | mask));
-                else wr_u16(w, (uint16_t)(rd_u16(w) & ~mask));
+                if (colour & (1 << bit)) plane_store(w,(uint16_t)(plane_load(w) | mask));
+                else plane_store(w,(uint16_t)(plane_load(w) & ~mask));
             }
         }
     }
     return word[3];
 }
 
-gaddr plot_pixel(int16_t x, int16_t y) {
-    return plot(x, y, PIXEL_MASKS, 1);
+uint8_t *plot_pixel(int16_t x, int16_t y) {
+    return plot(x, y, ((uint8_t *)&native_game_image.pixel_masks), 1);
 }
 
 void plot_pixel_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + rd_s16(SPAN_ORIGIN_Y);
+    int32_t across = (int32_t)x + native_game_image.span_origin_y;
     /* BLT tests the true sign of the sum; the 320 limit the wrapped word. */
     if (across < 0 || (int16_t)across >= 0x140) return;
-    plot_pixel((int16_t)across, (int16_t)(y + rd_s16(REDRAW_STATE_WORD)));
+    plot_pixel((int16_t)across, (int16_t)(y + native_game_image.redraw_state_word));
 }
 
 void plot_square(int16_t x, int16_t y) {
@@ -78,9 +78,9 @@ void plot_square(int16_t x, int16_t y) {
 }
 
 int plot_square_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + rd_s16(SPAN_ORIGIN_Y);
+    int32_t across = (int32_t)x + native_game_image.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x13F) return 0;
-    plot_square((int16_t)across, (int16_t)(y + rd_s16(REDRAW_STATE_WORD)));
+    plot_square((int16_t)across, (int16_t)(y + native_game_image.redraw_state_word));
     return 1;
 }
 
@@ -94,10 +94,8 @@ void plot_pixel_pair(int16_t x, int16_t y) {
 }
 
 void plot_pixel_block(int16_t x, int16_t y) {
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {native_canvas_plot(x,y,1,2);return;}
-#endif
-    if (y >= rd_s16(LINE_LAST_ROW)) {
+    if (y >= ((int16_t)native_game_image.line_last_row)) {
         plot_pixel_pair(x, y);
         return;
     }

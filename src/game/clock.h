@@ -16,6 +16,10 @@ typedef struct {
     NativeCounter last_microseconds;
 } NativeClockStats;
 void native_clock_set_source(NativeClockRead read,void *context);
+void native_clock_set_base(uint64_t microseconds);
+void native_clock_set_now(uint32_t seconds,uint32_t fraction);
+void native_clock_set_begin(uint32_t seconds,uint32_t fraction);
+void native_clock_sample_begin(void);
 NativeClockStats native_clock_stats(void);
 void native_clock_set(unsigned pal_ticks);
 void native_clock_request(void);

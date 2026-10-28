@@ -12,6 +12,10 @@
 #include "cockpit/text.h"
 #include "cockpit/view_marks.h"
 #include "flight/simulation_time.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define LAYOUT_ALTITUDE_VALUE 0xC33270u
 #define LAYOUT_ALTITUDE_LABEL 0xC3328Cu
@@ -19,16 +23,12 @@
 #define LAYOUT_SPEED_LABEL    0xC332A8u
 #define LAYOUT_ALTITUDE_TICK  0xC33258u
 #define LAYOUT_SPEED_TICK     0xC33264u
-#define LAYOUT_HEADING_TICK   0xC33A16u
+#define LAYOUT_HEADING_TICK   ((uint8_t *)native_game_image.layout_heading_tick)
 
-#define ALTITUDE_LABEL        0xC33418u /* "FT" */
-#define SPEED_LABEL           0xC33642u /* "KT" */
-#define RANGE_RING            0xC3494Cu
-#define RANGE_POINT           0xC34976u
-
-static gaddr viewed_record(void) {
-    return CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-}
+#define ALTITUDE_LABEL        native_game_image.altitude_label /* "FT" */
+#define SPEED_LABEL           native_game_image.speed_label /* "KT" */
+#define RANGE_RING            native_game_image.range_ring
+#define RANGE_POINT           native_game_image.range_point
 
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
  * word.  The callers immediately EXT.L the result word. */
@@ -83,44 +83,46 @@ static uint8_t bcd_sub_byte(uint8_t left, uint8_t right, int *borrow) {
 
 static void adjust_tape_bcd(int add) {
     int carry = 0, i;
+    uint32_t value = native_game_image.display_value_bcd;
     for (i = 0; i < 3; i++) {
-        gaddr destination = DISPLAY_VALUE_BCD + 3u - (gaddr)i;
-        gaddr step = POSTFLIGHT_BCD_STEP - 1u - (gaddr)i;
-        uint8_t value = add ? bcd_add_byte(rd_u8(destination), rd_u8(step), &carry)
-                            : bcd_sub_byte(rd_u8(destination), rd_u8(step), &carry);
-        wr_u8(destination, value);
+        const unsigned shift = 8u * (unsigned)i;
+        const uint8_t destination = (uint8_t)(value >> shift);
+        const uint8_t step = (uint8_t)(native_game_image.postflight_bcd_tick >> shift);
+        const uint8_t result = add ? bcd_add_byte(destination, step, &carry) : bcd_sub_byte(destination, step, &carry);
+        value = (value & ~(0xffu << shift)) | ((uint32_t)result << shift);
     }
+    native_game_image.display_value_bcd = value;
 }
 
-static void draw_bcd_in_view(gaddr layout, gaddr rows, int16_t origin, int digits, int keep_zeros) {
-    Text line = text_line(digits, TEXT_LINE, layout, rows, origin);
-    print_bcd_in_view(TEXT_LINE + (gaddr)digits, digits, keep_zeros, &line);
+static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
+    Text line = text_line(digits, native_game_image.text_line, layout, rows, origin);
+    print_bcd_in_view(native_game_image.text_line + digits, digits, keep_zeros, &line);
 }
 
-static void draw_altitude_tick(gaddr rows) {
-    draw_bcd_in_view(LAYOUT_ALTITUDE_TICK, rows, 0x1A, 3, 1);
+static void draw_altitude_tick(uint32_t rows) {
+    draw_bcd_in_view(text_layout(native_game_image.layout_altitude_tick), rows, 0x1A, 3, 1);
 }
 
-static void draw_speed_tick(gaddr rows) {
-    draw_bcd_in_view(LAYOUT_SPEED_TICK, rows, 0xA, 3, 0);
+static void draw_speed_tick(uint32_t rows) {
+    draw_bcd_in_view(text_layout(native_game_image.layout_speed_tick), rows, 0xA, 3, 0);
 }
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
 static void draw_postflight_sweep(int16_t x, int16_t offset) {
-    int16_t shifted = (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+    int16_t shifted = (int16_t)(x + native_game_image.span_origin_y);
     int16_t y, index;
 
     if (shifted <= 0 || shifted >= 0x13F) return;
-    plot_pixel_pair((int16_t)(shifted + offset), rd_s16(HUD_CENTRE_X));
+    plot_pixel_pair((int16_t)(shifted + offset), native_game_image.hud_centre_x);
 
-    y = rd_s16(HUD_CENTRE_X);
+    y = native_game_image.hud_centre_x;
     for (index = 0;; index++) {
         y = (int16_t)(y - 3);
         if (y <= 0x47) break;
         if (index == 4 || index == 9) plot_pixel_pair((int16_t)(shifted + offset), y);
         else plot_pixel(shifted, y);
     }
-    y = rd_s16(HUD_CENTRE_X);
+    y = native_game_image.hud_centre_x;
     for (index = 0;; index++) {
         y = (int16_t)(y + 3);
         if (y >= 0x70) break;
@@ -131,10 +133,10 @@ static void draw_postflight_sweep(int16_t x, int16_t offset) {
 
 /* The byte-identical $C33AD6/$C33B06 entry bodies. */
 static void draw_postflight_bound(int16_t x) {
-    x = (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+    x = (int16_t)(x + native_game_image.span_origin_y);
     if (x >= 0x13B || (int16_t)(x + 4) <= 4) return;
-    draw_line(x, (int16_t)(0x5A + rd_s16(REDRAW_STATE_WORD)), (int16_t)(x + 4),
-              (int16_t)(0x5A + rd_s16(REDRAW_STATE_WORD)));
+    draw_line(x, (int16_t)(0x5A + native_game_image.redraw_state_word), (int16_t)(x + 4),
+              (int16_t)(0x5A + native_game_image.redraw_state_word));
 }
 
 /* Put the selected BCD digits into the lower three bytes, preserving the
@@ -145,9 +147,9 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
     uint32_t bcd, low_digits, shown;
     int16_t adjust = 0;
 
-    wr_u32(DISPLAY_VALUE, (uint32_t)value);
+    native_game_image.display_value = (uint32_t)value;
     pack_display_value();
-    bcd = rd_u32(DISPLAY_VALUE_BCD);
+    bcd = native_game_image.display_value_bcd;
     shown = bcd & 0xFFFF00FFu;
     low_digits = bcd & 0xFFFFFF0Fu;
     if ((int16_t)shown > first_limit) {
@@ -156,17 +158,17 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
             adjust = middle_adjust;
         } else {
             adjust = high_adjust;
-            wr_u32(DISPLAY_VALUE, (uint32_t)(value + 100));
+            native_game_image.display_value = (uint32_t)(value + 100);
             pack_display_value();
-            low_digits = rd_u32(DISPLAY_VALUE_BCD) & 0xFFFFFF00u;
+            low_digits = native_game_image.display_value_bcd & 0xFFFFFF00u;
         }
     }
-    wr_u32(DISPLAY_VALUE_BCD, low_digits >> 4);
-    bcd = rd_u32(DISPLAY_VALUE_BCD);
-    wr_u32(DISPLAY_VALUE_BCD, shown);
+    native_game_image.display_value_bcd = low_digits >> 4;
+    bcd = native_game_image.display_value_bcd;
+    native_game_image.display_value_bcd = shown;
     unpack_display_value();
-    value = rd_s32(DISPLAY_VALUE) + adjust;
-    wr_u32(DISPLAY_VALUE_BCD, bcd);
+    value = ((int32_t)native_game_image.display_value) + adjust;
+    native_game_image.display_value_bcd = bcd;
     return value;
 }
 
@@ -178,100 +180,100 @@ static void draw_altitude_tape(int32_t altitude) {
 
     altitude = (int16_t)divu_word((uint32_t)altitude, 10);
     centre = divs_word(prepare_tape_value(altitude, 0x20, 0x70, -50, -100), 3);
-    row = (int16_t)(centre + 0x5B + rd_s16(REDRAW_STATE_WORD));
-    wr_s16(HUD_CENTRE_X, row);
+    row = (int16_t)(centre + 0x5B + native_game_image.redraw_state_word);
+    native_game_image.hud_centre_x = row;
     row = (int16_t)(row + 2);
     {
-        int16_t x = (int16_t)(0xDF + rd_s16(SPAN_ORIGIN_Y));
+        int16_t x = (int16_t)(0xDF + native_game_image.span_origin_y);
         if (x > 0 && x < 0x13F) plot_pixel(x, row);
     }
     initial_row = row;
     rows = 0xE02 + (int16_t)(centre * 40);
     initial_rows = rows;
-    draw_altitude_tick((gaddr)rows);
-    wr_u32(POSTFLIGHT_BCD_TICK, 5);
+    draw_altitude_tick(rows);
+    native_game_image.postflight_bcd_tick = 5;
 
-    bcd = rd_u32(DISPLAY_VALUE_BCD);
+    bcd = native_game_image.display_value_bcd;
     for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
         row = (int16_t)(row - 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(1);
-        draw_altitude_tick((gaddr)rows);
+        draw_altitude_tick(rows);
     }
-    wr_u32(DISPLAY_VALUE_BCD, bcd);
+    native_game_image.display_value_bcd = bcd;
     if (!bcd) goto end;
     rows = initial_rows;
     row = initial_row;
-    for (rows += 0x258u; rows <= 0x1130u && rd_u32(DISPLAY_VALUE_BCD); rows += 0x258u) {
+    for (rows += 0x258u; rows <= 0x1130u && native_game_image.display_value_bcd; rows += 0x258u) {
         row = (int16_t)(row + 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(0);
-        draw_altitude_tick((gaddr)rows);
+        draw_altitude_tick(rows);
     }
 end:
     draw_postflight_sweep(0xD4, 1);
     draw_postflight_bound(0xCE);
 }
 
-static void draw_speed_tape(gaddr record) {
+static void draw_speed_tape(ControlRecord *record) {
     int16_t speed = 0, centre, row;
     int32_t rows, initial_rows;
     uint32_t bcd;
 
-    if (!(rd_u8(record) & 0x80)) {
-        speed = rd_s16(record + 0x6E);
+    if (!(((uint8_t)(record->head >> 8)) & 0x80)) {
+        speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
     speed = (int16_t)divu_word((uint32_t)(int32_t)speed, 12);
-    if (rd_u8(record + 0x62) != 0x10) {
-        wr_u32(DISPLAY_VALUE, (uint32_t)(int32_t)speed);
+    if (record->object_type != 0x10) {
+        native_game_image.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
-        draw_bcd_in_view(LAYOUT_SPEED_VALUE, 0xD2Au, 0xA, 4, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)native_game_image.layout_speed_value)), 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, SPEED_LABEL, LAYOUT_SPEED_LABEL, 0xE44u, 0xC);
+            Text label = text_line(2, SPEED_LABEL, text_layout(((uint8_t *)native_game_image.layout_speed_label)), 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
         centre = divs_word(prepare_tape_value(speed, 0x20, 0x70, -50, -100), 3);
-        row = (int16_t)(centre + 0x5B + rd_s16(REDRAW_STATE_WORD));
-        wr_s16(HUD_CENTRE_X, row);
+        row = (int16_t)(centre + 0x5B + native_game_image.redraw_state_word);
+        native_game_image.hud_centre_x = row;
         rows = 0xDF2 + (int16_t)(centre * 40);
         initial_rows = rows;
-        draw_speed_tick((gaddr)rows);
-        wr_u32(POSTFLIGHT_BCD_TICK, 5);
+        draw_speed_tick(rows);
+        native_game_image.postflight_bcd_tick = 5;
 
-        bcd = rd_u32(DISPLAY_VALUE_BCD);
+        bcd = native_game_image.display_value_bcd;
         for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
             adjust_tape_bcd(1);
-            draw_speed_tick((gaddr)rows);
+            draw_speed_tick(rows);
         }
-        wr_u32(DISPLAY_VALUE_BCD, bcd);
+        native_game_image.display_value_bcd = bcd;
         if (bcd) {
             rows = initial_rows;
-            for (rows += 0x258u; rows <= 0x1130u && rd_u32(DISPLAY_VALUE_BCD); rows += 0x258u) {
+            for (rows += 0x258u; rows <= 0x1130u && native_game_image.display_value_bcd; rows += 0x258u) {
                 adjust_tape_bcd(0);
-                draw_speed_tick((gaddr)rows);
+                draw_speed_tick(rows);
             }
         }
         draw_postflight_sweep(0x69, 0);
         draw_postflight_bound(0x6B);
 
         {
-            int16_t x = (int16_t)(0x6E + rd_s16(SPAN_ORIGIN_Y));
+            int16_t x = (int16_t)(0x6E + native_game_image.span_origin_y);
             if (x > 5 && x < 0x13B) {
-                int16_t y = (int16_t)(0x56 + rd_s16(REDRAW_STATE_WORD));
+                int16_t y = (int16_t)(0x56 + native_game_image.redraw_state_word);
                 plot_pixel_pair(x, y);
                 plot_pixel_in_view(0x6C, 0x57);
-                plot_pixel((int16_t)(0x6C + rd_s16(SPAN_ORIGIN_Y)),
-                           (int16_t)(0x58 + rd_s16(REDRAW_STATE_WORD)));
-                plot_pixel_pair(x, (int16_t)(0x59 + rd_s16(REDRAW_STATE_WORD)));
+                plot_pixel((int16_t)(0x6C + native_game_image.span_origin_y),
+                           (int16_t)(0x58 + native_game_image.redraw_state_word));
+                plot_pixel_pair(x, (int16_t)(0x59 + native_game_image.redraw_state_word));
             }
         }
     }
 
     {
-        int16_t x = (int16_t)(0x9F + rd_s16(SPAN_ORIGIN_Y));
-        int16_t y = (int16_t)(0x3F + rd_s16(REDRAW_STATE_WORD));
+        int16_t x = (int16_t)(0x9F + native_game_image.span_origin_y);
+        int16_t y = (int16_t)(0x3F + native_game_image.redraw_state_word);
         if (x >= 0 && x < 0x140) {
             plot_pixel(x, y);
             plot_pixel(x, (int16_t)(y + 1));
@@ -280,56 +282,56 @@ static void draw_speed_tape(gaddr record) {
     }
 }
 
-static void draw_heading_tape(gaddr record) {
+static void draw_heading_tape(ControlRecord *record) {
     int16_t heading, centre, offset, initial_offset;
     uint32_t bcd;
 
-    heading = (int16_t)(rd_s16(record + 0x68) >> 3);
+    heading = (int16_t)(((int16_t)record->heading) >> 3);
     centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
-    if (rd_s32(DISPLAY_VALUE_BCD) >= 0x360) wr_u32(DISPLAY_VALUE_BCD, 0);
-    wr_s16(HUD_CENTRE_X, (int16_t)(centre + 0x9F));
+    if (((int32_t)native_game_image.display_value_bcd) >= 0x360) native_game_image.display_value_bcd = 0;
+    native_game_image.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
-    draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
-    wr_u32(POSTFLIGHT_BCD_TICK, 10);
+    draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
+    native_game_image.postflight_bcd_tick = 10;
 
-    bcd = rd_u32(DISPLAY_VALUE_BCD);
+    bcd = native_game_image.display_value_bcd;
     for (;;) {
         offset = (int16_t)(offset + 0xA0);
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
-        if (rd_s32(DISPLAY_VALUE_BCD) >= 0x360) wr_u32(DISPLAY_VALUE_BCD, 0);
-        draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
+        if (((int32_t)native_game_image.display_value_bcd) >= 0x360) native_game_image.display_value_bcd = 0;
+        draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     }
-    wr_u32(DISPLAY_VALUE_BCD, bcd);
+    native_game_image.display_value_bcd = bcd;
     offset = initial_offset;
     for (;;) {
-        if (rd_s32(DISPLAY_VALUE_BCD) <= 0) wr_u32(DISPLAY_VALUE_BCD, 0x360);
+        if (((int32_t)native_game_image.display_value_bcd) <= 0) native_game_image.display_value_bcd = 0x360;
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
-        draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
+        draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     }
-    draw_tick_row((int16_t)(0x3D + rd_s16(REDRAW_STATE_WORD)));
+    draw_tick_row((int16_t)(0x3D + native_game_image.redraw_state_word));
 }
 
 void draw_postflight_tape(void) {
-    gaddr record = viewed_record();
+    ControlRecord *record = viewed_control_record();
     int32_t altitude;
 
-    wr_u16(CURRENT_COLOUR, 13);
-    if (rd_u8(FIXED_READOUTS)) {
-        altitude = rd_s32(FIXED_ALTITUDE);
+    native_game_image.current_colour = 13;
+    if (native_game_image.fixed_readouts) {
+        altitude = native_game_image.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (rd_s32(record + 0x18) >> 10) * 5;
+        altitude = (record->position[1] >> 10) * 5;
     }
-    if (rd_u8(record + 0x62) != 0x10) {
-        wr_u32(DISPLAY_VALUE, (uint32_t)altitude);
+    if (record->object_type != 0x10) {
+        native_game_image.display_value = (uint32_t)altitude;
         pack_display_value();
-        draw_bcd_in_view(LAYOUT_ALTITUDE_VALUE, 0xD38u, 0x18, 6, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)native_game_image.layout_altitude_value)), 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, ALTITUDE_LABEL, LAYOUT_ALTITUDE_LABEL, 0xE52u, 0x1A);
+            Text label = text_line(2, ALTITUDE_LABEL, text_layout(((uint8_t *)native_game_image.layout_altitude_label)), 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {
@@ -339,26 +341,26 @@ void draw_postflight_tape(void) {
     draw_heading_tape(record);
 }
 
-static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, gaddr matrix) {
-    uint32_t sum = (uint32_t)((int32_t)x * rd_s16(matrix));
-    sum += (uint32_t)((int32_t)y * rd_s16(matrix + 2));
-    sum += (uint32_t)((int32_t)z * rd_s16(matrix + 4));
+static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, MatrixRow *matrix) {
+    uint32_t sum = (uint32_t)((int32_t)x * matrix->x);
+    sum += (uint32_t)((int32_t)y * matrix->y);
+    sum += (uint32_t)((int32_t)z * matrix->z);
     return (int16_t)((int32_t)sum >> 8);
 }
 
 void transform_postflight_record(void) {
-    gaddr record = viewed_record();
+    ControlRecord *record = viewed_control_record();
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(rd_u32(POSTFLIGHT_VECTOR_PREVIOUS) - rd_u32(record + 0x14)) >> 8);
-    y = (int16_t)((int32_t)(rd_u32(POSTFLIGHT_VECTOR_PREVIOUS + 4) - rd_u32(record + 0x18)) >> 8);
-    z = (int16_t)((int32_t)(rd_u32(POSTFLIGHT_VECTOR_PREVIOUS + 8) - rd_u32(record + 0x1C)) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.l[0]) - record->position[0]) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.l[1]) - ((uint32_t)record->position[1])) >> 8);
+    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.l[2] - record->position[2]) >> 8);
     {
-        int16_t px = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX), py = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 6);
-        int16_t depth = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 12);
+        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[1]));
+        int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[2]));
         if (project_view_point(px, py, depth)) {
-            wr_u32(POSTFLIGHT_MARK, rd_u32(PROJECTED_PAIR));
+            native_game_image.postflight_mark = native_game_image.projected_pair;
         } else {
             /* The projector's leftovers: x 0, y as given or, when only the
              * row limit rejected it, the screen row. */
@@ -369,94 +371,94 @@ void transform_postflight_record(void) {
                 else if (row >= 180) row = 179;
                 row = (int16_t)(180 - row);
             }
-            wr_u16(POSTFLIGHT_MARK, 0);
-            wr_u16(POSTFLIGHT_MARK + 2, (uint16_t)row);
+            native_game_image.postflight_mark.x = 0;
+            native_game_image.postflight_mark.y = (uint16_t)row;
         }
     }
 
-    current[0] = ((int32_t)0x600 * rd_s16(record + 0x94) + (int32_t)0x4000 * rd_s16(record + 0x96)) >> 6;
-    current[1] = ((int32_t)0x600 * rd_s16(record + 0x9A) + (int32_t)0x4000 * rd_s16(record + 0x9C)) >> 6;
-    current[2] = ((int32_t)0x600 * rd_s16(record + 0xA0) + (int32_t)0x4000 * rd_s16(record + 0xA2)) >> 6;
-    current[0] = (int32_t)((uint32_t)current[0] + rd_u32(record + 0x14));
-    current[1] = (int32_t)((uint32_t)current[1] + rd_u32(record + 0x18));
-    current[2] = (int32_t)((uint32_t)current[2] + rd_u32(record + 0x1C));
-    wr_u32(POSTFLIGHT_VECTOR_PREVIOUS, rd_u32(POSTFLIGHT_VECTOR_CURRENT));
-    wr_u32(POSTFLIGHT_VECTOR_PREVIOUS + 4, rd_u32(POSTFLIGHT_VECTOR_CURRENT + 4));
-    wr_u32(POSTFLIGHT_VECTOR_PREVIOUS + 8, rd_u32(POSTFLIGHT_VECTOR_CURRENT + 8));
-    wr_u32(POSTFLIGHT_VECTOR_CURRENT, (uint32_t)current[0]);
-    wr_u32(POSTFLIGHT_VECTOR_CURRENT + 4, (uint32_t)current[1]);
-    wr_u32(POSTFLIGHT_VECTOR_CURRENT + 8, (uint32_t)current[2]);
+    current[0] = ((int32_t)0x600 * ((int16_t)record->inverse.m[0][1]) + (int32_t)0x4000 * record->inverse.m[0][2]) >> 6;
+    current[1] = ((int32_t)0x600 * ((int16_t)record->inverse.m[1][1]) + (int32_t)0x4000 * record->inverse.m[1][2]) >> 6;
+    current[2] = ((int32_t)0x600 * ((int16_t)record->inverse.m[2][1]) + (int32_t)0x4000 * record->inverse.m[2][2]) >> 6;
+    current[0] = (int32_t)((uint32_t)current[0] + record->position[0]);
+    current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position[1]));
+    current[2] = (int32_t)((uint32_t)current[2] + record->position[2]);
+    native_game_image.postflight_vector_previous.l[0] = ((uint32_t)native_game_image.postflight_vector_current.l[0]);
+    native_game_image.postflight_vector_previous.l[1] = ((uint32_t)native_game_image.postflight_vector_current.l[1]);
+    native_game_image.postflight_vector_previous.l[2] = native_game_image.postflight_vector_current.l[2];
+    native_game_image.postflight_vector_current.l[0] = (uint32_t)current[0];
+    native_game_image.postflight_vector_current.l[1] = (uint32_t)current[1];
+    native_game_image.postflight_vector_current.l[2] = (uint32_t)current[2];
 }
 
 void draw_postflight_variant(void) {
-    gaddr record;
+    ControlRecord *record;
     int16_t x, y;
 
-    if (rd_s16(ZOOM_SCALE) != 0x80) return;
-    record = viewed_record();
-    if ((rd_u8(record + 0x63) & 0xF0) != 0x10) {
-        if (rd_s16(SELECTED_RECORD) < 0) goto transform;
-        if (rd_s16(SELECTION_MARKER) <= 0) wr_u32(POSTFLIGHT_MARK, 0x009F005Bu);
+    if (((int16_t)native_game_image.zoom_scale) != 0x80) return;
+    record = viewed_control_record();
+    if ((record->weapon_state & 0xF0) != 0x10) {
+        if (native_game_image.selected_record < 0) goto transform;
+        if (native_game_image.selection_marker.x <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
         goto display;
     }
 
-    if (rd_s16(SELECTION_MARKER) > 0
-        && word_abs((int16_t)(rd_s16(SELECTION_MARKER) - rd_s16(POSTFLIGHT_MARK))) <= 8
-        && word_abs((int16_t)(rd_s16(SELECTION_MARKER_Y) - rd_s16(POSTFLIGHT_MARK + 2))) <= 8
-        && rd_s16(record + 0x4A) <= 0x900) {
-        if (!rd_u8(SHOOT_CUE)) {
-            if (rd_s16(SELECTED_RECORD) < 0) goto clear_cue;
-            wr_u32(EVENT_BITS, rd_u32(EVENT_BITS) | 4);
-            wr_u8(SHOOT_CUE, 1);
+    if (native_game_image.selection_marker.x > 0
+        && word_abs((int16_t)(native_game_image.selection_marker.x - native_game_image.postflight_mark.x)) <= 8
+        && word_abs((int16_t)(((int16_t)native_game_image.selection_marker.y) - native_game_image.postflight_mark.y)) <= 8
+        && record->range <= 0x900) {
+        if (!native_game_image.shoot_cue) {
+            if (native_game_image.selected_record < 0) goto clear_cue;
+            native_game_image.event_bits = native_game_image.event_bits | 4;
+            native_game_image.shoot_cue = 1;
         }
         draw_shoot_cue();
         goto dot;
     }
 clear_cue:
-    if (rd_u8(SHOOT_CUE)) {
-        wr_u8(SHOOT_CUE, 0);
-        wr_u32(EVENT_BITS, rd_u32(EVENT_BITS) | 8);
+    if (native_game_image.shoot_cue) {
+        native_game_image.shoot_cue = 0;
+        native_game_image.event_bits = native_game_image.event_bits | 8;
     }
 dot:
-    x = rd_s16(POSTFLIGHT_MARK);
-    y = rd_s16(POSTFLIGHT_MARK + 2);
+    x = native_game_image.postflight_mark.x;
+    y = native_game_image.postflight_mark.y;
     if (x > 0) plot_pixel_in_view(x, y);
 display:
-    x = rd_s16(POSTFLIGHT_MARK);
-    y = rd_s16(POSTFLIGHT_MARK + 2);
+    x = native_game_image.postflight_mark.x;
+    y = native_game_image.postflight_mark.y;
     if (x <= 0) goto transform;
-    y = (int16_t)(y + rd_s16(REDRAW_STATE_WORD));
-    wr_u16(CURRENT_COLOUR, 10);
+    y = (int16_t)(y + native_game_image.redraw_state_word);
+    native_game_image.current_colour = 10;
     plot_ring(x, y, 0x50, RANGE_RING);
-    if (rd_s16(SELECTED_RECORD) < 0) goto transform;
-    wr_u16(CURRENT_COLOUR, 13);
-    plot_ring_point(x, y, (int16_t)(((uint32_t)rd_u16(record + 0x4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
-    if (rd_s16(record + 0x4A) > 0x7F00) goto transform;
-    if (rd_u8(POST_INPUT_EVENT)) {
-        draw_signed_readout(rd_s16(RANGE_RATE));
-    } else if (!(rd_u8(record + 4) & 1) || !native_simulation_source_due()) {
-        draw_signed_readout(rd_s16(RANGE_RATE));
+    if (native_game_image.selected_record < 0) goto transform;
+    native_game_image.current_colour = 13;
+    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->range) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
+    if (record->range > 0x7F00) goto transform;
+    if (native_game_image.post_input_event) {
+        draw_signed_readout(native_game_image.range_rate);
+    } else if (!(record->state & 1) || !native_simulation_source_due()) {
+        draw_signed_readout(native_game_image.range_rate);
     } else {
         /* C33B38's closing-speed thresholds are in range per original
          * quantum, not per fine frame. Sample the live range at the original
          * elapsed cadence; keep the readout/cue units without dividing or
          * running another model. Projection and seeker movement remain fine. */
-        int16_t range = rd_s16(record + 0x4A);
-        wr_u8(record + 4, (uint8_t)(rd_u8(record + 4) & ~1u));
-        int16_t rate = (int16_t)(range - rd_s16(POSTFLIGHT_RANGE_LAST));
-        rate=native_simulation_range_rate(POSTFLIGHT_RANGE_LAST,rate);
-        wr_s16(RANGE_RATE, rate);
-        wr_s16(POSTFLIGHT_RANGE_LAST, range);
+        int16_t range = record->range;
+        record->state = (uint8_t)(record->state & ~1u);
+        int16_t rate = (int16_t)(range - native_game_image.postflight_range_last);
+        rate=native_simulation_range_rate(((uint8_t *)&native_game_image.postflight_range_last),rate);
+        native_game_image.range_rate = rate;
+        native_game_image.postflight_range_last = range;
         draw_signed_readout(rate);
     }
 transform:
-    if (!rd_u8(POST_INPUT_EVENT)) transform_postflight_record();
+    if (!native_game_image.post_input_event) transform_postflight_record();
 }
 
 void draw_postflight_hud(void) {
-    wr_u32(LINE_STYLE, 0xFFFFFu);
-    if (rd_u8(CONTEXT_SELECT)) {
-        wr_u8(SHOOT_CUE, 0);
+    native_game_image.line_style = 0xFFFFFu;
+    if (native_game_image.context_select) {
+        native_game_image.shoot_cue = 0;
         return;
     }
     draw_view_marker();
@@ -464,7 +466,7 @@ void draw_postflight_hud(void) {
     draw_target_box();
     update_missile_cue();
     draw_weapon_readout();
-    if (!rd_u8(POST_INPUT_EXPIRED)) return;
+    if (!native_game_image.post_input_expired) return;
     draw_load_readout();
     draw_postflight_tape();
     draw_postflight_variant();

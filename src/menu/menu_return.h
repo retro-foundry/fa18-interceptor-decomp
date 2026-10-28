@@ -10,7 +10,6 @@ enum MenuReturnPhase { MR_BYTE_TEST, MR_BYTE_STORE, MR_WORD_STORE,
     MR_CURSOR_INIT, MR_QUEUE_CODE, MR_CURSOR_NEXT };
 typedef struct {
     void (*consume)(void *context,enum MenuReturnChild child);
-    void (*observe)(void *context,enum MenuReturnPhase phase,uint32_t value,gaddr address);
     void *context;
 } MenuReturnHooks;
 void finish_menu_context_three(const MenuReturnHooks *hooks);

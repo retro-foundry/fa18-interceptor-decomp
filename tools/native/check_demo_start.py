@@ -47,7 +47,7 @@ def main():
         fixed_reference = run('fixed-reference', 1500, ['--demo', '--headless', '--timing', 'fixed'])
         assert fixed_reference[0]['scene_frames'] < original[0]['scene_frames'] * .6
         fixed = run('fixed', 1500, ['--demo', '--headless', '--timing', 'fixed',
-                                  '--render-hz', '120', '--aspect', '16:9'])
+                                  '--render-hz', '120'])
         assert fixed == fixed_reference, 'Demo RAM, original pixels, PCM or counters depend on render rate'
         window, _ = run('window', 12, ['--demo', '--hidden'])
         assert window['audio_device'] and window['scene_frames'] > 0

@@ -4,6 +4,7 @@
 /* Clipping against the view's side planes x = +-z and y = +-z. */
 
 #include "game/memory.h"
+#include "game/records.h"
 
 enum { CLIP_X = 0, CLIP_Y = 1 };
 
@@ -16,7 +17,7 @@ enum { CLIP_X = 0, CLIP_Y = 1 };
  * and y first moved one unit in, quotients rounded away from zero past
  * half; $C2EA5A, $C2EAD0, $C2EB4C, $C2EBC2) or truncated ($C2F0C6, $C2F0F4,
  * $C2F156, $C2F128). */
-int clip_to_view_plane(gaddr p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded);
+int clip_to_view_plane(const Point3 *p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded);
 
 /* The same on a point in hand, the crossing to `out` instead of
  * CLIP_POINT: -1 (and no crossing) when the rounded form finds the segment

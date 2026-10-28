@@ -4,13 +4,18 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "render/plot.h"
+#include "render/canvas.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
 void draw_view_marker(void) {
-    int16_t x = (int16_t)(0xA0 + rd_s16(SPAN_ORIGIN_Y)), y;
+    int16_t x = (int16_t)(0xA0 + native_game_image.span_origin_y), y;
 
     if (x <= 1 || x >= 0x13D) return;
-    y = (int16_t)(0x81 + rd_s16(REDRAW_STATE_WORD));
-    wr_u16(CURRENT_COLOUR, 8);
+    y = (int16_t)(0x81 + native_game_image.redraw_state_word);
+    native_game_image.current_colour = 8;
     plot_pixel_pair(x, y);
     plot_pixel_pair(x, (int16_t)(y + 1));
     plot_pixel_pair(x, (int16_t)(y + 2));
@@ -19,19 +24,22 @@ void draw_view_marker(void) {
 }
 
 void draw_gauge_bar(void) {
-    int16_t level = (int16_t)((rd_u16(GAUGE_SOURCE) & 0x7FFF) >> 10), x, y, row;
+    int16_t level = (int16_t)((native_game_image.gauge_source & 0x7FFF) >> 10), x, y, row;
 
-    if ((int8_t)rd_u8(GAUGE_REFRESH) > 0) {
-        wr_s16(GAUGE_SHOWN, level);
+    if ((int8_t)((uint8_t)native_game_image.gauge_refresh) > 0) {
+        native_game_image.gauge_shown = level;
     } else {
-        if (level == rd_s16(GAUGE_SHOWN)) return;
-        if (rd_u8(DISPLAY_FORCE) & 1) wr_s16(GAUGE_SHOWN, level);
+        if (level == native_game_image.gauge_shown) return;
+        if (((uint8_t)native_game_image.stream_skip) & 1) native_game_image.gauge_shown = level;
     }
-    x = (int16_t)(0x70 + rd_s16(SPAN_ORIGIN_Y));
-    if (x < -2 || x > 0x140) return;
-    y = (int16_t)(0xB4 + rd_s16(REDRAW_STATE_WORD));
+    x = (int16_t)(0x70 + native_game_image.span_origin_y);
+    /* C30954: the original draws nothing once the bar is panned to the edge; only a widescreen canvas exposes part of it. */
+    if (x <= 0 || x > 0x13C) {
+        if (!native_canvas_current() || x < -2 || x > 0x140) return;
+    }
+    y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
     for (row = 0; row < 22; row++, y--) {
-        wr_u16(CURRENT_COLOUR, level - 1 - row > 0 ? 4 : 0);
+        native_game_image.current_colour = level - 1 - row > 0 ? 4 : 0;
         if (x > 0 && x <= 0x13C) {
             plot_pixel_pair(x, y);
             plot_pixel_pair((int16_t)(x + 2), y);
@@ -49,7 +57,7 @@ void draw_gauge_bar(void) {
 typedef struct {
     int16_t x, y, points, shift;
     int clipped;
-    gaddr at;
+    const uint8_t *at;
 } Ring;
 
 static int ring_inside(const Ring *r, int16_t x, int16_t y) {
@@ -65,13 +73,13 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         int8_t dx, dy;
         int16_t x, y;
         if (forward) {
-            dx = (int8_t)rd_u8(r->at);
-            dy = (int8_t)rd_u8(r->at + 1);
+            dx = (int8_t)r->at[0];
+            dy = (int8_t)r->at[1];
             r->at += 2;
             if (dy < 0) return 1;
         } else {
-            dy = (int8_t)rd_u8(r->at - 1);
-            dx = (int8_t)rd_u8(r->at - 2);
+            dy = (int8_t)r->at[-1];
+            dx = (int8_t)r->at[-2];
             r->at -= 2;
             if (dx < 0) return 1;
         }
@@ -82,13 +90,13 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
     }
 }
 
-void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
+void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
     Ring r;
 
     r.x = x;
     r.y = y;
     r.points = points;
-    r.shift = rd_s16(SPAN_ORIGIN_Y);
+    r.shift = native_game_image.span_origin_y;
     r.at = outline;
     r.clipped = !(x > 14 && x < 0x132 && x > (int16_t)(0x63 + r.shift) && x < (int16_t)(0xDB + r.shift)
                   && y > 0x39 && y < 0x84);
@@ -101,14 +109,15 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
     ring_quarter(&r, 0, -1, -1);               /* upper left */
 }
 
-void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
-    int16_t shift = rd_s16(SPAN_ORIGIN_Y), px, py;
-    gaddr at = outline;
+void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline) {
+    int16_t shift = native_game_image.span_origin_y, px, py;
+    const uint8_t *at = outline;
     int8_t dx, dy;
 
     for (;;) { /* upper right */
-        dx = (int8_t)rd_u8(at);
-        dy = (int8_t)rd_u8(at + 1);
+        MarkOffset *at_ref = ((MarkOffset *)at);
+    dx = (int8_t)at_ref->dx;
+        dy = (int8_t)at_ref->dy;
         at += 2;
         if (dy < 0) break;
         dy = (int8_t)-dy;
@@ -118,15 +127,15 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y - 1);
     for (;;) { /* lower right, back up the table */
         at -= 2;
-        dy = (int8_t)rd_u8(at + 1);
-        dx = (int8_t)rd_u8(at);
+        dy = (int8_t)((MarkOffset *)at)->dy;
+        dx = (int8_t)((MarkOffset *)at)->dx;
         if (dx < 0) break;
         if (--steps < 0) goto found;
     }
     at += 2;
     for (;;) { /* lower left */
-        dx = (int8_t)rd_u8(at);
-        dy = (int8_t)rd_u8(at + 1);
+        dx = (int8_t)((MarkOffset *)at)->dx;
+        dy = (int8_t)((MarkOffset *)at)->dy;
         at += 2;
         if (dy < 0) break;
         dx = (int8_t)-dx;
@@ -136,8 +145,8 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y + 1);
     for (;;) { /* upper left */
         at -= 2;
-        dy = (int8_t)rd_u8(at + 1);
-        dx = (int8_t)rd_u8(at);
+        dy = (int8_t)((MarkOffset *)at)->dy;
+        dx = (int8_t)((MarkOffset *)at)->dx;
         if (dx < 0) return;
         dx = (int8_t)-dx;
         dy = (int8_t)-dy;
@@ -152,19 +161,19 @@ found:
 }
 
 void plot_symbol(int16_t x, int16_t y, int16_t large) {
-    gaddr shape;
+    const uint8_t *shape;
     if (!large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
         shape = SYMBOL_SMALL;
     } else {
-        if (!(rd_u16(STREAM_SKIP) & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
+        if (!(native_game_image.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
         shape = SYMBOL_LARGE;
     }
-    x = (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+    x = (int16_t)(x + native_game_image.span_origin_y);
     if (x < 10 || x > 0x136) return;
-    y = (int16_t)(y + rd_s16(REDRAW_STATE_WORD));
+    y = (int16_t)(y + native_game_image.redraw_state_word);
     for (;; shape += 2) {
-        int8_t dx = (int8_t)rd_u8(shape), dy = (int8_t)rd_u8(shape + 1);
+    int8_t dx = (int8_t)shape[0], dy = (int8_t)shape[1];
         if (!dx && !dy) break;
         plot_pixel((int16_t)(x + dx), (int16_t)(y + dy));
     }

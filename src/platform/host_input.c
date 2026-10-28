@@ -1,7 +1,6 @@
 /* SDL keyboard boundary shared by the playable entry and integration check. */
 #include "platform/host_input.h"
 #include "platform/window.h"
-#include "input/actions.h"
 int native_host_event(NativeFrontend *game,const SDL_Event *event,int recorded_input_only) {
     if(event->type==SDL_EVENT_QUIT) return 0;
     if(recorded_input_only) return 1;
@@ -27,5 +26,5 @@ void native_host_keyboard_event(NativeFrontend *game,const SDL_KeyboardEvent *ev
     if(key==SDLK_LEFT) key=276;
     if(key==SDLK_LSHIFT) key=304;
     if(key==SDLK_RSHIFT) key=303;
-    native_actions_keyboard(game,key,event->type==SDL_EVENT_KEY_DOWN);
+    native_frontend_event(game,key,event->type==SDL_EVENT_KEY_DOWN);
 }

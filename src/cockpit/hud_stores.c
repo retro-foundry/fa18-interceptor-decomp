@@ -4,8 +4,12 @@
 #include "game/globals.h"
 #include "render/plot.h"
 #include "render/render_line.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
-gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
+const GameWord *draw_stores_icon_stream(const GameWord *points, uint32_t *remaining) {
     uint32_t count = *remaining;
 
     for (;;) {
@@ -18,16 +22,14 @@ gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
         if (before <= 0) colour = 0;
         else if ((int32_t)count > 0 || (int8_t)count > 0) colour = 4;
         else colour = 1;
-        wr_u16(CURRENT_COLOUR, colour);
+        native_game_image.current_colour = colour;
 
-        x = rd_s16(points);
-        points += 2;
+        x = *points++;
         if (x < 0) break;
-        y = rd_s16(points);
-        points += 2;
-        x = (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+        y = *points++;
+        x = (int16_t)(x + native_game_image.span_origin_y);
         if (x <= 0 || x >= 0x13E) continue;
-        y = (int16_t)(y + rd_s16(REDRAW_STATE_WORD));
+        y = (int16_t)(y + native_game_image.redraw_state_word);
         draw_line_to_row(x, y, x, (int16_t)(y + 6), 0xC7);
         plot_pixel((int16_t)(x - 1), (int16_t)(y + 6));
         plot_pixel((int16_t)(x + 1), (int16_t)(y + 6));
@@ -37,33 +39,33 @@ gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
 }
 
 void draw_stores_icons(uint32_t count_state, uint8_t status) {
-    gaddr record;
+    ControlRecord *record;
     int16_t x;
     uint32_t count;
 
-    if (rd_s8(STORES_REDRAWS) <= 0) return;
-    wr_u8(STORES_REDRAWS, (uint8_t)(rd_u8(STORES_REDRAWS) - 1));
-    record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-    if (!(rd_u8(record + 0x62) & 0xF0)) return;
+    if (((int8_t)native_game_image.stores_redraws) <= 0) return;
+    native_game_image.stores_redraws = (uint8_t)(native_game_image.stores_redraws - 1);
+    record = control_record_at((int32_t)native_game_image.view_record);
+    if (!(record->object_type & 0xF0)) return;
 
-    wr_u32(LINE_STYLE, 0x000FFFFFu);
-    x = (int16_t)(0x44 + rd_s16(SPAN_ORIGIN_Y));
+    native_game_image.line_style = 0x000FFFFFu;
+    x = (int16_t)(0x44 + native_game_image.span_origin_y);
     if (x >= 0 && x <= 0x13F) {
-        int16_t y = (int16_t)(0xA3 + rd_s16(REDRAW_STATE_WORD));
-        status = (uint8_t)(rd_u8(record + 0x63) & 0xF0);
-        wr_u16(CURRENT_COLOUR, status == 0x10 ? 1 : 0);
+        int16_t y = (int16_t)(0xA3 + native_game_image.redraw_state_word);
+        status = (uint8_t)(record->weapon_state & 0xF0);
+        native_game_image.current_colour = status == 0x10 ? 1 : 0;
         plot_pixel(x, y);
-        if (status != 0x10) wr_u16(CURRENT_COLOUR, 4);
+        if (status != 0x10) native_game_image.current_colour = 4;
         plot_pixel(x, (int16_t)(y + 1));
     }
 
-    count = (count_state & 0xFFFFFF00u) | (rd_u8(record + 0x5F) >> 4);
+    count = (count_state & 0xFFFFFF00u) | (record->stores >> 4);
     if (status == 0x20) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(0xC309E2u, &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.stores_icons_high), &count);
 
-    count = (count & 0xFFFFFF00u) | (rd_u8(record + 0x5F) & 15);
+    count = (count & 0xFFFFFF00u) | (record->stores & 15);
     if (status == 0x30) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(0xC309ECu, &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.stores_icons_low), &count);
 }

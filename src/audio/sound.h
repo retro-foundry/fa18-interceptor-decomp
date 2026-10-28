@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_AUDIO_H
 #define FA18_GAME_AUDIO_H
+#include "audio/audio_records.h"
 
 #include "game/memory.h"
 
@@ -28,23 +29,19 @@ enum { AUD_PERIOD = 0x06, AUD_VOLUME = 0x08 };
 /* C501E0's game-side output calculation. The destination is the channel
  * descriptor's output identity; the platform owns publication. */
 typedef struct { int16_t period, volume; } VoiceOutput;
-typedef void (*VoiceOutputSink)(void *context, gaddr destination, VoiceOutput output);
-VoiceOutput voice_output_levels(gaddr voice);
+typedef void (*VoiceOutputSink)(void *context, uint32_t destination, VoiceOutput output);
+VoiceOutput voice_output_levels(Voice *voice);
 void advance_voice_channels(VoiceOutputSink publish, void *context);
 
 /* C500D8's buffer-request handler. The original slot/repetition/link
  * changes remain game state; publication belongs to the host. */
 typedef struct {
-    gaddr samples;
+    const int8_t *samples; /* the voice's PCM bytes, range-checked in the game image */
     uint32_t bytes;
     VoiceOutput output;
     int active;
 } VoiceSample;
 VoiceSample request_voice_sample(unsigned channel);
-
-/* Write a voice's period and volume to its channel, limiting the period to
- * what Paula can play and the volume to the master volume. */
-void set_voice_output(gaddr channel, gaddr voice);
 
 /* Move the master volume a quarter step toward its target while a fade is
  * active. */
@@ -65,7 +62,7 @@ enum { VOICE_LOOP_COUNTERS = 0x24, VOICE_DELAY = 0x2C, VOICE_PROGRAM = 0x30, VOI
 
 /* Advance a voice program; when it ends, free `slot` and request channel
  * service to stop its samples. */
-void step_voice_program(gaddr voice, gaddr slot, int channel);
+void step_voice_program(Voice *voice, uint8_t **slot, int channel);
 
 /* Free the voice slot and request channel service. */
 void free_voice(int channel);
@@ -143,10 +140,5 @@ void play_status_tone(void);
 
 /* play_status_tone unless a context runs ($C33186). */
 void play_status_tone_outside_context(void);
-
-/* The PAL interrupt server's work ($C50158): for each channel with a
- * voice, step its program, write it to Paula, and apply its period and
- * volume slides, each stopping when its tick count runs out. */
-void update_voices(void);
 
 #endif

@@ -1,13 +1,20 @@
 #ifndef FA18_FLIGHT_GEOMETRY_H
 #define FA18_FLIGHT_GEOMETRY_H
+#include "game/records.h"
 #include "game/memory.h"
+#include "world/placement_records.h"
 /* Working values retain original byte/word halves during mixed-width record,
  * scene and geometry operations. Consumers return all changed working values. */
 enum GeometryValue { FG_PRIMARY,FG_DETAIL,FG_X,FG_Y,FG_Z,FG_RATE_X,FG_RATE_Y,FG_RATE_Z,
     FG_ROOT,FG_RECORD,FG_GEOMETRY,FG_SCENE,FG_TABLE,FG_FACE };
 typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
-    gaddr root,record,geometry,scene,table,face;
+    uint8_t *root;
+    ControlRecord *record;
+    uint8_t *geometry;
+    uint8_t *scene;
+    uint8_t *table;
+    PlacementEntry *face;
     int child_equal;
 } GeometryState;
 enum GeometryChild { FG_ZONE_FAULT,FG_ZONE_PLACE,FG_LOWER_FACES,FG_DETAIL_FACES };
@@ -26,17 +33,10 @@ enum GeometryPhase {
 };
 typedef struct {
     GeometryState (*consume)(void *context,enum GeometryChild child);
-    void (*observe)(void *context,enum GeometryPhase phase,enum GeometryValue field,uint32_t value,uint32_t operand);
-    gaddr (*frame)(void *context);
     GeometryState (*restored)(void *context);
-    gaddr (*stack)(void *context);
     void *context;
 } GeometryHooks;
-void record_position_history_complete(GeometryState w,const GeometryHooks *h);
-void check_record_zone_exit_complete(GeometryState w,const GeometryHooks *h);
 enum ZoneExitPhase { ZONE_BEGIN, ZONE_AFTER_FAULT, ZONE_AFTER_PLACE, ZONE_COMPLETE };
 typedef struct { GeometryState work; enum ZoneExitPhase phase; } ZoneExitFrame;
 int advance_record_zone_exit(ZoneExitFrame *frame,const GeometryHooks *hooks);
-void update_candidate_record_complete(GeometryState w,const GeometryHooks *h);
-void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHooks *h);
 #endif

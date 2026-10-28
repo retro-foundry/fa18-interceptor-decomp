@@ -15,16 +15,14 @@ void pack_display_value(void);
 /* Write `count` decimal digits of `value` backwards, ending just before
  * `end`; unless `keep_zeros`, leading zeros (not the last digit) become
  * spaces. Returns the address of the first digit. */
-gaddr format_decimal(gaddr end, uint32_t value, int count, int keep_zeros);
+uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros);
 
 /* Print `value` in decimal into the `width`-character field that ends at
  * field + offset + width, blanking leading zeros. */
-void print_number(gaddr field, int16_t offset, uint32_t value, int8_t width);
+void print_number(uint8_t *field, int16_t offset, uint32_t value, int8_t width);
 
 /* DISPLAY_VALUE = the eight packed BCD digits of DISPLAY_VALUE_BCD. */
 void unpack_display_value(void);
-/* $C25A00: DBRA-add the selected table weight into the packed-nibble total. */
-uint32_t add_repeated_nibble_weight(gaddr table_word, uint16_t repeats, uint32_t total);
 
 /* The date line ($C24E2C): from the mode table's +$08 long / 3600 (DIVU),
  * the month name (bits 5-6, capped at $7F) copied reversed into DATE_LINE

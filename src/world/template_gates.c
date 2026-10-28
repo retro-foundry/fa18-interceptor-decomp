@@ -4,38 +4,36 @@
 #include "game/fault.h"
 #include "game/globals.h"
 #include "game/memory.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
+#include "world/template_cells.h"
 
-static const gaddr directory[3] = {TEMPLATE_SELECTOR_X, TEMPLATE_SELECTOR_Y, TEMPLATE_SELECTOR_Z};
-static const gaddr gates[3] = {TEMPLATE_GATES_X, TEMPLATE_GATES_Y, TEMPLATE_GATES_Z};
+static uint8_t *gates(int axis) { return ((axis == 0) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_x) : ((axis == 1) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_y) : (uint8_t *)((uint8_t *)&native_game_image.template_gates_z))); }
 
 void build_template_bit_gates(void) {
     int axis, row;
 
     for (axis = 0; axis < 3; ++axis)
         for (row = 0; row < 2048; row += 4)
-            wr_u32(gates[axis] + (gaddr)row, 0);
+            *(GameLong *)(gates(axis) + row) = 0;
 
     for (axis = 0; axis < 3; ++axis) {
         for (row = 0; row < 128; ++row) {
-            int16_t relative = rd_s16(directory[axis] + (gaddr)(2 * row));
-            gaddr list;
-            int16_t bytes;
-            uint32_t n, i;
+            const TemplateCellSet *set = template_directory[axis][row];
 
-            if (relative <= 0) {
-                wr_u16(0xC4599Eu, (uint16_t)(0x43 + axis));
+            if (!set) {
+                native_game_image.error_code = (uint16_t)(0x43 + axis);
                 fault_hook();
                 return;
             }
-            list = directory[axis] + (gaddr)(int32_t)relative;
-            bytes = rd_s16(list);
-            if (bytes < 0) continue;
-            n = (uint16_t)((uint16_t)(bytes >> 1) - 1u);
-            for (i = 0; i <= n; ++i) {
-                uint16_t bit = rd_u16(list + 2 + (gaddr)(2 * i));
+            for (int16_t i = 0; i < set->count; ++i) {
+                uint16_t bit = (uint16_t)set->keys[i];
                 int16_t word_offset = (int16_t)bit >> 5;
-                gaddr at = gates[axis] + (gaddr)(16 * row + 4 * word_offset);
-                wr_u32(at, rd_u32(at) | (1u << (bit & 31u)));
+                uint8_t *at = gates(axis) + (16 * row + 4 * word_offset);
+                uint32_t *at_ref = ((uint32_t *)at);
+                (*at_ref) = (*at_ref) | (1u << (bit & 31u));
             }
         }
     }

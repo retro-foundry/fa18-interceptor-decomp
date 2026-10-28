@@ -3,9 +3,11 @@
 
 #include "game/globals.h"
 #include "game/memory.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 int16_t bound_span(int16_t *position, int16_t limit, int32_t *cursor) {
-    int16_t origin = rd_s16(SPAN_ORIGIN);
+    int16_t origin = ((int16_t)native_game_image.span_origin);
     int16_t start = (int16_t)(*position + origin);
     int16_t remaining;
 

@@ -3,6 +3,9 @@
 #include "input/command_publication.h"
 #include "cockpit/cockpit.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 static uint16_t last_row_for_mode(int8_t mode) {
     if (mode < 3 || mode == 10 || mode == 11) return 0x90;
@@ -15,62 +18,46 @@ void queue_view_key(uint8_t raw) {
 }
 ViewKeyResult queue_view_key_result(uint8_t raw) {
     request_cockpit_redraw();
-    const uint8_t mode=rd_u8(VIEW_MODE); /* C1BA8C, before publication. */
-    wr_u16(LINE_LAST_ROW, last_row_for_mode((int8_t)mode));
+    const uint8_t mode=native_game_image.view_mode; /* C1BA8C, before publication. */
+    native_game_image.line_last_row = last_row_for_mode((int8_t)mode);
     const CommandPublicationResult publication=publish_command_event_result(raw,NULL);
     return (ViewKeyResult){mode,publication.queued,publication.translated_index};
 }
 
-int drop_lost_selection(void) {
-    return drop_lost_selection_result().published;
-}
 SelectionCleanupResult drop_lost_selection_result(void) {
-    gaddr record;
-    if (!rd_u16(TARGET_RECORD)) return (SelectionCleanupResult){0};
-    record = CONTROL_RECORDS + (gaddr)((uint32_t)(int32_t)rd_s16(TARGET_RECORD) << 9);
-    if (rd_u16(record) & 0x40) return (SelectionCleanupResult){0};
-    wr_u16(TARGET_RECORD, 0);
-    wr_u16(VIEW_RECORD, 0);
-    wr_u8(UPDATE_MASK, 0xFF);
-    if (rd_u8(CONTEXT_SELECT)) return (SelectionCleanupResult){0};
-    wr_u8(VIEW_MODE, 0);
-    wr_u16(SPAN_ORIGIN, 0);
-    wr_u16(SPAN_ORIGIN_Y, 0);
+    ControlRecord *record;
+    if (!native_game_image.target_record) return (SelectionCleanupResult){0};
+    record = control_record_at((int32_t)((int32_t)((uint32_t)(int32_t)((int16_t)native_game_image.target_record) << 9)));
+    if (record->head & 0x40) return (SelectionCleanupResult){0};
+    native_game_image.target_record = 0;
+    native_game_image.view_record = 0;
+    native_game_image.update_mask = 0xFF;
+    if (native_game_image.context_select) return (SelectionCleanupResult){0};
+    native_game_image.view_mode = 0;
+    native_game_image.span_origin = 0;
+    native_game_image.span_origin_y = 0;
     return (SelectionCleanupResult){.published=1,.view=queue_view_key_result(0)};
 }
 
 /* PLAYER_STICK fields: bits 0-1 throttle, 2-3 stick X, 4-5 stick Y. */
 static void set_stick_bits(uint8_t keep, uint8_t value) {
-    wr_u8(PLAYER_STICK, (uint8_t)((rd_u8(PLAYER_STICK) & keep) | value));
+    native_game_image.control[0].controls = (uint8_t)((native_game_image.control[0].controls & keep) | value);
 }
 
 void set_throttle_input(uint8_t value) { set_stick_bits(0xFC, value); }
 
 void release_throttle_keys(void) {
-    wr_u8(FUNCTION_KEY_LEVEL, 0);
+    native_game_image.function_key_level = 0;
     set_throttle_input(THROTTLE_HOLD);
 }
 
 void set_stick_y(uint8_t value) {
-    wr_u8(STICK_Y, value);
-    if (rd_u8(PAUSE_A) || rd_u8(CONTEXT_STARTED)) set_stick_bits(0xCF, value);
+    native_game_image.stick_y = value;
+    if (native_game_image.pause_a || native_game_image.context_started) set_stick_bits(0xCF, value);
 }
 
 void set_stick_x(uint8_t value) {
-    wr_u8(STICK_X, value);
-    if (rd_u8(PAUSE_A) || rd_u8(CONTEXT_STARTED)) set_stick_bits(0xF3, value);
+    native_game_image.stick_x = value;
+    if (native_game_image.pause_a || native_game_image.context_started) set_stick_bits(0xF3, value);
 }
 
-void check_typed_code(void) {
-    gaddr expected = EXPECTED_CODE, typed = KEY_TRANSLATED;
-    int16_t left = (int16_t)(rd_s16(EXPECTED_LENGTH) + 2);
-    do {
-        int8_t want = (int8_t)rd_u8(expected++);
-        if (want <= 0) break;
-        if ((uint8_t)want != rd_u8(typed++)) {
-            wr_u8(CONTEXT_REQUEST, 0xFF);
-            return;
-        }
-    } while (left-- != 0);
-    wr_u8(CONTEXT_REQUEST, 1);
-}

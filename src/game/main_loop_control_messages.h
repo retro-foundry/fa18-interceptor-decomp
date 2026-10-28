@@ -8,9 +8,15 @@ enum MainControlChild {
     MC_GLYPH_FIRST,MC_GLYPH_SECOND,MC_GLYPH_THIRD,MC_GLYPH_FOURTH
 };
 /* Values reloaded from real child outputs. Cursors and glyph inputs remain
- * meaningful domain values; full register halves and CCR stay in the adapter. */
+ * meaningful domain values; full register halves and CCR stay in the adapter.
+ * lookup, positions and text are host pointers; the live and restart cursors in game RAM hold their game addresses
+ * (converted on load and store). glyph and planes are host pointers; origin stays a game
+ * value because it is added to as an offset. */
 typedef struct {
-    gaddr lookup,positions,text,glyph,origin,planes;
+    uint8_t *lookup,*positions,*text;
+    const uint8_t *glyph;
+    const GameLong *planes;
+    uint32_t origin;
     uint32_t control,character,offset,style,colour;
 } MessageWorking;
 enum MainControlPhase {
@@ -31,12 +37,13 @@ enum MainControlPhase {
 };
 typedef struct {
     MessageWorking (*consume)(void *context,enum MainControlChild child);
-    void (*observe)(void *context,enum MainControlPhase phase,uint32_t value,uint32_t other);
     void *context;
     /* Native callers pass game values directly, with no register observer. */
     MessageWorking (*consume_values)(void *context,enum MainControlChild child,MessageWorking work);
 } MainControlHooks;
-void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h);
+/* The record children (MC_BEGIN_RECORD, MC_ADVANCE_RECORD) receive the loop index in work.offset
+ * through consume_values. */
+void advance_main_loop_control_records(const MainControlHooks *h);
 /* C32CEE can assign a character or glyph address consumed by the following
  * pending-input parent. Only the low byte is part of that publication contract.
  * Delay/no-message exits preserve the caller's value rather than define zero. */

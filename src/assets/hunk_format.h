@@ -19,7 +19,6 @@ typedef struct { AmigaHunkSegment *segments; uint32_t count; } AmigaHunks;
 
 int amiga_hunks_parse(AmigaHunks *, const uint8_t *, size_t);
 void amiga_hunks_free(AmigaHunks *);
-int amiga_hunk_pointer(const AmigaHunks *, uint32_t, uint32_t, uint32_t *, uint32_t *);
 static inline uint16_t amiga_be16(const uint8_t *p) { return (uint16_t)(p[0] << 8 | p[1]); }
 static inline uint32_t amiga_be32(const uint8_t *p) {
     return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];

@@ -25,14 +25,6 @@ enum SelectorOriginPhase {
 };
 typedef struct { uint32_t component[3]; } SelectorOriginTriple;
 typedef struct {
-    /* Magnitude tests carry value/limit/shift; matrix stages carry the
-     * source record/table and byte selectors. Observe never supplies game
-     * outputs: the domain owns every candidate, origin and policy write. */
-    enum SelectorOriginPhase phase;
-    gaddr address;
-    uint32_t value, previous, parameter;
-} SelectorOriginEvent;
-typedef struct {
     /* MATRIX children consume three signed word inputs, using the current
      * ORIGIN_DETAIL_INDEX and prepared matrix state. NORMALIZE consumes the
      * reduced delta with the source scale 0x200 and returns its new triple.
@@ -40,11 +32,10 @@ typedef struct {
      * The observer is the optional CPU proof adapter, removed in stage F. */
     SelectorOriginTriple (*consume)(void *context, enum SelectorOriginChild child,
                                    const SelectorOriginTriple *inputs);
-    void (*observe)(void *context, const SelectorOriginEvent *event);
     void *context;
 } SelectorOriginHooks;
 
 void publish_selector_origin(const SelectorOriginHooks *hooks);
 void select_origin_control_record(const SelectorOriginHooks *hooks);
-void load_origin_candidate_preset(const SelectorOriginHooks *hooks, gaddr preset);
+void load_origin_candidate_preset(const SelectorOriginHooks *hooks, const SelectorOriginTriple *preset);
 #endif

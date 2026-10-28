@@ -9,24 +9,28 @@
 #include "render/plot.h"
 #include "render/render_line.h"
 #include "render/render_polygon.h"
-#ifdef FA18_NATIVE
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include "render/canvas.h"
-#endif
+#include "game/game_image.h"
+#include "game/stream.h"
 
-int project_view_point(int16_t x, int16_t y, int16_t depth) {
+/* 1 accepted, 0 refused with the flags clear ($C2EC70/$C2ED6C), -1 refused at
+ * $C2EC82, whose MOVE.L #-1 leaves the negative flag that makes a model
+ * command stream give up (BLT after the dispatch at $C1F944). */
+static int project_view_point_flags(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
-        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {wr_u32(PROJECTED_PAIR,0xffffffffu);return 0;}
-        wr_s16(PROJECTED_PAIR,sx);wr_s16(PROJECTED_PAIR+2,sy);return 1;
+        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.x = -1;native_game_image.projected_pair.y = -1;return 0;}
+        native_game_image.projected_pair.x = sx;native_game_image.projected_pair.y = sy;return 1;
     }
-#endif
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
-        wr_u32(PROJECTED_PAIR, 0xFFFFFFFFu);
-        return 0;
+        native_game_image.projected_pair.x = -1; native_game_image.projected_pair.y = -1;
+        return -1;
     }
     if (depth <= 0) {
-        wr_u16(ERROR_CODE, 0x1B);
+        native_game_image.error_code = 0x1B;
         fault_hook();
         return 0;
     }
@@ -38,21 +42,26 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     else if (sy >= 180) sy = 179;
     sx = (int16_t)(319 - sx);
     sy = (int16_t)(180 - sy);
-    if (sy > rd_s16(LINE_LAST_ROW)) {
-        wr_u32(PROJECTED_PAIR, 0xFFFFFFFFu);
-        return 0;
+    if (sy > ((int16_t)native_game_image.line_last_row)) {
+        native_game_image.projected_pair.x = -1; native_game_image.projected_pair.y = -1;
+        return -1;
     }
-    wr_u16(PROJECTED_PAIR, (uint16_t)sx);
-    wr_u16(PROJECTED_PAIR + 2, (uint16_t)sy);
+    native_game_image.projected_pair.x = (uint16_t)sx;
+    native_game_image.projected_pair.y = (uint16_t)sy;
     return 1;
 }
 
-int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
+int project_view_point(int16_t x, int16_t y, int16_t depth) {
+    return project_view_point_flags(x, y, depth) > 0;
+}
+
+int project_view_point_mode_flags(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius) {
     int16_t px, py;
-    if (!project_view_point(x, y, depth)) return 0;
-    px = rd_s16(PROJECTED_PAIR);
-    py = rd_s16(PROJECTED_PAIR + 2);
+    int shown = project_view_point_flags(x, y, depth);
+    if (shown <= 0) return shown;
+    px = native_game_image.projected_pair.x;
+    py = native_game_image.projected_pair.y;
     if (mode >= 0) {
         int16_t block = (int16_t)(0x30 >> (mode >= 16 ? 15 : mode));
         int16_t pair = (int16_t)(0x50 >> (mode >= 16 ? 15 : mode));
@@ -70,12 +79,9 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
     }
 }
 
-void draw_display_stream_point(uint32_t stream, int16_t mode,
-                               int16_t size, int16_t radius) {
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)rd_s16(stream);
-    wr_u16(CURRENT_COLOUR, rd_u16(stream + 2));
-    project_view_point_mode(rd_s16(point), rd_s16(point + 2),
-                            rd_s16(point + 4), mode, size, radius);
+int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
+                            int16_t mode, int16_t size, int16_t radius) {
+    return project_view_point_mode_flags(x, y, depth, mode, size, radius) > 0;
 }
 
 void draw_fixed_matrix_mark(void) {
@@ -83,13 +89,13 @@ void draw_fixed_matrix_mark(void) {
     int16_t result[3];
     int row;
     for (row = 0; row < 3; row++) {
-        gaddr m = VIEW_ANGLE_MATRIX + (gaddr)(row * 6);
-        uint32_t sum = (uint32_t)((int32_t)point[0] * rd_s16(m));
-        sum += (uint32_t)((int32_t)point[1] * rd_s16(m + 2));
-        sum += (uint32_t)((int32_t)point[2] * rd_s16(m + 4));
+        MatrixRow *m = ((MatrixRow *)&native_game_image.view_angle_matrix) + row;
+        uint32_t sum = (uint32_t)((int32_t)point[0] * m->x);
+        sum += (uint32_t)((int32_t)point[1] * m->y);
+        sum += (uint32_t)((int32_t)point[2] * m->z);
         result[row] = (int16_t)((int32_t)sum >> 8);
     }
-    wr_u16(CURRENT_COLOUR, 9);
+    native_game_image.current_colour = 9;
     project_view_point_mode(result[0], result[1], result[2], -4,
                             0, 8);
 }
@@ -99,10 +105,10 @@ static int16_t shift_word(int16_t value, int16_t count) {
     return bits >= 16 ? 0 : (int16_t)((uint16_t)value << bits);
 }
 
-void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
-    int16_t x = shift_word(rd_s16(point), shift);
-    int16_t y = shift_word(rd_s16(point + 2), shift);
-    int16_t z = shift_word(rd_s16(point + 4), shift);
+void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t radius) {
+    int16_t x = shift_word(point_ref->x, shift);
+    int16_t y = shift_word(point_ref->y, shift);
+    int16_t z = shift_word(point_ref->z, shift);
     int16_t ax = x < 0 ? (int16_t)-x : x;
     int16_t ay = y < 0 ? (int16_t)-y : y;
     int16_t az = z < 0 ? (int16_t)-z : z;
@@ -117,10 +123,11 @@ void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
     project_view_point_mode(x, y, z, -4, 0, shown);
 }
 
-void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)rd_s16(stream);
-    wr_u16(CURRENT_COLOUR, rd_u16(stream + 2));
-    draw_scaled_view_circle(point, shift, rd_s16(stream + 4));
+void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
+    const GameWord *words = (const GameWord *)stream;
+    Point3 *point = (Point3 *)(DISPLAY_VERTEX_BASE + (int32_t)words[0]);
+    native_game_image.current_colour = (uint16_t)words[1];
+    draw_scaled_view_circle(point, shift, words[2]);
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each
@@ -129,16 +136,17 @@ void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
 #define SHAPE_POINT_SETS 0xC2D03Eu
 #define SHAPE_POINT_LISTS 0xC2CEBEu
 
-typedef struct { gaddr offsets, colours; int parts; } ShapeKind;
+typedef struct { const int8_t *offsets;
+ const uint8_t *colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
-    ShapeKind k = {0xC2CF6Eu, 0xC2D001u, 12};
+    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind1), ((uint8_t *)&native_game_image.marker_colours_kind1), 12};
     if (kind <= 1) return k;
-    if (kind == 2) { k.colours = 0xC2D00Du; return k; }
-    if (kind == 3) { k.offsets = 0xC2CFE3u; k.colours = 0xC2D019u; k.parts = 9; return k; }
-    if (kind == 4) { k.offsets = 0xC2CFBCu; k.colours = 0xC2D025u; return k; }
-    k.offsets = 0xC2CF95u;
-    k.colours = 0xC2D031u;
+    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.marker_colours_kind2); return k; }
+    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind3); k.colours = ((uint8_t *)&native_game_image.marker_colours_kind3); k.parts = 9; return k; }
+    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind4); k.colours = ((uint8_t *)&native_game_image.marker_colours_kind4); return k; }
+    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.marker_offsets_kind5);
+    k.colours = ((uint8_t *)&native_game_image.marker_colours_kind5);
     return k;
 }
 
@@ -148,22 +156,20 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
     x = (int16_t)(x >> shift);
     y = (int16_t)(y >> shift);
     z = (int16_t)(z >> shift);
-    vx = (int16_t)((int32_t)((uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX) * x) +
-                             (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 2) * y) +
-                             (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 4) * z)) >> 8);
-    vy = (int16_t)((int32_t)((uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 6) * x) +
-                             (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 8) * y) +
-                             (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 10) * z)) >> 8);
+    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][0] * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][1] * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][2] * z)) >> 8);
+    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m[1][0] * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[1][1] * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[1][2] * z)) >> 8);
     {
-        int32_t depth = (int32_t)((uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 12) * x) +
-                                  (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 14) * y) +
-                                  (uint32_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX + 16) * z)) >> 8;
+        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m[2][0] * x) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[2][1] * y) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[2][2] * z)) >> 8;
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }
-#ifdef FA18_NATIVE
     if(native_canvas_current()) return native_canvas_project(vx,vy,vz,89,sx,sy);
-#endif
     if (vx > vz || (int16_t)-vx > vz || vy > vz || (int16_t)-vy > vz) return 0;
     *sx = (int16_t)((int32_t)vx * 160 / vz + 160);
     if (*sx < 0) *sx = 0;
@@ -180,38 +186,39 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
     ShapeKind k = shape_kind(kind);
     int drawn = 0, part;
 
-    wr_u16(POLY_VERTICES, 3);
+    native_game_image.poly_vertex_words[0] = 3;
     for (part = k.parts - 1; part >= 0; part--) {
-        gaddr offset = k.offsets + (gaddr)(3 * part), points;
-        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)rd_u8(offset) * scale) >> shift));
-        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)rd_u8(offset + 1) * scale) >> shift));
-        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)rd_u8(offset + 2) * scale) >> shift));
-        uint16_t set = rd_u16(SHAPE_POINT_SETS + (gaddr)(2 * part + 2 * scale));
-        gaddr out = POLY_VERTICES + 2;
+        const int8_t *offset_bytes = k.offsets + 3 * part;
+        Point3 *points;
+        int16_t px = (int16_t)(x + (int16_t)((int16_t)(offset_bytes[0] * scale) >> shift));
+        int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
+        int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
+        uint16_t set = native_game_image.shape_point_sets[part + scale];
+        Point2 *out = (((Point2 *)(((uint8_t *)native_game_image.poly_vertex_words) + (2))));
         int visible = 1;
 
-        wr_u16(CURRENT_COLOUR, kind ? rd_u8(k.colours + (gaddr)part) : 13);
-        points = rd_u32(SHAPE_POINT_LISTS + (gaddr)set);
+        native_game_image.current_colour = kind ? k.colours[part] : 13;
+        points = ((Point3 *)*(GamePointer *)((uint8_t *)native_game_image.shape_point_lists + (int32_t)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {
-                dx = rd_s16(points);
-                dy = rd_s16(points + 2);
-                dz = rd_s16(points + 4);
-                points += 6;
+                dx = points->x;
+                dy = points->y;
+                dz = points->z;
+                ++points;
             }
             if (!shape_point((int16_t)(dx + px), (int16_t)(dy + py), (int16_t)(dz + pz), shift, &sx, &sy)) {
                 visible = 0;
                 break;
             }
-            wr_u16(out, (uint16_t)sx);
-            wr_u16(out + 2, (uint16_t)sy);
-            out += 4;
-        } while (kind != 3 && out < POLY_VERTICES + 14);
+            out->x = (uint16_t)sx;
+            out->y = (uint16_t)sy;
+            ++out;
+        } while (kind != 3 && native_address((uint32_t)(uintptr_t)(out)) < POLY_VERTICES + 14);
         if (!visible) continue;
-        if (kind == 0) draw_line(rd_s16(POLY_VERTICES + 2), rd_s16(POLY_VERTICES + 4), rd_s16(POLY_VERTICES + 6),
-                                 rd_s16(POLY_VERTICES + 8));
-        else if (kind == 3) draw_filled_circle(rd_s16(POLY_VERTICES + 2), rd_s16(POLY_VERTICES + 4), radius);
+        if (kind == 0) draw_line(native_game_image.poly_vertex_words[1], native_game_image.poly_vertex_words[2], native_game_image.poly_vertex_words[3],
+                                 native_game_image.poly_vertex_words[4]);
+        else if (kind == 3) draw_filled_circle(native_game_image.poly_vertex_words[1], native_game_image.poly_vertex_words[2], radius);
         else draw_polygon();
         drawn = 1;
     }

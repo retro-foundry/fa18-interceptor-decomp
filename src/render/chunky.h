@@ -30,36 +30,36 @@ void native_chunky_detach(NativeChunky *output);
 void native_chunky_storage_bind(NativeStorage *storage);
 NativeChunky *native_chunky_current(void);
 void native_chunky_copy(NativeChunky *destination,const NativeChunky *source);
-int native_chunky_screen_range(uint32_t address,size_t bytes);
-int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes);
+int native_chunky_screen_range(const void *address,size_t bytes);
+int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned bytes);
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 /* Complete three-pixel cells without bound text coverage. Zero retains the
  * scalar owner for component-layout, source or destination exceptions. */
-int native_chunky_glyph3(uint32_t glyph,uint32_t destination,int shift,int rows,int clear,int inverse);
+int native_chunky_glyph3(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int clear,int inverse);
 /* Source bits cover eight pixels; the same source and component exceptions
  * retain the scalar owner. Call only without bound text coverage. */
-int native_chunky_glyph8(uint32_t glyph,uint32_t destination,int shift,int rows,int draw);
+int native_chunky_glyph8(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int draw);
 #endif
 /* Ordered masked words from complete checked CPU views. A NULL pattern
  * means all mask bits; source row steps and +/-2 word steps stay inside
  * those live views. Declines overlapping component layouts/page spills. */
-int native_chunky_mask_rows(uint32_t destination,const uint8_t *mask,const uint8_t *pattern,
+int native_chunky_mask_rows(uint8_t *destination,const uint8_t *mask,const uint8_t *pattern,
     unsigned words,unsigned rows,int destination_row,int mask_row,int pattern_row,int word_step,int set);
-int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits);
+int native_chunky_read(const uint8_t *address,unsigned bytes,uint32_t *bits);
 void native_chunky_clear(void);
 void native_chunky_publish(struct NativeFrontend *game);
 void native_chunky_changed(NativeChunky *output,unsigned page);
 void native_chunky_world_target(struct NativeFrontend *game);
-int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride);
+int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,unsigned words,unsigned rows,int stride);
 /* C309B6/C30EAA's four unshifted $0FCE planes, composed together. Returns
  * zero when these addresses are not one owned indexed page. */
-int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint32_t destinations[4],
+int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4],uint8_t *const destinations[4],
     unsigned words,unsigned rows,int source_stride,int destination_stride);
 /* One original Bresenham walk for all enabled colour components. */
-int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned enabled,uint8_t colour);
+int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned enabled,uint8_t colour);
 /* Original single/pair/square masks, applied to all enabled components at
  * once. Invalid planes/row spill return zero before changing any pixels. */
-int native_chunky_points(const uint32_t planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle);
+int native_chunky_points(uint8_t *const planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle);
 /* Skip only bitmap work aimed at an owned image during simulation catch-up. */
-int native_chunky_skip_raster(uint32_t destination);
+int native_chunky_skip_raster(const void *destination);
 #endif

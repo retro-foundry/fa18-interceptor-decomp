@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_CONTEXT_REFRESH_H
 #define FA18_GAME_CONTEXT_REFRESH_H
+#include "game/records.h"
 #include "game/memory.h"
 
 enum ContextRefreshChild {
@@ -14,14 +15,7 @@ enum ContextRefreshPhase {
     CONTEXT_REFRESH_RESTORE, CONTEXT_REFRESH_RENDER_CALL, CONTEXT_REFRESH_DONE
 };
 typedef struct {
-    enum ContextRefreshPhase phase;
-    uint32_t value, x, z;
-    gaddr record;
-    unsigned bit, shift;
-} ContextRefreshEvent;
-typedef struct {
     void (*consume)(void *context, enum ContextRefreshChild child);
-    void (*observe)(void *context, const ContextRefreshEvent *event);
     void *context;
 } ContextRefreshHooks;
 /* Complete C1C860. The semantic frame-gate observations describe its caller

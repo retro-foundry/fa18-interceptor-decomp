@@ -1,0 +1,102 @@
+diff --git a/src/diagnostics/practice_bot.c b/src/diagnostics/practice_bot.c
+index 203a699..ed9bc3b 100644
+--- a/src/diagnostics/practice_bot.c
++++ b/src/diagnostics/practice_bot.c
+@@ -8,6 +8,7 @@
+ #include "game/game_image.h"
+ #include "game/records.h"
+ #include "menu/menu.h"
++#include "input/player_input.h"
+ #include "flight/flight.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -15,10 +16,10 @@
+ #include <math.h>
+ 
+ enum { KEY_UP=273,KEY_DOWN=274,KEY_RIGHT=275,KEY_LEFT=276,KEY_F8=289,KEY_THROTTLE_UP=61,KEY_THROTTLE_DOWN=45,KEY_TRIGGER=13,KEY_SPACE=32,KEY_GEAR='g' };
+-enum { MODE_PRACTICE=125,LEAD_RECORD=4,AIRBORNE_FT=30,OUT_OF_REACH=4000,HISTORY=600,REPOSITION_WAIT=60,TRIGGER_WAIT=60,MSG_TRIGGER_FIRST=0x2e,MSG_TRIGGER_LAST=0x34 };
++enum { MODE_PRACTICE=125,LEAD_RECORD=4,AIRBORNE_FT=30,OUT_OF_REACH=4000,HISTORY=600,LOST_FT=1500,THROTTLE_BAND=1,REPOSITION_WAIT=60,TRIGGER_WAIT=60,MSG_TRIGGER_FIRST=0x2e,MSG_TRIGGER_LAST=0x34 };
+ 
+-typedef struct { int32_t x,y,z; int pitch,roll,throttle; uint16_t heading; } Track;
+-static struct { Track track[HISTORY]; int gear_up,started; int my_ground,lead_ground; unsigned last_iteration,decisions,last_return,last_trigger; uint8_t held[6]; int log_started,log_phase,pmin,pmax,rmin,rmax,alt0; uint16_t hd0; unsigned t0; } bot;
++typedef struct { int32_t x,y,z; int pitch,roll,throttle; uint16_t heading; uint8_t controls; } Track;
++static struct { Track track[HISTORY]; int gear_up,started,calibrated; unsigned delay; int my_ground,lead_ground; unsigned last_iteration,decisions,last_return,last_trigger; uint8_t held[6]; int log_started,log_phase,pmin,pmax,rmin,rmax,alt0; uint16_t hd0; unsigned t0; } bot;
+ static const int held_keys[6]={KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_LEFT,KEY_THROTTLE_UP,KEY_THROTTLE_DOWN};
+ 
+ static int16_t angle(uint16_t a) { return (int16_t)((a+14400)%28800-14400); } /* 28800 to a turn */
+@@ -29,16 +30,6 @@ static void hold(NativeFrontend *game,int key,int want) {
+         bot.held[i]=(uint8_t)want;native_frontend_event(game,key,want);return;
+     }
+ }
+-/* The nose is up when the pitch is negative; DOWN pulls it up. */
+-static void pitch_to(NativeFrontend *game,const ControlRecord *me,int target) {
+-    const int err=angle(me->angle_x)-target;
+-    hold(game,KEY_DOWN,err>100);hold(game,KEY_UP,err<-100);
+-}
+-static void roll_to(NativeFrontend *game,const ControlRecord *me,int target) {
+-    const int err=angle(me->angle_z)-target;
+-    hold(game,KEY_RIGHT,err>300);hold(game,KEY_LEFT,err<-300);
+-}
+-
+ void native_practice_bot_update(NativeFrontend *game) {
+     if(!native_flight_enabled(game) || native_menu_selected_mode(game)!=MODE_PRACTICE) { memset(&bot,0,sizeof bot);return; }
+     if(game->update_iterations==bot.last_iteration) return;
+@@ -47,31 +38,40 @@ void native_practice_bot_update(NativeFrontend *game) {
+     const int alt=(int)(me->position_y>>8),lead_alt=(int)(lead->position_y>>8);
+     ++bot.decisions;
+     if(!bot.started) { bot.started=1;bot.my_ground=alt;bot.lead_ground=lead_alt; }
+-    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d\n",alt,angle(me->angle_x),me->speed,me->phase_byte,lead->phase_byte,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01);
+-    /* thrust: F8 is level 80%; presses while the flight starts are lost, so repeat until the aircraft moves */
+-    if(me->speed<500 && bot.decisions%20==1) { native_frontend_event(game,KEY_F8,1);native_frontend_event(game,KEY_F8,0); }
++    if(bot.decisions%100==1 || getenv("BOTV")) fprintf(stderr,"bot: me alt %d pitch %d speed %d thr %d | lead thr %d alt %d pitch %d speed %d heading %d roll %d | status %02x phase %d lctl %02x mctl %02x\n",alt,angle(me->angle_x),me->speed,me->phase_byte,lead->phase_byte,lead_alt,angle(lead->angle_x),lead->speed,lead->heading,angle(lead->angle_z),native_game_image.command_status_byte,native_game_image.player_phase_01,lead->controls,me->controls);
+     /* The bot is behind the lead, so it copies a move when it reaches the place where the lead made it: the lead's states of the last
+      * HISTORY iterations are kept, and the bot takes the one nearest to its own position (the newest on a tie), its pitch, roll and
+      * heading corrected by the drift in altitude and heading. */
+     Track *now=&bot.track[bot.decisions%HISTORY];
+     now->x=(int32_t)lead->position_x>>8;now->y=lead_alt;now->z=(int32_t)lead->position_z>>8;
+-    now->throttle=lead->phase_byte;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
++    now->controls=lead->controls;now->throttle=lead->phase_byte;now->pitch=angle(lead->angle_x);now->roll=angle(lead->angle_z);now->heading=(uint16_t)lead->heading;
+     const int32_t mx=(int32_t)me->position_x>>8,mz=(int32_t)me->position_z>>8;
+-    const Track *copy=now;int64_t best=-1;
+-    for(unsigned age=bot.decisions<HISTORY?bot.decisions-1:HISTORY-1;;--age) {
+-        const Track *t=&bot.track[(bot.decisions-age)%HISTORY];
+-        const int64_t ex=t->x-mx,ey=t->y-alt,ez=t->z-mz,d=ex*ex+ey*ey+ez*ez;
+-        if(best<0 || d<=best) { best=d;copy=t; }
+-        if(!age) break;
++    /* The bot flies the same inputs through the same dynamics, so it stays a fixed number of iterations behind the lead: that delay is
++     * measured once (the stored lead state nearest to the bot, the newest on a tie) and again whenever the bot is further than
++     * LOST_FT from the lead state it should be at, as after Return. */
++    const Track *copy=&bot.track[(bot.decisions-bot.delay)%HISTORY];
++    {
++        const int64_t ex=copy->x-mx,ey=copy->y-alt,ez=copy->z-mz,d=ex*ex+ey*ey+ez*ez;
++        if(!bot.calibrated || d>(int64_t)LOST_FT*LOST_FT) {
++            int64_t best=-1;unsigned nearest=0;
++            for(unsigned age=bot.decisions<HISTORY?bot.decisions-1:HISTORY-1;;--age) {
++                const Track *t=&bot.track[(bot.decisions-age)%HISTORY];
++                const int64_t fx=t->x-mx,fy=t->y-alt,fz=t->z-mz,dd=fx*fx+fy*fy+fz*fz;
++                if(best<0 || dd<=best) { best=dd;nearest=age; }
++                if(!age) break;
++            }
++            bot.delay=nearest;copy=&bot.track[(bot.decisions-bot.delay)%HISTORY];
++            if(me->speed>0) bot.calibrated=1;
++        }
+     }
+-    const int herr=angle((uint16_t)(copy->heading-me->heading));
+-    const int aerr=(alt-copy->y)*6;
+-    const int bank=copy->roll+(herr>2400?2400:herr<-2400?-2400:abs(herr)>300?herr:0);
+-    const int nose=copy->pitch+(aerr>600?600:aerr<-600?-600:aerr);
+-    roll_to(game,me,bank);pitch_to(game,me,nose);
+-    /* throttle: once rolling (F8 got the aircraft moving, which is what starts the lead), copy the lead's throttle setting where it set it;
+-     * '=' raises and '-' lowers it */
+-    if(me->speed>=500) { const int terr=copy->throttle-(int)me->phase_byte;hold(game,KEY_THROTTLE_UP,terr>2);hold(game,KEY_THROTTLE_DOWN,terr<-2); }
++    /* Replay: the lead's stick (control byte +$65: $10 up, $20 down, $04 right, $08 left) is pressed as the same keys. The bot was put where the
++     * lead was (the take-off together, or Return), so the same inputs from the same place fly the same path. */
++    hold(game,KEY_UP,(copy->controls&STICK_UP)!=0);hold(game,KEY_DOWN,(copy->controls&STICK_DOWN)!=0);
++    hold(game,KEY_RIGHT,(copy->controls&STICK_RIGHT)!=0);hold(game,KEY_LEFT,(copy->controls&STICK_LEFT)!=0);
++    /* throttle: the lead's throttle keys (bits 0-1 of its control byte) are pressed the same. Its own spool-up to 80% ends at level $60. The
++     * lead starts when the bot moves, so the bot starts it with the throttle-up key until it moves, then replays. */
++    if(me->speed==0) { hold(game,KEY_THROTTLE_UP,1);hold(game,KEY_THROTTLE_DOWN,0); }
++    else { const int terr=(int)copy->throttle-(int)me->phase_byte;hold(game,KEY_THROTTLE_UP,terr>0);hold(game,KEY_THROTTLE_DOWN,terr<0); }
+     /* gear up once the lead and the bot are both off the ground */
+     if(!bot.gear_up && lead_alt>bot.lead_ground+AIRBORNE_FT && alt>bot.my_ground+AIRBORNE_FT) { native_frontend_event(game,KEY_GEAR,1);native_frontend_event(game,KEY_GEAR,0);bot.gear_up=1; }
+     /* The game prompts "TRIGGER FOR: <maneuver>" (messages $2E..$34, one per maneuver): the bot answers with the trigger, Space,

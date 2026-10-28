@@ -1,0 +1,69 @@
+# Bases whose accesses all match known control-record fields. Produced once by
+# suggest_control_records.py (then reviewed by hand); it is not regenerated.
+@file cockpit/flight_markers.c
+draw_scene_position_labels:w.matrix = ControlRecord
+
+@file cockpit/hud_history_stream.c
+heading_tape:w.registers = ControlRecord
+hud_history_projection:w.table = ControlRecord
+hud_postflight_display:w.registers = ControlRecord
+
+@file cockpit/hud_parents.c
+draw_record_class_digits:w.table = ControlRecord
+draw_record_stream_display:w.table = ControlRecord
+
+@file cockpit/hud_projection_parents.c
+hud_record_transform:w.table = ControlRecord
+hud_weapon_cue:w.registers = ControlRecord
+hud_weapon_cue:w.table = ControlRecord
+
+@file cockpit/hud_readout_parents.c
+hud_readout_C31C60:w.table = ControlRecord
+hud_readout_C31D64:w.registers = ControlRecord
+hud_readout_C31D64:w.screen = ControlRecord
+hud_readout_C31E6C:w.table = ControlRecord
+hud_readout_C31F4C:w.table = ControlRecord
+hud_readout_C3201A:w.registers = ControlRecord
+hud_readout_C32178:w.table = ControlRecord
+hud_readout_C328A8:w.table = ControlRecord
+
+@file cockpit/hud_render_parents.c
+hud_render_hud_marks:w.registers = ControlRecord
+hud_render_message_line:w.screen = ControlRecord
+hud_render_seeker_state:w.table = ControlRecord
+hud_render_target_box:w.table = ControlRecord
+
+@file flight/candidate_level_walk.c
+point_for_planes:work->selected = ControlRecord
+
+@file flight/candidate_record_update.c
+update_candidate_record:work->scan.selected_record = ControlRecord
+
+@file flight/flight_dynamics.c
+dispatch_region_records:w.root = ControlRecord
+update_scene_regions:w.root = ControlRecord
+
+@file flight/flight_geometry.c
+advance_record_zone_exit:w.root = ControlRecord
+candidate_special_point:w.scene = ControlRecord
+
+@file flight/flight_motion_helpers.c
+test_component_motion:w.scene = ControlRecord
+test_face_motion:w.root = ControlRecord
+
+@file flight/flight_record_actions.c
+apply_flight_record_action_motion:w.source = ControlRecord
+select_flight_record_action:w.source = ControlRecord
+try_record_action:w.source = ControlRecord
+
+@file flight/indexed_record_update.c
+finish_indexed_record_update:work->helper_record = ControlRecord
+
+@file flight/main_loop_flight_controls.c
+advance_main_loop_flight_record:w.auxiliary = ControlRecord
+
+@file render/face_list_parents.c
+face_list_derive_edge_vertices:w.descriptor = ControlRecord
+
+@file render/render_parents.c
+render_record_shadow:w.screen = ControlRecord

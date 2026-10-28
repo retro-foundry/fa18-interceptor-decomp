@@ -12,8 +12,7 @@ enum MenuFollowupPhase { MF_BYTE_TEST, MF_BYTE_STORE, MF_WORD_STORE,
     MF_FILE_STATUS, MF_FILE_HANDLE, MF_FILE_HANDLE_TEST,
     MF_FILE_WRITE_RESULT, MF_FILE_COMPARE, MF_FILE_ZERO };
 typedef struct {
-    uint32_t (*consume)(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address);
-    void (*observe)(void *context,enum MenuFollowupPhase phase,uint32_t value,gaddr address);
+    uint32_t (*consume)(void *context,enum MenuFollowupChild child,uint32_t value,uint8_t *address);
     void *context;
 } MenuFollowupHooks;
 void poll_menu_viewport(const MenuFollowupHooks *hooks,int alternate);

@@ -10,7 +10,6 @@ enum PostflightCompletionPhase {
 };
 typedef struct {
     void (*consume)(void *context,enum PostflightCompletionChild child);
-    void (*observe)(void *context,enum PostflightCompletionPhase phase,uint32_t value,uint32_t other);
     void *context;
 } PostflightCompletionHooks;
 void advance_postflight_completion(const PostflightCompletionHooks *hooks);

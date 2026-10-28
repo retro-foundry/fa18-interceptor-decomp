@@ -1,10 +1,20 @@
 #ifndef FA18_NATIVE_STORAGE_H
 #define FA18_NATIVE_STORAGE_H
 #include <stdint.h>
+#include <string.h>
 #include <stddef.h>
 /* Source data addresses identify ordinary host buffers. No bus, CPU, MMIO,
  * instruction fetch, chipset state or event clock exists in this backend. */
+#if 1
+/* The source image is one object in BSS (game/game_image.h), not part of the
+ * storage; `source` always points at it. */
+typedef struct GameImage GameImage;
+extern GameImage native_game_image;
+#define NATIVE_GAME_IMAGE_BYTES ((uint8_t *)&native_game_image)
+typedef struct { uint8_t *source; uint8_t buffers[0x80000]; } NativeStorage;
+#else
 typedef struct { uint8_t source[0x80000], buffers[0x80000]; } NativeStorage;
+#endif
 void native_storage_bind(NativeStorage *storage);
 /* Explicit owner for retained host views; unaffected by later global binds. */
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes);
@@ -14,6 +24,18 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes);
  * including accesses crossing either boundary, retain the checked owner. */
 extern uint8_t *native_storage_buffers;
 extern uint32_t native_storage_screen_first,native_storage_screen_end;
+#ifdef NATIVE_GAME_IMAGE_BYTES
+/* A native pointer into the image or the low buffers, as the original's address (other values pass through). Words the
+ * relocated image holds are native pointers; the address-keyed accessors below take the original's numbering. */
+static inline uint32_t native_address(uint32_t value) {
+    const uint32_t image=(uint32_t)(uintptr_t)NATIVE_GAME_IMAGE_BYTES,low=(uint32_t)(uintptr_t)native_storage_buffers;
+    if(value-image<0x80000u) return 0xC00000u+(value-image);
+    if(low && value-low<0x80000u) return value-low;
+    return value;
+}
+#else
+static inline uint32_t native_address(uint32_t value) { return value; }
+#endif
 static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes) {
     if(native_storage_buffers && bytes && bytes<=0x80000u && address<=0x80000u-bytes &&
        (address>=native_storage_screen_end ||
@@ -31,7 +53,11 @@ extern uint8_t *native_storage_source;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 /* Keep the complete source-bank check in callers. The general buffer/owner
  * path stays outside their hot code and retains its original range checks. */
+extern const void *native_data_site;   /* the caller of the last slow-path lookup: reported when a range is invalid */
 static __attribute__((noinline)) uint8_t *native_data_scalar_fallback(uint32_t address,unsigned bytes) {
+    native_data_site=__builtin_return_address(0);
+    address=native_address(address);
+    if(native_storage_source && address-0xc00000u<=0x80000u-bytes) return native_storage_source+(address-0xc00000u);
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);
 }
@@ -89,21 +115,14 @@ static inline void native_data_write8(uint32_t a,uint8_t v) {*native_data_scalar
 static inline void native_data_write16(uint32_t a,uint16_t v) {native_storage_store16(native_data_scalar(a,2),v);}
 static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_store32(native_data_scalar(a,4),v);}
 #else
+static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) { return native_storage_range(address,bytes); }
 /* Access a view already checked by native_storage_range/span. Keep byte
  * storage aliasing and odd word addresses valid on portable hosts too. */
-static inline uint16_t native_storage_load16(const uint8_t *p) {
-    return (uint16_t)((unsigned)p[0]<<8|p[1]);
-}
-static inline uint32_t native_storage_load32(const uint8_t *p) {
-    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
-}
-static inline void native_storage_store16(uint8_t *p,uint16_t value) {
-    p[0]=(uint8_t)(value>>8);p[1]=(uint8_t)value;
-}
-static inline void native_storage_store32(uint8_t *p,uint32_t value) {
-    p[0]=(uint8_t)(value>>24);p[1]=(uint8_t)(value>>16);
-    p[2]=(uint8_t)(value>>8);p[3]=(uint8_t)value;
-}
+/* The game's values are held in the target's byte order (its data is typed), so these are plain unaligned accesses. */
+static inline uint16_t native_storage_load16(const uint8_t *p) {uint16_t v;memcpy(&v,p,sizeof v);return v;}
+static inline uint32_t native_storage_load32(const uint8_t *p) {uint32_t v;memcpy(&v,p,sizeof v);return v;}
+static inline void native_storage_store16(uint8_t *p,uint16_t value) {memcpy(p,&value,sizeof value);}
+static inline void native_storage_store32(uint8_t *p,uint32_t value) {memcpy(p,&value,sizeof value);}
 uint8_t native_data_read8(uint32_t address);
 uint16_t native_data_read16(uint32_t address);
 uint32_t native_data_read32(uint32_t address);

@@ -4,6 +4,12 @@
 
 #include "math/fixed_math.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "world/placement_records.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
+#include "game/stream.h"
 
 #define POINTS 0xA4 /* a record's point table */
 
@@ -18,14 +24,13 @@ static int16_t asr_word(int16_t v, int count) {
     return count >= 16 ? (int16_t)(v < 0 ? -1 : 0) : (int16_t)(v >> count);
 }
 
-static int16_t word_at(gaddr record, int16_t offset, int k) {
-    return rd_s16(record + (gaddr)(int32_t)(int16_t)(offset + POINTS) + (gaddr)(2 * k));
+static int16_t word_at(const ControlRecord *record, int16_t offset, int k) {
+    return (*(GameWord *)((const uint8_t *)record + ((int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
 }
 
 /* n . e for one face: < 0 when the face is behind. */
-static int face_behind(gaddr face, gaddr record, int16_t shift,
-                       int16_t eye_x, int32_t eye_y, int16_t eye_z) {
-    int16_t p = rd_s16(face + 2), q = rd_s16(face + 4), r = (int16_t)(rd_s16(face + 6) & 0xFFF);
+static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
+    int16_t p = face->first, q = face->second, r = (int16_t)(((int16_t)face->third) & 0xFFF);
     int16_t u[3], v[3], n[3], e[3];
     int k, count = (int16_t)(7 + shift);
     int32_t sum;
@@ -38,24 +43,26 @@ static int face_behind(gaddr face, gaddr record, int16_t shift,
     n[1] = (int16_t)asr_long((int32_t)((uint32_t)(u[2] * v[0]) - (uint32_t)(u[0] * v[2])), count);
     n[2] = (int16_t)asr_long((int32_t)((uint32_t)(u[0] * v[1]) - (uint32_t)(u[1] * v[0])), count);
 
-    e[0] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 0), shift) + rd_s16(record + 0xC) - eye_x);
-    e[1] = (int16_t)-(int16_t)((uint32_t)asr_long(word_at(record, p, 1), shift) + (uint32_t)rd_s32(record + 0x10)
+    e[0] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 0), shift) + record->x_fraction - eye_x);
+    e[1] = (int16_t)-(int16_t)((uint32_t)asr_long(word_at(record, p, 1), shift) + (uint32_t)record->height
                                - (uint32_t)eye_y);
-    e[2] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 2), shift) + rd_s16(record + 0xE) - eye_z);
+    e[2] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 2), shift) + record->z_fraction - eye_z);
 
     /* The sign of the true sum of the last addition (BLT after ADD.L). */
     sum = (int32_t)((uint32_t)(n[2] * e[2]) + (uint32_t)(n[0] * e[0]));
     return native_add_sign32(sum,(int32_t)(n[1] * e[1])) < 0;
 }
 
-int faces_all_behind(gaddr *stream, gaddr record, int16_t shift,
-                     int16_t eye_x, int32_t eye_y, int16_t eye_z) {
+/* A list of face pointers ended by a word of ones. On the 68000 that word is read as the sign of a long whose first
+ * word it is; here the pointers are native longs, so the end is tested on the first word itself (a face address is
+ * even, so its low half is never all ones). */
+int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     for (;;) {
-        int32_t face = rd_s32(*stream);
+        if (FACE_LIST_END(*stream)) { *stream += 4; break; }
+        const uint8_t *face_at = *(const GamePointer *)*stream;
         *stream += 4;
-        if (face < 0) break;
-        if (!face_behind((gaddr)face, record, shift, eye_x, eye_y, eye_z)) {
-            while (rd_s32(*stream) >= 0) *stream += 4;
+        if (!face_behind((IndexedFace *)face_at, record, shift, eye_x, eye_y, eye_z)) {
+            while (!FACE_LIST_END(*stream)) *stream += 4;
             *stream += 2;
             return 0;
         }
@@ -71,11 +78,11 @@ static int sum_not_negative(int32_t first, int32_t second, int32_t third) {
 }
 
 static FaceTestResult point_result(const int16_t point[3], const int16_t normal[3], const int16_t eye[3]) {
-    int16_t bound = rd_s16(BOUND_SHIFT), q[3];
+    int16_t bound = native_game_image.bound_shift, q[3];
     int k;
     for (k = 0; k < 3; k++) q[k] = asr_word(point[k], bound);
-    q[0] = (int16_t)(q[0] + rd_s16(BOUND_OFFSET_X));
-    q[2] = (int16_t)(q[2] + rd_s16(BOUND_OFFSET_Z));
+    q[0] = (int16_t)(q[0] + native_game_image.bound_offset_x[0]);
+    q[2] = (int16_t)(q[2] + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));
     for (k = 0; k < 3; k++) q[k] = (int16_t)(q[k] - eye[k]);
     return (FaceTestResult){sum_not_negative(q[2] * normal[2], q[0] * normal[0], q[1] * normal[1]),q[0]*normal[0]};
 }
@@ -83,31 +90,31 @@ int point_toward_eye(const int16_t point[3], const int16_t normal[3], const int1
     return point_result(point,normal,eye).passes;
 }
 
-static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
+static FaceTestResult face_result(uint16_t kind, const uint8_t *points, StreamPtr *faces, const int16_t eye[3]) {
     int16_t q[3], n[3], u[3], v[3], p[3];
     int k, shift;
 
     if (kind & 0x3000) {
-        gaddr face = points + (gaddr)(int32_t)rd_s16(*faces);
+        const uint8_t *face = points + (int32_t)*(const GameWord *)(*faces - 4);
         *faces += 2;
         for (k = 0; k < 3; k++) {
-            q[k] = rd_s16(face + (gaddr)(2 * k));
-            n[k] = rd_s16(face + 6 + (gaddr)(2 * k));
+            q[k] = (*(const GameWord *)(face + (int32_t)(2 * k)));
+            n[k] = (*(const GameWord *)(face + 6 + ((int32_t)(2 * k))));
         }
         return point_result(q,n,eye);
     }
     shift = (kind >> 7) & 7;
     for (k = 0; k < 3; k++) {
-        p[k] = rd_s16(CLIP_INPUT + 4 + (gaddr)(2 * k));
-        u[k] = (int16_t)((int16_t)(rd_s16(CLIP_INPUT + 10 + (gaddr)(2 * k)) - p[k]) << shift);
-        v[k] = (int16_t)((int16_t)(rd_s16(CLIP_INPUT + 16 + (gaddr)(2 * k)) - p[k]) << shift);
+        p[k] = ((int16_t *)&native_game_image.clip_input.vertex[0])[k];
+        u[k] = (int16_t)((int16_t)(((int16_t *)&native_game_image.clip_input.vertex[1])[k] - p[k]) << shift);
+        v[k] = (int16_t)((int16_t)(((int16_t *)&native_game_image.clip_input.vertex[2])[k] - p[k]) << shift);
     }
     n[0] = (int16_t)((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(v[1] * u[2])) >> 8);
     n[1] = (int16_t)((int32_t)((uint32_t)(v[0] * u[2]) - (uint32_t)(u[0] * v[2])) >> 8);
     n[2] = (int16_t)((int32_t)((uint32_t)(u[0] * v[1]) - (uint32_t)(u[1] * v[0])) >> 8);
     return (FaceTestResult){sum_not_negative(n[2] * p[2], n[0] * p[0], n[1] * p[1]),n[0]*p[0]};
 }
-int face_toward_eye(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]) {
+int face_toward_eye(uint16_t kind,const uint8_t *points,StreamPtr *faces,const int16_t eye[3]) {
     return face_result(kind,points,faces,eye).passes;
 }
 
@@ -122,37 +129,38 @@ static int16_t abs_dot(const int16_t a[3], const int16_t b[3]) {
 static void horizontal_unit(int16_t x, int16_t z, int16_t out[3]) {
     int k;
     normalize_vector(0x100, x, 0, z);
-    for (k = 0; k < 3; k++) out[k] = rd_s16(NORMALIZED + (gaddr)(2 * k));
+    for (k = 0; k < 3; k++) out[k] = (uint16_t)native_game_image.normalized[k];
 }
 
-int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
+int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t range) {
     int16_t along[3], toward[3], index;
-    gaddr table;
+    const int16_t *table;
+    const int16_t *words = (const int16_t *)edge;
 
-    horizontal_unit((int16_t)(rd_s16(edge + 4) - rd_s16(edge)), (int16_t)(rd_s16(edge + 6) - rd_s16(edge + 2)), along);
-    horizontal_unit((int16_t)(eye_x - rd_s16(BOUND_OFFSET_X)), (int16_t)(eye_z - rd_s16(BOUND_OFFSET_Z)), toward);
-    table = rd_s32(PROJECTION_Y) > -0x80 ? ALIGNMENT_NEAR : ALIGNMENT_FAR;
+    horizontal_unit((int16_t)(words[2] - words[0]), (int16_t)(words[3] - words[1]), along);
+    horizontal_unit((int16_t)(eye_x - native_game_image.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.bound_offset_x[2]))), toward);
+    table = ((native_game_image.projection_y > -0x80) ? (int16_t *)((uint8_t *)&native_game_image.alignment_near) : (int16_t *)((uint8_t *)&native_game_image.alignment_far));
     index = (int16_t)(range >> 4);
     if (index > 10) index = 11;
-    return abs_dot(along, toward) < rd_s16(table + (gaddr)(int32_t)(int16_t)(2 * index)) ? -1 : 0;
+    return abs_dot(along, toward) < table[(int16_t)index] ? -1 : 0;
 }
 
-int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
-    gaddr edge = rd_u32(BOUND_RECORD) + 0xA + (gaddr)(int32_t)rd_s16(*stream);
+int edge_alignment_test(StreamPtr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
+    const uint8_t *edge = native_game_image.bound_record + 0xA + (int32_t)*(const GameWord *)*stream;
     *stream += 2;
-    if (rd_s32(PROJECTION_Y) <= -0x140 || rd_u8(ATTITUDE_NEAR)) return 0;
+    if (native_game_image.projection_y <= -0x140 || native_game_image.attitude_near) return 0;
     return edge_alignment(edge, eye_x, eye_z, range);
 }
 
 /* $C1FB82: face kind bits 10-11 pick the bound-component test, on the
  * face's word before last as the offset; otherwise the face test itself. */
-int face_test_passes(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
-    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(rd_u16(*faces - 4) & 0x3FFF));
+int face_test_passes(uint16_t kind, const uint8_t *points, StreamPtr *faces, const int16_t eye[3]) {
+    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(*(const GameWord *)(*faces - 8) & 0x3FFF));
     return face_toward_eye(kind, points, faces, eye);
 }
-FaceTestResult face_test_result(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]) {
+FaceTestResult face_test_result(uint16_t kind,const uint8_t *points,StreamPtr *faces,const int16_t eye[3]) {
     if(kind&0x0c00) {
-        int16_t offset=(int16_t)(rd_u16(*faces-4)&0x3fff);
+        int16_t offset=(int16_t)(*(const GameWord *)(*faces - 8)&0x3fff);
         return (FaceTestResult){component_beyond_bound(kind,offset),offset};
     }
     return face_result(kind,points,faces,eye);

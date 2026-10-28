@@ -1,0 +1,9 @@
+# model-data bytes the game reads singly (found with the read trap); the extractor types each run as bytes
+35138
+35139
+3513A
+3513B
+35BA6
+35BA7
+35BA8
+35BA9

@@ -1,6 +1,7 @@
 #ifndef FA18_POSTFLIGHT_SCHEDULER_H
 #define FA18_POSTFLIGHT_SCHEDULER_H
 #include "game/memory.h"
+#include "game/records.h"
 
 enum PostflightSchedule {
     POSTFLIGHT_DISPATCH, POSTFLIGHT_MODE_THREE, POSTFLIGHT_MODE_FOUR,
@@ -35,8 +36,7 @@ enum PostflightSchedulePhase {
 };
 typedef struct PostflightScheduleResult { uint32_t event; int zero; } PostflightScheduleResult;
 typedef struct PostflightScheduleHooks {
-    PostflightScheduleResult (*consume)(void *, enum PostflightScheduleChild, gaddr);
-    void (*observe)(void *, enum PostflightSchedulePhase, uint32_t, uint32_t, gaddr);
+    PostflightScheduleResult (*consume)(void *, enum PostflightScheduleChild, ControlRecord *);
     void *context;
 } PostflightScheduleHooks;
 
@@ -47,5 +47,5 @@ PostflightScheduleResult postflight_player_readiness(const PostflightScheduleHoo
  * C0A2F0/C0A334/C0A364/C0A3EA, including C0A3A6/C0A3C6 shared tails.
  * Leaf modes permit NULL hooks; a reached source child requires consume. */
 void schedule_postflight(enum PostflightSchedule mode, uint16_t event,
-                        gaddr record, const PostflightScheduleHooks *hooks);
+                        ControlRecord *record, const PostflightScheduleHooks *hooks);
 #endif

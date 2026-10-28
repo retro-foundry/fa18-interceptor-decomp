@@ -28,7 +28,6 @@ ViewKeyResult queue_view_key_result(uint8_t raw);
  * selection and the view record, request a full update and, outside a
  * context, reset the view mode and span origins and queue_view_key(0)
  * (TARGET_RECORD holds the selection). */
-int drop_lost_selection(void); /* True when a view command was published. */
 typedef struct { int published; ViewKeyResult view; } SelectionCleanupResult;
 SelectionCleanupResult drop_lost_selection_result(void);
 
@@ -44,9 +43,5 @@ void release_throttle_keys(void);
  * in a context run ($C1B50C-$C1B514, $C1B558-$C1B560). */
 void set_stick_y(uint8_t value);
 void set_stick_x(uint8_t value);
-
-/* Compare the translated keys with EXPECTED_CODE: CONTEXT_REQUEST 1 when
- * they match, -1 when not ($C25246). */
-void check_typed_code(void);
 
 #endif

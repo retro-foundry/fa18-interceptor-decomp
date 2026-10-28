@@ -23,29 +23,13 @@ enum PostflightMessagePhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum PostflightMessageChild child);
-    void (*observe)(void *context,enum PostflightMessagePhase phase,uint32_t value,uint32_t other);
     void *context;
 } PostflightMessageHooks;
-void initialise_postflight_text(const PostflightMessageHooks *h);
-void copy_postflight_text(gaddr frame,const PostflightMessageHooks *h);
 void raise_postflight_message_event(const PostflightMessageHooks *h);
-void prepare_postflight_messages(gaddr frame,const PostflightMessageHooks *h);
 /* Same C110A4 owner with ordinary local storage instead of an adapter frame. */
 void prepare_postflight_result(const PostflightMessageHooks *h);
-void record_postflight_outcome(gaddr frame,const PostflightMessageHooks *h);
 /* C11350 with an ordinary local pointer to the mode's pilot-log entry. */
 void record_postflight_result(const PostflightMessageHooks *h);
 /* C08ED0 stores the sign-extended current mission level in the pilot log. */
 void refresh_postflight_grade(void);
-void queue_postflight_text_error(const PostflightMessageHooks *h);
-void wait_postflight_text_error(const PostflightMessageHooks *h);
-void queue_postflight_intro(const PostflightMessageHooks *h);
-void accept_postflight_return(const PostflightMessageHooks *h);
-void prepare_postflight_status(gaddr frame,const PostflightMessageHooks *h);
-void wait_postflight_status(const PostflightMessageHooks *h);
-void prepare_postflight_retry(gaddr frame,const PostflightMessageHooks *h);
-void wait_postflight_retry_message(const PostflightMessageHooks *h);
-void wait_postflight_retry_input(const PostflightMessageHooks *h);
-void advance_postflight_retry(const PostflightMessageHooks *h);
-void finish_postflight_retry(const PostflightMessageHooks *h);
 #endif

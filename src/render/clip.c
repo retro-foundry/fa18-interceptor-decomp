@@ -1,7 +1,11 @@
 #include "render/clip.h"
+#include "game/game_image.h"
 
 #include "game/globals.h"
 #include "math/integer.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 /* 68000 DIVS.W: on overflow the dividend's words stand in for the quotient
  * and remainder. */
@@ -71,19 +75,19 @@ int view_plane_crossing(const int16_t far[3], int16_t qx, int16_t qy, int16_t qz
     return 0;
 }
 
-int clip_to_view_plane(gaddr p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded) {
+int clip_to_view_plane(const Point3 *p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded) {
     int16_t far[3], out[3];
     int k, outside;
-    for (k = 0; k < 3; k++) far[k] = rd_s16(p + (gaddr)(2 * k));
+    for (k = 0; k < 3; k++) far[k] = ((const WordTable *)p)->w[k];
     outside = view_plane_crossing(far, qx, qy, qz, axis, side, rounded, out);
     if (outside < 0) return 1;
-    for (k = 0; k < 3; k++) wr_s16(CLIP_POINT + (gaddr)(2 * k), out[k]);
+    for (k = 0; k < 3; k++) ((int16_t *)&native_game_image.clip_point)[k] = out[k];
     return outside;
 }
 
 /* ---- one end of an edge, clipped to the view pyramid ---------------------- */
 
-static int crossing_behind(void) { return rd_s16(CLIP_POINT + 4) < 0; }
+static int crossing_behind(void) { return native_game_image.clip_point.z < 0; }
 
 /* After the planes on one axis failed: the other axis's planes, tried only
  * when `p` is beyond one of them (a, qa: that axis of p and of q). */
@@ -124,7 +128,7 @@ int clip_edge_end(const int16_t p[3], const int16_t q[3], ClipProbe probe, void 
 
 /* ---- the corners' edges ($C2E758) ----------------------------------------- */
 
-typedef struct { gaddr q; int16_t p[3]; } CornerProbe;
+typedef struct { const Point3 *q; int16_t p[3]; } CornerProbe;
 
 static int enters_rounded(void *context, int axis, int side) {
     const CornerProbe *c = context;
@@ -148,7 +152,7 @@ void project_corner_edges(void) {
 
     for (i = 0; i <= 7; i++) {
         int from, to, plane = 0, end;
-        gaddr out = CORNER_SCREEN + (gaddr)(8 * i);
+        uint8_t *out = (uint8_t *)native_game_image.corner_screen + 8 * i;
         CornerProbe probe;
         int16_t q[3];
         if (i & 1) {
@@ -162,31 +166,31 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = CORNER_RECORDS + (gaddr)(16 * to);
-        probe.p[0] = (int16_t)(rd_s16(CORNER_RECORDS + (gaddr)(16 * from)) + 1);
-        probe.p[1] = (int16_t)(rd_s16(CORNER_RECORDS + (gaddr)(16 * from) + 2) + 1);
-        probe.p[2] = rd_s16(CORNER_RECORDS + (gaddr)(16 * from) + 4);
-        q[0] = rd_s16(probe.q);
-        q[1] = rd_s16(probe.q + 2);
-        q[2] = rd_s16(probe.q + 4);
+        probe.q = (const Point3 *)(((uint8_t *)native_game_image.poly_vertex_words) + 16 * to);
+        probe.p[0] = (int16_t)(native_game_image.poly_vertex_words[8 * from] + 1);
+        probe.p[1] = (int16_t)(native_game_image.poly_vertex_words[8 * from + 1] + 1);
+        probe.p[2] = native_game_image.poly_vertex_words[8 * from + 2];
+        q[0] = probe.q->x;
+        q[1] = probe.q->y;
+        q[2] = probe.q->z;
         end = clip_edge_end(probe.p, q, enters_rounded, &probe, &plane);
         if (end == CLIP_END_POINT && probe.p[2] >= 0) {
             if (i & 1) skip = 1; /* in view: the next corner needs nothing */
             continue;
         }
         if (end != CLIP_END_CROSSING) {
-            wr_u32(out, 0);
-            wr_u16(CORNER_RECORDS + (gaddr)(16 * i) + 0xE, 0);
+            *(GameLong *)out = 0;
+            native_game_image.poly_vertex_words[8 * i + 7] = 0;
             continue;
         }
         {
-            gaddr n = CROSSING_COUNTS + (gaddr)(2 * counter[plane]);
-            int16_t x = rd_s16(CLIP_POINT), y = rd_s16(CLIP_POINT + 2), z = rd_s16(CLIP_POINT + 4);
-            wr_u16(n, (uint16_t)(rd_u16(n) + 1));
-            wr_u16(CROSSING_LAST + (gaddr)(2 * counter[plane]), (uint16_t)i);
+            GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
+            int16_t x = native_game_image.clip_point.x, y = native_game_image.clip_point.y, z = native_game_image.clip_point.z;
+            *n = (uint16_t)(*n + 1);
+            native_game_image.crossing_counts[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
-            wr_s16(out, rounded_screen(x, z, 0xA0));
-            wr_s16(out + 2, rounded_screen(y, z, 0x5A));
+            *(GameWord *)out = rounded_screen(x, z, 0xA0);
+            *(GameWord *)(out + 2) = rounded_screen(y, z, 0x5A);
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "world/map_packet_original_pass.h"
+#include "game/storage.h"
 
 typedef struct {
     const FA18MapPacketOriginalPassInput *input;
@@ -19,9 +20,10 @@ int fa18_prepare_original_map_packet_record(
     size_t directory_offset;
     if (!input || !pass || !record || !input->static_data)
         return -1;
-    if (pass->directory.record_base_address < FA18_MAP_PACKET_PACKET_RUNTIME_BASE)
+    const uint32_t record_base = native_address(pass->directory.record_base_address);
+    if (record_base < FA18_MAP_PACKET_PACKET_RUNTIME_BASE)
         return -1;
-    directory_offset = (size_t)(pass->directory.record_base_address -
+    directory_offset = (size_t)(record_base -
                                 FA18_MAP_PACKET_PACKET_RUNTIME_BASE);
     if (directory_offset >= input->static_data->packet_size) return -1;
     *record = input->record;
@@ -48,19 +50,3 @@ static int resolve_record(void *context, const FA18MapPacketPassSelectorResult *
         owner->input, pass, mode, record);
 }
 
-int fa18_run_original_map_packet_pass(
-    const FA18MapPacketOriginalPassInput *input,
-    FA18MapPacketProjectionRecord *records, size_t record_capacity,
-    uint16_t *record_count, FA18MapPacketPassSelectorResult *pass,
-    FA18MapPacketControlWalkerRoute *route) {
-    FA18MapPacketOriginalPassContext context;
-    FA18MapPacketPassRunnerInput runner;
-    if (!input || !input->static_data) return -1;
-    context.input = input;
-    runner = (FA18MapPacketPassRunnerInput){
-        input->selector, resolve_control_stream, resolve_record,
-        &context
-    };
-    return fa18_run_map_packet_pass(&runner, records, record_capacity,
-                                    record_count, pass, route);
-}

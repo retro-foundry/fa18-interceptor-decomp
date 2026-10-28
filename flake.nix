@@ -19,8 +19,10 @@
     in {
       packages = forAll (pkgs: {
         # Desktop build against nixpkgs' SDL3, then retargeted at the system
-        # loader with no rpath so a host-installed libSDL3.so.0 takes over.
-        native = pkgs.stdenv.mkDerivation {
+        # loader with no rpath so a host-installed libSDL3.so.0 takes over. The game's data structures
+        # have the 68000's layout with 32-bit pointers, so this is a 32-bit build (x86_64-linux hosts):
+        # gcc_multi for -m32 and the 32-bit SDL3 from pkgsi686Linux.
+        native = (pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi).mkDerivation {
           pname = "fa18-native";
           version = "0";
           src = src pkgs;
@@ -32,18 +34,15 @@
             pkgs.patchelf
           ];
           buildInputs = [
-            pkgs.sdl3
+            pkgs.pkgsi686Linux.sdl3
           ];
-          cmakeFlags = [ "-DBUILD_TESTING=OFF" "-DCMAKE_BUILD_TYPE=Release" ];
+          cmakeFlags = [ "-DBUILD_TESTING=OFF" "-DCMAKE_BUILD_TYPE=Release" "-DCMAKE_C_FLAGS=-m32" ];
           ninjaFlags = [ "fa18_native" ];
           installPhase = ''
             install -Dm755 native/fa18_native $out/bin/fa18_native
           '';
-          postFixup = let
-            loader = if pkgs.stdenv.hostPlatform.isAarch64
-              then "/lib/ld-linux-aarch64.so.1" else "/lib64/ld-linux-x86-64.so.2";
-          in ''
-            patchelf --set-interpreter ${loader} --remove-rpath $out/bin/fa18_native
+          postFixup = ''
+            patchelf --set-interpreter /lib/ld-linux.so.2 --remove-rpath $out/bin/fa18_native
           '';
         };
 
@@ -90,17 +89,37 @@
       });
 
       devShells = forAll (pkgs: {
-        default = pkgs.mkShell {
+        default = pkgs.mkShell.override { stdenv = pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi; } {
+          buildInputs = [ pkgs.pkgsi686Linux.sdl3 ];
           packages = [
             pkgs.cmake
             pkgs.ninja
             pkgs.pkg-config
-            pkgs.gcc
+            pkgs.gcc_multi
             pkgs.nodejs
             pkgs.emscripten
-            pkgs.sdl3
+            #m68k-amigaos-gcc.packages.${pkgs.system}.default
+            (pkgs.python3.withPackages (ps: [ ps.playwright ps.pyelftools ]))
+          ];
+          FA18_SDL3_SOURCE_DIR = pkgs.sdl3.src;
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          shellHook = ''
+            export EM_CACHE="$PWD/build/emscripten-cache"
+          '';
+        };
+
+        local = pkgs.mkShell.override { stdenv = pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi; } {
+          buildInputs = [ pkgs.pkgsi686Linux.sdl3 ];
+          packages = [
+            pkgs.cmake
+            pkgs.ninja
+            pkgs.pkg-config
+            pkgs.gcc_multi
+            pkgs.nodejs
+            pkgs.emscripten
             m68k-amigaos-gcc.packages.${pkgs.system}.default
-            (pkgs.python3.withPackages (ps: [ ps.playwright ]))
+            (pkgs.python3.withPackages (ps: [ ps.playwright ps.pyelftools ]))
           ];
           FA18_SDL3_SOURCE_DIR = pkgs.sdl3.src;
           PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;

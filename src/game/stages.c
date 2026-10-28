@@ -15,163 +15,155 @@
 #include "world/scene_dispatch.h"
 #include "flight/target_heading.h"
 #include "render/view.h"
+#include "game/records.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 void initialize_scene_state(const SceneStartHooks *hooks) {
-    wr_u8(SCENE_DISPATCH_LIMIT_PREVIOUS, rd_u8(SCENE_DISPATCH_LIMIT));
-    wr_u8(SCENE_DISPATCH_LIMIT, 0);
-    wr_u8(SCENE_POSE_ENTRY, 4);
-    wr_u8(SCENE_POSE_ENTRY, 3);
-    wr_u8(CONTEXT_STATE, 0);
-    wr_u8(PAUSE_A, 0);
-    wr_u8(RECORDER_ON, 1);
+    native_game_image.scene_dispatch_limit_previous = native_game_image.scene_dispatch_limit;
+    native_game_image.scene_dispatch_limit = 0;
+    native_game_image.scene_pose_entry = 4;
+    native_game_image.scene_pose_entry = 3;
+    native_game_image.context_state = 0;
+    native_game_image.pause_a = 0;
+    native_game_image.schedule_blocked = 1;
     if (hooks && hooks->select_scene) hooks->select_scene(hooks->context);
     else initialize_scene_from_mode(0);
-    wr_u8(MODE_SELECT, 3);
+    native_game_image.mode_select = 3;
     if (hooks && hooks->reset_root) hooks->reset_root(hooks->context);
     else reset_scene_context();
     if (hooks && hooks->reset_messages) hooks->reset_messages(hooks->context);
     else reset_message_sequence();
-    wr_u8(CONTEXT_GATE, 0);
-    wr_u8(POST_INPUT_AUX, 1);
-    wr_u16(SPAN_ORIGIN, 0);
-    wr_u16(SPAN_ORIGIN_Y, 0);
+    native_game_image.context_gate = 0;
+    native_game_image.post_input_aux = 1;
+    native_game_image.span_origin = 0;
+    native_game_image.span_origin_y = 0;
     if (hooks && hooks->finish) hooks->finish(hooks->context);
     else finish_scene_setup();
-    wr_u8(UPDATE_MASK, 0xFF);
-    wr_u16(POST_INPUT_COUNTDOWN, 1);
+    native_game_image.update_mask = 0xFF;
+    native_game_image.post_input_countdown = 1;
 }
 
 void finish_post_input_followup(const PostInputFollowupHooks *hooks) {
-    if (rd_s16(POST_INPUT_COUNTDOWN) >= 0) {
+    if (((int16_t)native_game_image.post_input_countdown) >= 0) {
         if (hooks && hooks->clear_buffers) hooks->clear_buffers(hooks->context);
         else clear_render_buffers();
         return;
     }
     if (hooks && hooks->start_scene) hooks->start_scene(hooks->context);
     else initialize_scene_state(0);
-    wr_u8(RECORDER_MODE, 3);
-    wr_u8(CONTEXT_SELECT, 0);
-    wr_u16(POST_INPUT_COUNTDOWN, 2);
-    wr_u8(VIEWPORT_TARGET, 0x0F);
-    wr_u8(VIEWPORT_MODE, 0);
-    wr_u32(STAGE_CALLBACK, ROUTINE_POST_INPUT_MATCH);
+    native_game_image.recorder_mode = 3;
+    native_game_image.context_select = 0;
+    native_game_image.post_input_countdown = 2;
+    native_game_image.viewport_target = 0x0F;
+    native_game_image.viewport_mode = 0;
+    native_game_image.stage_callback = ROUTINE_POST_INPUT_MATCH;
 }
-
-void queue_post_input_context_command(void) {
-    queue_menu_context_command(0,NULL);
-}
-
-void empty_stage(void) {}
 
 void reset_list(void) {
-    wr_u16(LIST_COUNT, 0);
-    wr_u32(LIST_WRITE, LIST_BUFFER);
+    native_game_image.list_count = 0;
+    native_game_image.list_write = native_game_image.list_buffer_bytes;
 }
 
 void start_view_mode_zero(uint8_t raw_key) {
-    gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-    wr_u8(0xC457A8u, 0);
-    wr_u8(VIEW_MODE, 0);
-    wr_u8(REDRAW_FIRST, 3);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
+    native_game_image.view_mode_auxiliary = 0;
+    native_game_image.view_mode = 0;
+    native_game_image.redraw_first = 3;
     set_zoom_maximum();
-    wr_u16(0xC45936u, 0xFFFF);
-    wr_u8(UPDATE_MASK, 0xFF);
-    wr_u8(0xC457A9u, 0);
-    wr_u8(0xC45891u, 0xFF);
-    if ((rd_u8(record + 0x62) & 0xF0) != 0x30) {
-        int16_t origin = rd_s8(0xC1BAD4u);
-        wr_s16(SPAN_ORIGIN, origin);
-        wr_s16(SPAN_ORIGIN_Y, (int16_t)(origin << 4));
+    native_game_image.target_mark.x = 0xFFFF;
+    native_game_image.update_mask = 0xFF;
+    native_game_image.view_mode_companion = 0;
+    native_game_image.mission_flags_b[5] = 0xFF;
+    if ((record->object_type & 0xF0) != 0x30) {
+        int16_t origin = native_game_image.view_span_offsets[0];
+        native_game_image.span_origin = origin;
+        native_game_image.span_origin_y = (int16_t)(origin << 4);
         request_cockpit_redraw();
-        wr_u16(LINE_LAST_ROW, 0x90);
+        native_game_image.line_last_row = 0x90;
     }
     publish_command_event(raw_key,NULL);
 }
 
 void update_view_controls(void) {
-    gaddr record;
+    ControlRecord *record;
     uint8_t type;
     uint16_t command;
 
-    if (!rd_u8(CONTEXT_SELECT) && !rd_u8(0xC45891u))
+    if (!native_game_image.context_select && !native_game_image.mission_flags_b[5])
         start_view_mode_zero(0);
-    record = CONTROL_RECORDS + (gaddr)((int32_t)rd_s16(TARGET_RECORD) << 9);
-    type = rd_u8(record + 0x62) & 0xF0;
-    command = rd_u16(COMMAND_WORD);
+    record = control_record_at((int32_t)((int32_t)((int32_t)((int16_t)native_game_image.target_record) << 9)));
+    type = record->object_type & 0xF0;
+    command = native_game_image.command_word;
     if (command & 2) {
-        wr_u16(COMMAND_WORD, command & (uint16_t)~2u);
-        wr_u8(FIRE_STATE, 0xFE);
-        if (rd_u8(CONTEXT_SELECT)) {
-            wr_u8(CONTEXT_SELECT, 0);
-            wr_u16(SPAN_ORIGIN, 0);
-            wr_u8(TRACK_STARTED, 0);
-            wr_u8(0xC45835u, 1);
+        native_game_image.command_word = command & (uint16_t)~2u;
+        native_game_image.fire_state = 0xFE;
+        if (native_game_image.context_select) {
+            native_game_image.context_select = 0;
+            native_game_image.span_origin = 0;
+            native_game_image.track_started = 0;
+            native_game_image.menu_context_saved_select_01 = 1;
         } else {
-            wr_u8(CONTEXT_SELECT, rd_u8(0xC45833u));
-            wr_u16(SPAN_ORIGIN, 0x32);
+            native_game_image.context_select = native_game_image.context_publish_return_mode;
+            native_game_image.span_origin = 0x32;
         }
         free_voice(3);
-        if (type == 0x30) wr_u16(SPAN_ORIGIN, 0x32);
-        wr_u16(SPAN_ORIGIN_Y, (uint16_t)(rd_u16(SPAN_ORIGIN) << 4));
+        if (type == 0x30) native_game_image.span_origin = 0x32;
+        native_game_image.span_origin_y = (uint16_t)(native_game_image.span_origin << 4);
         set_zoom_maximum();
-        wr_u8(VIEW_MODE, 0);
-        wr_u8(UPDATE_MASK, 0xFF);
-        queue_view_key((uint8_t)rd_u16(SPAN_ORIGIN_Y));
-        if (type == 0x30 || rd_u8(CONTEXT_SELECT)) {
-            wr_u16(LINE_LAST_ROW, rd_u8(PAUSE_A) ? 0xB3 : 0xA7);
+        native_game_image.view_mode = 0;
+        native_game_image.update_mask = 0xFF;
+        queue_view_key((uint8_t)((uint16_t)native_game_image.span_origin_y));
+        if (type == 0x30 || native_game_image.context_select) {
+            native_game_image.line_last_row = native_game_image.pause_a ? 0xB3 : 0xA7;
         }
     }
-    if (type == 0x30 && rd_u16(SPAN_ORIGIN) == 0) {
-        wr_u16(SPAN_ORIGIN, 0x32);
-        wr_u16(SPAN_ORIGIN_Y, 0x320);
+    if (type == 0x30 && native_game_image.span_origin == 0) {
+        native_game_image.span_origin = 0x32;
+        native_game_image.span_origin_y = 0x320;
         set_zoom_maximum();
-        wr_u8(VIEW_MODE, 0);
-        wr_u8(UPDATE_MASK, 0xFF);
+        native_game_image.view_mode = 0;
+        native_game_image.update_mask = 0xFF;
         queue_view_key(0);
-        wr_u16(LINE_LAST_ROW, 0xA7);
+        native_game_image.line_last_row = 0xA7;
     }
-    if (!rd_u8(CONTEXT_SELECT)) return;
-    if (rd_u16(COMMAND_WORD) & 0x10) {
-        wr_u16(COMMAND_WORD, rd_u16(COMMAND_WORD) & (uint16_t)~0x10u);
-        wr_u8(TARGET_ENABLED, rd_u8(TARGET_ENABLED) ^ 1);
+    if (!native_game_image.context_select) return;
+    if (native_game_image.command_word & 0x10) {
+        native_game_image.command_word = native_game_image.command_word & (uint16_t)~0x10u;
+        native_game_image.target_enabled = native_game_image.target_enabled ^ 1;
     }
-    if (rd_u8(CONTEXT_STATE) == 6 && rd_s32(0xC45C42u) < 0x24000 &&
-        rd_u16(LINE_LAST_ROW) != 0xA7) {
-        wr_u16(LINE_LAST_ROW, 0xA7);
+    if (native_game_image.context_state == 6 && ((int32_t)native_game_image.observer.position[1]) < 0x24000 &&
+        native_game_image.line_last_row != 0xA7) {
+        native_game_image.line_last_row = 0xA7;
         request_cockpit_redraw();
     }
 }
 
 void set_event_bit_and_clear_command_word_bit(void) {
     /* $C08394: BSET.B #3 and ANDI.W #$FFF7. */
-    wr_u8(EVENT_FLAG_BYTE, (uint8_t)(rd_u8(EVENT_FLAG_BYTE) | 8));
-    wr_u16(COMMAND_WORD, (uint16_t)(rd_u16(COMMAND_WORD) & 0xFFF7u));
+    native_game_image.event_flag_bytes[0] = (uint8_t)(native_game_image.event_flag_bytes[0] | 8);
+    native_game_image.command_word = (uint16_t)(native_game_image.command_word & 0xFFF7u);
 }
 
 void reset_throttle_input_state(void) {
     /* $C1B602: the three CLR stores in their original order. */
-    wr_u8(FUNCTION_KEY_LEVEL, 0);
-    wr_u16(CONTROL_ACCUMULATOR_Y, 0);
-    wr_u16(CONTROL_ACCUMULATOR_COMPANION, 0);
+    native_game_image.function_key_level = 0;
+    native_game_image.input_ticks[2] = 0;
+    native_game_image.control_accumulator_companion = 0;
 }
 
 uint8_t dispatch_space_command_effect(void) {
-    uint8_t command = (uint8_t)(rd_u8(CONTROL_RECORDS + 0x7C) & 15);
+    uint8_t command = (uint8_t)(player_record()->command_flags & 15);
     if (command) return command;
-    if (rd_u8(MODE_SELECT) == 0x7D) {
-        if (rd_s8(COMMAND_STATUS_BYTE) < 0)
-            wr_u8(SECONDARY_REQUEST_FLAGS, (uint8_t)(rd_u8(SECONDARY_REQUEST_FLAGS) | 8));
+    if (native_game_image.mode_select == 0x7D) {
+        if (((int8_t)native_game_image.command_status_byte) < 0)
+            native_game_image.control[4].f02w = (uint16_t)((native_game_image.control[4].f02w & 0x00FFu) | ((uint16_t)(uint8_t)((uint8_t)(((uint8_t)(native_game_image.control[4].f02w >> 8)) | 8)) << 8));
         return command;
     }
-    wr_u8(EVENT_FLAG_BYTE, (uint8_t)(rd_u8(EVENT_FLAG_BYTE) | 4));
-    command = (uint8_t)(rd_u8(SPACE_COMMAND_MODE) & 0xF0);
-    if (command == 0x10) wr_u16(COMMAND_WORD, (uint16_t)(rd_u16(COMMAND_WORD) | 8));
-    else if (command) wr_u8(SPACE_COMMAND_LATCH, 1);
+    native_game_image.event_flag_bytes[0] = (uint8_t)(native_game_image.event_flag_bytes[0] | 4);
+    command = (uint8_t)(native_game_image.control[0].weapon_state & 0xF0);
+    if (command == 0x10) native_game_image.command_word = (uint16_t)(native_game_image.command_word | 8);
+    else if (command) native_game_image.space_command_latch = 1;
     return command;
 }
 
-void queue_postflight_failure_message(void) { queue_postflight_failure(NULL); }
-
-void restart_postflight_scene(void) { restart_postflight_completion(NULL); }
-
-void advance_postflight_reset(void) { advance_postflight_completion(NULL); }

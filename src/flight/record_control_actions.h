@@ -1,9 +1,10 @@
 #ifndef FA18_RECORD_CONTROL_ACTIONS_H
 #define FA18_RECORD_CONTROL_ACTIONS_H
+#include "flight/frame_layouts.h"
 #include "game/memory.h"
 enum RecordActionChild {
     RA_CHECK_RECORD,RA_CHECK_GROUND,RA_DRAW_SPECIAL,RA_DRAW_TRACKED,RA_DRAW_STANDARD,
-    RA_INITIALISE_DIRECTION,RA_TRANSFORM_DIRECTION,RA_PROJECT_DIRECTION,
+    RA_INITIALISE_DIRECTION,
     RA_RESERVE_ALERT,RA_START_ALERT
 };
 enum RecordActionPhase {
@@ -19,13 +20,11 @@ enum RecordActionPhase {
 };
 typedef struct {
     uint32_t (*consume)(void *context,enum RecordActionChild child);
-    void (*observe)(void *context,enum RecordActionPhase phase,uint32_t value,uint32_t other);
     void *context;
 } RecordActionHooks;
-void advance_control_record_action(gaddr frame,const RecordActionHooks *h);
-void initialise_control_record_action(gaddr frame,const RecordActionHooks *h);
-void aim_control_record_action(gaddr frame,const RecordActionHooks *h);
-void publish_control_record_direction(gaddr frame,const RecordActionHooks *h);
-void start_control_record_alert(gaddr frame,const RecordActionHooks *h);
-void attenuate_control_record_offset(gaddr frame,const RecordActionHooks *h);
+/* `index` is the control record the caller advances (the word the original read from its frame). */
+void advance_control_record_action(int16_t index,const RecordActionHooks *h);
+void initialise_control_record_action(const RecordActionHooks *h);
+void aim_control_record_action(const RecordActionHooks *h);
+void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h);
 #endif

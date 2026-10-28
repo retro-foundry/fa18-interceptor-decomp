@@ -36,6 +36,6 @@ void draw_threat_lights(void);
 /* Three decimal digits of DISPLAY_VALUE_BCD into TEXT_LINE, zeros kept,
  * of which the first two are drawn with `layout` at `rows` ($C33F54 gives
  * rows $858). */
-void draw_three_digits(gaddr layout, gaddr rows);
+void draw_three_digits(const GameWord *layout, uint32_t rows);
 
 #endif

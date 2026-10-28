@@ -2,7 +2,6 @@
 #include "flight/flight.h"
 #include "flight/demo_corrections.h"
 #include "render/widescreen.h"
-#include "render/presentation.h"
 #include "render/chunky.h"
 #include "flight/records.h"
 #include "game/setup.h"
@@ -47,9 +46,13 @@
 #include "menu/postflight_completion.h"
 #include "menu/postflight_messages.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 static void refresh_child(void *context,enum ContextRefreshChild child);
 typedef struct {
@@ -71,14 +74,14 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
          * upper word through C2E346's word-only cosine operations and
          * C1C2C8's save/restore. Two-angle coefficients and the source zoom
          * limit ($80) bound it to a signed word, retained at matrix +16. */
-        context.template_translation_word=rd_u8(CONTEXT_SELECT)
-            ? (uint16_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX+16)>>16)
-            : (uint16_t)(rd_u32(PROJECTION_ORIGIN+8)>>16);
+        context.template_translation_word=native_game_image.context_select
+            ? (uint16_t)((int32_t)native_game_image.view_angle_matrix.m[2][2]>>16)
+            : (uint16_t)(native_game_image.projection_origin.l[2]>>16);
         context.has_template_translation=1;
         context.retain_template_save=1;
-    } else if(!rd_u8(CONTEXT_SELECT)) {
-        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
-        context.sort.planar_factor=rd_u32(record+0x1c)&0x3fffffu;
+    } else if(!native_game_image.context_select) {
+        ControlRecord *const record = control_record_at((int32_t)native_game_image.view_record);
+        context.sort.planar_factor=record->position[2]&0x3fffffu;
         context.sort.has_factor=1;
     }
     /* C2DACC's matrix output survives the context projection's save/restore
@@ -87,13 +90,13 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
      * incoming factor through templates or uncached distance calls. Keep
      * an absent incoming factor distinct from a produced zero; observed
      * original-only factor probes cover those callers. */
-    const ContextRefreshHooks hooks={refresh_child,NULL,&context};
+    const ContextRefreshHooks hooks={refresh_child,&context};
     refresh_context_packet(&hooks);
 }
 static void refresh_native_context(const uint32_t *projection_factor) {
     /* In C0EFD4's frame, C1C870 clears -$2C and a request batch sets it
      * at C1C98A. Capture that choice before the children consume requests. */
-    refresh_native_context_sort(rd_u8(UPDATE_MASK)!=0,projection_factor,0);
+    refresh_native_context_sort(native_game_image.update_mask!=0,projection_factor,0);
 }
 static void refresh_presented_context(const uint32_t *projection_factor,int complete_placements) {
     /* C1C63E's grid origin/selectors and C1C860's placement sorting belong
@@ -103,7 +106,7 @@ static void refresh_presented_context(const uint32_t *projection_factor,int comp
      * list for this camera. Cached distance/visibility belongs to the source
      * endpoint too, so even unchanged cell keys need fresh image geometry. */
     publish_resolved_view_keys();
-    wr_u8(UPDATE_MASK,(uint8_t)(rd_u8(UPDATE_MASK)|0x0b));
+    native_game_image.update_mask = (uint8_t)(native_game_image.update_mask|0x0b);
     refresh_native_context_sort(1,projection_factor,complete_placements);
 }
 static void storage_child(void *context,enum SceneBootstrapChild child) {
@@ -117,23 +120,23 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
     case BOOTSTRAP_SET_OBSERVER: set_observer_position(position[0],position[1],position[2]); break;
     case BOOTSTRAP_PLACE_VIEW: reset_scene_recorder(); break;
     case BOOTSTRAP_BUILD_GATES: build_template_bit_gates(); break;
-    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(NULL); break;
+    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(); break;
     case BOOTSTRAP_REFRESH_CONTEXT: refresh_native_context(NULL); break;
     case BOOTSTRAP_RUN: {
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         bootstrap_scene(&hooks);break;
     }
     case BOOTSTRAP_FREE_VOICES: free_all_voices();break;
-    case BOOTSTRAP_LOAD_MENU_TABLE: load_long_table(0xc08490);break;
+    case BOOTSTRAP_LOAD_MENU_TABLE: load_long_table(((uint8_t *)&native_game_image.screen_palette));break;
     default: fprintf(stderr,"native storage child unavailable: %u\n",(unsigned)child); abort();
     }
 }
 void native_flight_initialize(NativeFrontend *game) {
     /* C11B0E clears sixteen longs through this pointer. Ordinary host
      * allocation; contents are produced by game owners, never a capture. */
-    wr_u32(LONG_TABLE,0x3000);
+    native_game_image.long_table = native_storage_buffers + 0x3000;
     int32_t position[3]={0};
-    const SceneBootstrapHooks hooks={storage_child,NULL,position};
+    const SceneBootstrapHooks hooks={storage_child,position};
     initialize_scene_startup_defaults(); /* C0F550 -> C08EE4 */
     load_saved_scene_level(); /* C0F556 -> C08EB8 */
     if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_BEGIN,0,game->frame_context);
@@ -141,14 +144,16 @@ void native_flight_initialize(NativeFrontend *game) {
     if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_END,0,game->frame_context);
     game->record_updates=1;
 }
-static void template_sort_factor(void *context,const TemplatePlacementEvent *event) {
+/* C1DCF6/C1DCFE replace D5 with the actual signed cell translation.
+ * It survives the rest of this template call and enters the next. */
+static void template_cell(void *context,int32_t translation) {
     ContextSort *sort=context;
-    if(event->phase==TEMPLATE_CELL) {
-        /* C1DCF6/C1DCFE replace D5 with the actual signed cell translation.
-         * It survives the rest of this template call and enters the next. */
-        sort->template_translation_word=(uint16_t)((uint32_t)event->y>>16);
-        sort->has_template_translation=1;
-    } else if(event->phase==TEMPLATE_EXPAND_BEGIN && sort->retain_template_save && sort->has_template_translation) {
+    sort->template_translation_word=(uint16_t)((uint32_t)translation>>16);
+    sort->has_template_translation=1;
+}
+static void template_expand(void *context) {
+    ContextSort *sort=context;
+    if(sort->retain_template_save && sort->has_template_translation) {
         /* C1D3F4 saves D2-D5/A0-A5 before each band expansion. Saved D5's
          * upper word overlaps C1EE14's later retained model result. The
          * child restores D5, so publish the incoming translation, not its
@@ -157,17 +162,18 @@ static void template_sort_factor(void *context,const TemplatePlacementEvent *eve
          * their existing sort-output publication remains the owner. */
         native_model_retain_result(sort->template_translation_word);
     }
-    if(event->phase==TEMPLATE_ORIGIN || event->phase==TEMPLATE_REVERSE_RECORD) {
-        sort->sort.planar_factor=(uint32_t)event->y;
-        sort->sort.has_factor=1;
-    }
+}
+static void template_factor(void *context,int32_t planar) {
+    ContextSort *sort=context;
+    sort->sort.planar_factor=(uint32_t)planar;
+    sort->sort.has_factor=1;
 }
 static void refresh_child(void *context,enum ContextRefreshChild child) {
     ContextSort *sort=context;
     switch(child) {
     case CONTEXT_REFRESH_TEMPLATES: {
-        const TemplatePlacementObserver observer={template_sort_factor,sort};
-        refresh_template_placements_observed(&observer);break;
+        const TemplatePlacementHooks hooks={.cell=template_cell,.expand=template_expand,.factor=template_factor,.context=sort};
+        refresh_template_placements_hooked(&hooks);break;
     }
     case CONTEXT_REFRESH_SORT:
         if(sort->complete_placements) retain_complete_placement_packs();
@@ -180,12 +186,14 @@ static void refresh_child(void *context,enum ContextRefreshChild child) {
     default: fprintf(stderr,"native context child unavailable: %u\n",(unsigned)child); abort();
     }
 }
-static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value) {
+static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value,
+                                             uint8_t *text,unsigned offset,unsigned width) {
     const MenuColdHooks cold={0};
+    (void)text;(void)offset;(void)width;
     switch(child) {
     case MENU_STOP_ZERO: free_voice(0); break;
     case MENU_STOP_ONE: free_voice(1); break;
-    case MENU_SOUND_PAIR: start_menu_alert_pair(value,&(MenuTransitionHooks){transition_child,NULL,context}); break;
+    case MENU_SOUND_PAIR: start_menu_alert_pair(value,&(MenuTransitionHooks){.consume=transition_child,.context=context}); break;
     case MENU_PAIR_FIRST: play_sound(35,0,40); break;
     case MENU_PAIR_SECOND: play_sound(36,1,40); break;
     case MENU_NOISE: play_noise((int32_t)value); break;
@@ -194,9 +202,9 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
     case MENU_DELAY_ROOT: case MENU_MODE_NINE_ROOT: initialize_scene_from_mode(NULL); break;
     case MENU_DELAY_VIEWPORT: clear_long_table(); break;
     case MENU_MODE_ONE_ROOT: set_menu_position_preset(&cold,0); break;
-    case MENU_MODE_TWO_ROOT: load_origin_candidate_preset(&(SelectorOriginHooks){0},ORIGIN_ALTERNATE_PRESET); break;
+    case MENU_MODE_TWO_ROOT: load_origin_candidate_preset(&(SelectorOriginHooks){0},((SelectorOriginTriple *)ORIGIN_ALTERNATE_PRESET)); break;
     case MENU_MODE_RESTORE: native_flight_reset_aircraft(context); break;
-    case MENU_MODE_RESTORE_STATE: load_origin_candidate_preset(&(SelectorOriginHooks){0},ORIGIN_ROOT_PRESET); break;
+    case MENU_MODE_RESTORE_STATE: load_origin_candidate_preset(&(SelectorOriginHooks){0},(const SelectorOriginTriple *)&native_game_image.control[0].position[0]); break;
     case MENU_MODE_RESTORE_POSITION: set_menu_position_preset(&cold,1); break;
     case MENU_MODE_RESTORE_ROOT: initialize_scene_from_mode(NULL); break;
     case MENU_MODE_NINE_POSITION: reset_scene_context(); break; /* C0924A */
@@ -209,14 +217,14 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
          * caller bytes are nonzero at C1E48C, including the demo's $75,
          * so C1E48C sorts all lists even without requests.
          * The ordinary C0EFD4 frame keeps its request-derived local. */
-        if(rd_u8(MODE_SELECT)==2 || rd_u8(MODE_SELECT)==4 || rd_u8(MODE_SELECT)==5 ||
-           rd_u8(MODE_SELECT)==6 || rd_u8(MODE_SELECT)==7 || rd_u8(MODE_SELECT)==8 || rd_u8(MODE_SELECT)==127 ||
-           (rd_u8(MODE_SELECT)==3 && !rd_u8(RECORDER_MODE))) refresh_native_context_sort(1,NULL,0);
+        if(native_game_image.mode_select==2 || native_game_image.mode_select==4 || native_game_image.mode_select==5 ||
+           native_game_image.mode_select==6 || native_game_image.mode_select==7 || native_game_image.mode_select==8 || native_game_image.mode_select==127 ||
+           (native_game_image.mode_select==3 && !native_game_image.recorder_mode)) refresh_native_context_sort(1,NULL,0);
         else refresh_native_context(NULL);
         break;
     default: fprintf(stderr,"native flight transition child unavailable: %u\n",(unsigned)child); abort();
     }
-    return (MenuTransitionResult){0,0};
+    return (MenuTransitionResult){0,NULL};
 }
 static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t value) {
     (void)context;
@@ -233,14 +241,14 @@ static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t val
 static void cockpit_child(void *context,enum MenuColdChild child) {
     NativeFrontend *game=context;
     if(child==MENU_COLD_POSITION) reset_scene_recorder();
-    else if(child==MENU_COLD_UPDATE) { native_control_records_update(game->presentation); ++game->record_updates; }
+    else if(child==MENU_COLD_UPDATE) { native_control_records_update(); ++game->record_updates; }
     else { fprintf(stderr,"native cockpit child unavailable: %u\n",(unsigned)child); abort(); }
 }
 void native_flight_reset_aircraft(NativeFrontend *game) {
-    const MenuColdHooks hooks={cockpit_child,NULL,game};
+    const MenuColdHooks hooks={cockpit_child,game};
     refresh_menu_cockpit(&hooks);
 }
-static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address) {
+static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,uint8_t *address) {
     (void)context; (void)value; (void)address;
     if(child==MF_RESET) { reset_message_sequence(); return 0; }
     fprintf(stderr,"native menu-followup child unavailable: %u\n",(unsigned)child); abort();
@@ -254,13 +262,13 @@ static void return_child(void *context,enum MenuReturnChild child) {
         native_flight_cancel_context(context);
     }
     else if(child==MR_SELECT_KEY) {
-        const MenuReturnHooks hooks={return_child,NULL,context};
+        const MenuReturnHooks hooks={return_child,context};
         leave_menu_return_on_key(&hooks);
     }
     else { fprintf(stderr,"native menu-return child unavailable: %u\n",(unsigned)child);abort(); }
 }
 void native_flight_cancel_context(NativeFrontend *game) {
-    const MenuReturnHooks hooks={return_child,NULL,game};
+    const MenuReturnHooks hooks={return_child,game};
     cancel_menu_return(&hooks);
 }
 static int32_t result_message_child(void *context,enum PostflightMessageChild child) {
@@ -268,10 +276,10 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     switch(child) {
     case PM_RESET_SEQUENCE: reset_message_sequence();return 0;
     case PM_INDEXED_MESSAGE:
-        queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)rd_u8(MODE_SELECT),0,4,NULL);return 0;
+        queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)native_game_image.mode_select,0,4,NULL);return 0;
     case PM_REFRESH_OUTCOME: refresh_postflight_grade();return 0;
     case PM_RECORD_OUTCOME: {
-        const PostflightMessageHooks hooks={result_message_child,NULL,game};
+        const PostflightMessageHooks hooks={result_message_child,game};
         record_postflight_result(&hooks);return 0;
     }
     case PM_LOAD_MODE: case PM_LOAD_OUTCOME:
@@ -281,118 +289,106 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     }
 }
 static void grant_security_clearance(void) {
-    /* Native protection is disabled at startup. CONTEXT_REQUEST is a mutable
-     * flight latch, so it cannot stand in for that policy after a context reset.
-     * Replace message 71's wheel/crack text in the loaded copy only. Keep its
-     * original position/style and use the existing message sequencer. */
-    static const char text[]="   SECURITY CLEARANCE GRANTED   ";
-    const gaddr directory=0xc3ed0au;
-    const gaddr message=directory+(int32_t)rd_s16(directory+2u*70u);
-    const gaddr next=directory+(int32_t)rd_s16(directory+2u*71u);
-    if(next<message+4u+sizeof text+2u) {
-        fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
-    }
-    memcpy(native_storage_range(message+4u,sizeof text),text,sizeof text);
-    wr_u8(message+4u+sizeof text,20); /* Existing message's segment hold. */
-    wr_u8(message+5u+sizeof text,0xff); /* End without a typed-code field. */
-    wr_u8(CONTEXT_REQUEST,1);
+    /* The supplied original accepts its code-wheel prompt by itself: message 71 types
+     * "ENTER SECURITY COUNTERCODE: <challenge> -" and "- CLEARANCE CONFIRMED -", and C1075A goes on. */
+    native_game_image.context_request = 1;
 }
-static void stage(void *context,gaddr routine) {
+static void stage(void *context,enum StageRoutine routine) {
     NativeFrontend *game=context;
     const NativeInputReturn prior=game->completed_input_return;
     int preserves_input=0;
     /* C0F5F8's prefix/tail assigns no inherited input byte. Each selected
      * stage must establish its own assignment or preservation contract. */
     game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
-    const MenuOutcomeHooks outcome={outcome_child,NULL,game};
-    const MenuFollowupHooks followup={followup_child,NULL,game};
-    const MenuReturnHooks returns={return_child,NULL,game};
-    if(routine==0xc0f920) {
+    const MenuOutcomeHooks outcome={outcome_child,game};
+    const MenuFollowupHooks followup={followup_child,game};
+    const MenuReturnHooks returns={return_child,game};
+    if(routine==ROUTINE_END_SEQUENCE) {
         int32_t position[3]={0};
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         reset_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
-    } else if(routine==0xc0f992) {
+    } else if(routine==ROUTINE_AFTER_VIEWPORT) {
         int32_t position[3]={0};
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         begin_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
-        if(rd_u32(STAGE_CALLBACK)==0xc0fcb4) game->screen=NATIVE_MENU;
-    } else if(routine==0xc0fa04) {
+        if(native_game_image.stage_callback==STAGE_C0FCB4) game->screen=NATIVE_MENU;
+    } else if(routine==STAGE_FINISH_POST_INPUT_FOLLOWUP) {
         /* Both the ordinary menu and the startup shortcut enter the disk
          * recording here. A previous sentinel must not disable a new demo. */
-        if(rd_s16(POST_INPUT_COUNTDOWN)<0) native_demo_corrections_reset(game->demo_corrections);
+        if(((int16_t)native_game_image.post_input_countdown)<0) native_demo_corrections_reset(game->demo_corrections);
         finish_post_input_followup(NULL);
     }
-    else if(routine==0xc0fa4c) await_viewport_match();
-    else if(routine==0xc0fa80) complete_post_input();
-    else if(routine==0xc0fece) {
-        const MenuTransitionHooks hooks={transition_child,NULL,game};
+    else if(routine==ROUTINE_POST_INPUT_MATCH) await_viewport_match();
+    else if(routine==ROUTINE_COMPLETE_POST_INPUT) complete_post_input();
+    else if(routine==STAGE_ADVANCE_DELAYED_MENU) {
+        const MenuTransitionHooks hooks={.consume=transition_child,.context=game};
         advance_delayed_menu(&hooks);
-        if(rd_u32(STAGE_CALLBACK)!=routine) {
+        if(native_game_image.stage_callback!=routine) {
             game->scene_selected=1;
             game->screen=NATIVE_SCENE_SETUP;
         }
-    } else if(routine==0xc101fc) reset_menu_viewport_after_countdown(NULL);
-    else if(routine==0xc10228) enter_menu_mode_four(NULL);
-    else if(routine==0xc10272) leave_menu_after_countdown(&(MenuColdHooks){0},0);
-    else if(routine==0xc1029e) poll_menu_viewport(NULL,0);
-    else if(routine==0xc103e4) leave_menu_after_countdown(&(MenuColdHooks){0},1);
-    else if(routine==0xc10418) poll_menu_viewport(NULL,1);
-    else if(routine==0xc10458) follow_menu_key_or_countdown(&followup);
-    else if(routine==0xc104c2) select_delayed_menu_message(&outcome);
-    else if(routine==0xc105a6) leave_delayed_menu_message(&outcome);
-    else if(routine==0xc105f4) pause_menu_after_countdown(&outcome);
-    else if(routine==0xc10626) start_menu_context_after_countdown(&outcome);
-    else if(routine==0xc1064c) finish_menu_context_three(&returns);
-    else if(routine==0xc102d8) begin_menu_context_ready(NULL);
-    else if(routine==0xc10302 || routine==0xc10362) {
-        const MenuReturnHooks hooks={return_child,NULL,game};
-        if(routine==0xc10302) select_menu_return_message(&hooks);
+    } else if(routine==STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN) reset_menu_viewport_after_countdown(NULL);
+    else if(routine==ROUTINE_ENTER_MODE_FOUR) enter_menu_mode_four(NULL);
+    else if(routine==STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272) leave_menu_after_countdown(&(MenuColdHooks){0},0);
+    else if(routine==STAGE_POLL_MENU_VIEWPORT_C1029E) poll_menu_viewport(NULL,0);
+    else if(routine==STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4) leave_menu_after_countdown(&(MenuColdHooks){0},1);
+    else if(routine==STAGE_POLL_MENU_VIEWPORT_C10418) poll_menu_viewport(NULL,1);
+    else if(routine==STAGE_FOLLOW_MENU_KEY_OR_COUNTDOWN) follow_menu_key_or_countdown(&followup);
+    else if(routine==STAGE_SELECT_DELAYED_MENU_MESSAGE) select_delayed_menu_message(&outcome);
+    else if(routine==STAGE_LEAVE_DELAYED_MENU_MESSAGE) leave_delayed_menu_message(&outcome);
+    else if(routine==STAGE_PAUSE_MENU_AFTER_COUNTDOWN) pause_menu_after_countdown(&outcome);
+    else if(routine==STAGE_START_MENU_CONTEXT_AFTER_COUNTDOWN) start_menu_context_after_countdown(&outcome);
+    else if(routine==STAGE_FINISH_MENU_CONTEXT_THREE) finish_menu_context_three(&returns);
+    else if(routine==STAGE_BEGIN_MENU_CONTEXT_READY) begin_menu_context_ready(NULL);
+    else if(routine==STAGE_SELECT_MENU_RETURN_MESSAGE || routine==STAGE_LEAVE_MENU_RETURN_ON_KEY) {
+        const MenuReturnHooks hooks={return_child,game};
+        if(routine==STAGE_SELECT_MENU_RETURN_MESSAGE) select_menu_return_message(&hooks);
         else leave_menu_return_on_key(&hooks);
     }
-    else if(routine==0xc10678) {
+    else if(routine==ROUTINE_MODE_FOUR) {
         advance_menu_mode_messages(NULL);
-        if(rd_u32(STAGE_CALLBACK)==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
+        if(native_game_image.stage_callback==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
     }
-    else if(routine==0xc1072e) {
+    else if(routine==ROUTINE_QUEUE_MESSAGE_FOUR) {
         /* Message 71 now grants clearance. C1075A's ordinary success path
          * resets its sequencer and starts C1078A; never queue code-entry 4. */
-        if(rd_u8(MESSAGE_STATE_C)==1) start_menu_outcome(&outcome);
+        if(native_game_image.message_state_c==1) start_menu_outcome(&outcome);
     }
-    else if(routine==0xc1075a) start_menu_outcome(&outcome);
-    else if(routine==0xc1078a) finish_menu_outcome(&outcome);
-    else if(routine==0xc0fb70 || routine==0xc0fbb6) {
-        const MenuReturnHooks hooks={return_child,NULL,game};
-        if(routine==0xc0fb70) choose_menu_exit_after_countdown(&hooks);
+    else if(routine==ROUTINE_START_OUTCOME) start_menu_outcome(&outcome);
+    else if(routine==ROUTINE_OUTCOME) finish_menu_outcome(&outcome);
+    else if(routine==STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN || routine==ROUTINE_LEAVE_ON_KEY) {
+        const MenuReturnHooks hooks={return_child,game};
+        if(routine==STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN) choose_menu_exit_after_countdown(&hooks);
         else leave_menu_on_key_or_message(&hooks);
     }
-    else if(routine==0xc10900) follow_menu_return_message(&returns);
-    else if(routine==0xc10942) start_menu_smoothing(&returns);
-    else if(routine==0xc10970) follow_menu_return_context(&returns);
-    else if(routine==0xc109ac) complete_menu_return_after_countdown(&returns);
-    else if(routine==0xc108da) queue_menu_attempts_exhausted(&outcome);
-    else if(routine==0xc11788) {
+    else if(routine==STAGE_FOLLOW_MENU_RETURN_MESSAGE) follow_menu_return_message(&returns);
+    else if(routine==STAGE_START_MENU_SMOOTHING) start_menu_smoothing(&returns);
+    else if(routine==STAGE_FOLLOW_MENU_RETURN_CONTEXT) follow_menu_return_context(&returns);
+    else if(routine==STAGE_COMPLETE_MENU_RETURN_AFTER_COUNTDOWN) complete_menu_return_after_countdown(&returns);
+    else if(routine==STAGE_QUEUE_MENU_ATTEMPTS_EXHAUSTED) queue_menu_attempts_exhausted(&outcome);
+    else if(routine==STAGE_ADVANCE_POSTFLIGHT_COMPLETION) {
         ++game->postflight_callbacks;
         advance_postflight_completion(NULL);
-        if(rd_u32(STAGE_CALLBACK)!=routine) ++game->postflight_resets;
+        if(native_game_image.stage_callback!=routine) ++game->postflight_resets;
     }
-    else if(routine==0xc11830) restart_postflight_completion(NULL);
+    else if(routine==STAGE_RESTART_POSTFLIGHT_COMPLETION) restart_postflight_completion(NULL);
     /* The marked childless postflight callbacks use D0/D1/A0 and memory
      * stores only. Their wait/transition routes retain the prior input result. */
-    else if(routine==0xc11872) { expire_postflight_completion(NULL);preserves_input=1; }
-    else if(routine==0xc118a0) queue_postflight_failure(NULL);
-    else if(routine==0xc118e6) { end_postflight_message(NULL);preserves_input=1; }
-    else if(routine==0xc118fc) { follow_postflight_message(NULL);preserves_input=1; }
-    else if(routine==0xc11934) { clear_postflight_phase(NULL);preserves_input=1; }
-    else if(routine==0xc11958) { follow_postflight_message_or_phase(NULL);preserves_input=1; }
-    else if(routine==0xc119d4) { restart_postflight_after_countdown(NULL);preserves_input=1; }
-    else if(routine==0xc1104c) { queue_postflight_end(NULL);preserves_input=1; }
-    else if(routine==0xc0f946) { await_postflight_viewport(NULL);preserves_input=1; }
-    else if(routine==0xc0f974) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
-    else if(routine==0xc11078) raise_postflight_message_event(NULL);
-    else if(routine==0xc110a4) {
-        const PostflightMessageHooks messages={result_message_child,NULL,game};
+    else if(routine==STAGE_EXPIRE_POSTFLIGHT_COMPLETION) { expire_postflight_completion(NULL);preserves_input=1; }
+    else if(routine==STAGE_QUEUE_POSTFLIGHT_FAILURE) queue_postflight_failure(NULL);
+    else if(routine==ROUTINE_FAILURE_STATUS_GATE) { end_postflight_message(NULL);preserves_input=1; }
+    else if(routine==STAGE_FOLLOW_POSTFLIGHT_MESSAGE) { follow_postflight_message(NULL);preserves_input=1; }
+    else if(routine==STAGE_CLEAR_POSTFLIGHT_PHASE) { clear_postflight_phase(NULL);preserves_input=1; }
+    else if(routine==STAGE_FOLLOW_POSTFLIGHT_MESSAGE_OR_PHASE) { follow_postflight_message_or_phase(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_RESTART_SEQUENCE) { restart_postflight_after_countdown(NULL);preserves_input=1; }
+    else if(routine==STAGE_QUEUE_POSTFLIGHT_END) { queue_postflight_end(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_AWAIT_VIEWPORT) { await_postflight_viewport(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_VIEWPORT_READY) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
+    else if(routine==STAGE_RAISE_POSTFLIGHT_MESSAGE_EVENT) raise_postflight_message_event(NULL);
+    else if(routine==ROUTINE_AFTER_EVENT) {
+        const PostflightMessageHooks messages={result_message_child,game};
         prepare_postflight_result(&messages);
     }
     else {
@@ -406,45 +402,50 @@ static void stage(void *context,gaddr routine) {
     else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
 void native_flight_start_demo(NativeFrontend *game) {
-    if(rd_u8(MODE_SELECT)!=127 || rd_u32(STAGE_CALLBACK)!=0xc0fece) {
+    if(native_game_image.mode_select!=127 || native_game_image.stage_callback!=STAGE_ADVANCE_DELAYED_MENU) {
         fputs("Native demo shortcut requires the original demonstration selection\n",stderr);abort();
     }
     /* C0FECE initializes the selected demo through its original transition
      * children. C0FA04 then starts the scene and disk recorder through
      * finish_post_input_followup. Only their preflight waits are skipped. */
-    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fece);
-    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fa04);
+    native_game_image.post_input_countdown = -1;stage(game,STAGE_ADVANCE_DELAYED_MENU);
+    native_game_image.post_input_countdown = -1;stage(game,STAGE_FINISH_POST_INPUT_FOLLOWUP);
 }
-static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
-    (void)context;
+static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
+    (void)context;(void)bounds;
     switch(child) {
-    case MT_SAMPLE_BEGIN: case MT_SAMPLE_POLL: native_clock_sample(); break;
-    case MT_COUNT_FIRST: tick_timer(0xc45886u); break;
-    case MT_COUNT_SECOND: tick_timer(0xc45891u); break;
-    case MT_COUNT_THIRD: tick_timer(TONE_MUTE); break;
+    case MT_SAMPLE_BEGIN: native_clock_sample_begin(); break;
+    case MT_SAMPLE_POLL: native_clock_sample(); break;
+    case MT_COUNT_FIRST: tick_timer(&native_game_image.info_request); break;
+    case MT_COUNT_SECOND: tick_timer(&native_game_image.mission_flags_b[5]); break;
+    case MT_COUNT_THIRD: tick_timer(&native_game_image.tone_mute); break;
     default: fprintf(stderr,"native frame timer child unavailable: %u\n",(unsigned)child); abort();
     }
     return (MainTimerBounds){0};
 }
+/* C0EFD4 tests the event flag once, before its stage tick can clear it. */
+static uint8_t iteration_event;
+#define FRAME_EVENT() (game->flight_cadence.external?iteration_event:native_game_image.post_input_event)
 static int finish_frame_clock(NativeFrontend *game) {
     const MainTimerHooks hooks={.consume=timer_child};
-    if(!poll_main_loop_timers(&hooks) && !native_simulation_time_active()) { ++game->timer_yields; return 0; }
+    /* Lockstep: the original already waited out this iteration's timers; the grant is the proof. */
+    if(!poll_main_loop_timers(&hooks) && !native_simulation_time_active() && !game->flight_cadence.external) { ++game->timer_yields; return 0; }
     const uint16_t saved_tick=game->flight_saved_tick;
     if(native_simulation_source_due() && (saved_tick&7)==7) sample_main_loop_readout(&hooks);
     /* C53F9C releases graphics sprite zero. This runner never allocates
      * hardware sprites; cockpit/scenery rendering uses host plane storage. */
     if(native_simulation_source_due() && (saved_tick&31)==8)
         game->completed_input_return=(NativeInputReturn){(uint8_t)clear_page_plane_tops(),NATIVE_INPUT_RETURN_PAGE_CLEAR};
-    else if(native_simulation_source_due() && !rd_u8(ORIGIN_DETAIL_MODE) && (saved_tick&31)==16)
+    else if(native_simulation_source_due() && !native_game_image.context_state && (saved_tick&31)==16)
         game->completed_input_return=(NativeInputReturn){(uint8_t)request_cockpit_redraw(),NATIVE_INPUT_RETURN_REDRAW};
-    if(native_simulation_source_due() && !rd_u8(ORIGIN_GATE_A)) wr_u16(UPDATE_TICK,(uint16_t)(rd_u16(UPDATE_TICK)+1));
+    if(native_simulation_source_due() && !FRAME_EVENT()) native_game_image.stream_skip = (uint16_t)(native_game_image.stream_skip+1);
     game->flight_timer_pending=0;
     game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* C0F380, after the counter. */
     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
     return 1;
 }
 int native_flight_enabled(const NativeFrontend *game) {
-    const uint8_t mode=rd_u8(MODE_SELECT);
+    const uint8_t mode=native_game_image.mode_select;
     return (mode==1 || mode==2 || mode==3 || mode==4 || mode==5 || mode==6 || mode==7 || mode==8 || mode==9 || mode==125 || mode==127) &&
         (game->screen==NATIVE_MODE_INTRO || game->screen==NATIVE_SCENE_SETUP);
 }
@@ -452,20 +453,11 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     const uint32_t projection_factor=presented?native_scene_project_resolved():native_scene_project();
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
-#ifndef FA18_AMIGA
-    if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
-#endif
     if(presented) refresh_presented_context(&projection_factor,game->chunky?1:0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
     if(!(full_height?native_scene_draw_full(game):native_scene_draw(game,x!=0))) return NATIVE_FLIGHT_OWNER_EXIT;
     return NATIVE_FLIGHT_COMPLETE;
-}
-int native_flight_draw_tile(NativeFrontend *game,int offset) {
-    return draw_scene(game,offset,0,1,0);
-}
-int native_flight_draw_world_tile(NativeFrontend *game,int x,int y) {
-    return draw_scene(game,x,y,1,1);
 }
 int native_flight_draw_terrain(NativeFrontend *game,NativeWidescreen *wide) {
     const uint32_t factor=native_scene_project_resolved();
@@ -477,61 +469,40 @@ int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     refresh_presented_context(&factor,1);
     return native_scene_draw_canvas(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
-static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
+static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
     /* C1CCBC builds radar-relative vectors only on its scheduled refresh,
      * unless C082B8 has requested a full instrument redraw. Presentation
      * replaces the panel, so request that redraw before building its scene
      * inputs; doing it after C1CCBC cleared every contact between refreshes. */
     if(presented) native_hud_present_redraw(1);
     if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
-    if(game->chunky && presented) wr_u16(LINE_LAST_ROW,game->chunky->canonical_last_row);
+    if(game->chunky && presented) native_game_image.line_last_row = game->chunky->canonical_last_row;
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;
     /* Retain the resolved centre immediately before C0F138. Side cockpit
      * drawing must start from this state each time, not advance its redraw
      * counters twice or inherit an off-axis tile's projection. */
-#ifndef FA18_AMIGA
-    if(presentation && !game->chunky) {
-        amiga_runtime_copy(&presentation->hud_source,game,sizeof presentation->hud_source);
-        presentation->hud_retained=native_model_retained_result();
-    }
-#else
-    (void)presentation;
-#endif
-    const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
-    const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
+    const uint8_t hud_mode=native_game_image.redraw_first;
+    const int external=native_game_image.context_select && !hud_mode,panel=native_hud_panel_visible();
     /* Isolated HUD redraws use their copied fine timestep/carry too. Without
      * this binding C342D0 slews four whole source pixels on each image, while
      * the live seeker advances only a fraction of that amount. */
     NativeSimulationTime *hud_time=NULL;
     if(presented) hud_time=native_simulation_time_bind(&game->simulation_time);
-#ifndef FA18_AMIGA
-    if(!presented && game->presentation && !game->chunky)
-        native_text_coverage_begin(&game->presentation->hud_text,1);
-#endif
     game->completed_input_return=native_hud_draw(saved_tick);
     if(presented) native_simulation_time_bind(hud_time);
-    if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
+    if(game->chunky && presented) native_game_image.redraw_first = (uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode);
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
     /* C2B3C2 normally follows the live timer/counter owner. Isolated images
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
-#ifndef FA18_AMIGA
-    else if(game->presentation) {
-        if(!game->chunky) native_text_coverage_bind(NULL);
-        native_presentation_redrawn(game->presentation,game);
-    }
-#endif
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
-    return draw_body(game,saved_tick,0,NULL);
-}
-int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation) {
-    return draw_body(game,saved_tick,1,presentation);
+    return draw_body(game,saved_tick,0);
 }
 static void demo_pose(void *context) {
     NativeFrontend *game=context;
@@ -539,15 +510,22 @@ static void demo_pose(void *context) {
 }
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
-    if(game->flight_timer_pending) return finish_frame_clock(game);
-    const uint16_t saved_tick=rd_u16(UPDATE_TICK);
+    if(game->flight_timer_pending) {
+        /* Lockstep: the original waits out an iteration's timers at its end, which is the next iteration's step. */
+        if(!game->flight_cadence.external) return finish_frame_clock(game);
+        const MainTimerHooks timers={.consume=timer_child};
+        begin_main_loop_timers(&timers);
+        finish_frame_clock(game);
+    }
+    const uint16_t saved_tick=native_game_image.stream_skip;
+    iteration_event=native_game_image.post_input_event;
     if(!stage_already_ran) {
         /* Independent reference dumps observe C0EFD4 before input/stage.
          * Keep that boundary separate from C0EFEA frame-body fixtures. */
         if(game->observe_frame)
             game->observe_frame(game,NATIVE_FRAME_INPUT_BEGIN,saved_tick,game->frame_context);
         native_input_process(game); /* C0F3C4, before the C0F5F8 stage tick. */
-        const PostInputTickHooks hooks={stage,NULL,game};
+        const PostInputTickHooks hooks={stage,game};
         if(native_simulation_source_due()) run_post_input_tick(&hooks);
         else {
             /* The camera advances each fine update. Its context-three/four
@@ -555,34 +533,35 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
              * permanently blocking mission entry or the result camera.
              * Poll only these state waits; countdowns and mission clocks
              * still belong to run_post_input_tick at their source cadence. */
-            const gaddr routine=rd_u32(STAGE_CALLBACK);
+            const enum StageRoutine routine=native_game_image.stage_callback;
             /* Selection input publishes camera gates before this stage.
              * Consume its handoff in the same fine frame: C10A24 clears
              * smoothing and leaves state five before origin projection.
              * Otherwise the direct-view arm can teleport onto the aircraft
              * while waiting for the next source-stage poll. Neither handler
              * decrements the shared countdown. */
-            if(routine==0xc1064c || routine==0xc10970 ||
-               (rd_u8(MODE_SELECT)==1 && (routine==0xc10a24 || routine==0xc10ae6))) stage(game,routine);
+            if(routine==STAGE_FINISH_MENU_CONTEXT_THREE || routine==STAGE_FOLLOW_MENU_RETURN_CONTEXT ||
+               (native_game_image.mode_select==1 && (routine==STAGE_FOLLOW_MENU_SMOOTHING || routine==STAGE_RESTART_MENU_SMOOTHING))) stage(game,routine);
         }
-    } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
+    } else native_game_image.key_taken = 0; /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)
         game->observe_frame(game,NATIVE_FRAME_BODY_BEGIN,saved_tick,game->frame_context);
     if(native_simulation_source_due()) tick_notification_cadence(); /* C11B44 at C0EFEA. */
     /* C0EFD4 follows its stage tick with the record/context work while
      * POST_INPUT_AUX permits updates. View/control, projection, terrain and
      * the HUD/panel slice follow the record/context work. */
-    if(rd_u8(POST_INPUT_AUX)) {
+    if(native_game_image.post_input_aux) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
-        if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);
-        else native_records_update(game->presentation);
+        if(game->demo_corrections) native_records_update_with_pose(demo_pose,game);
+        else native_records_update();
         ++game->record_updates;
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
         /* C25312/C2548A precede C0EFD4's game counter increment. Polls
          * resume on later PAL ticks without repeating physics or drawing. */
         game->flight_saved_tick=saved_tick;
         game->flight_timer_pending=1;
+        if(game->flight_cadence.external) return 1;
         const MainTimerHooks timers={.consume=timer_child};
         begin_main_loop_timers(&timers);
         return finish_frame_clock(game);

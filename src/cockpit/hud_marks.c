@@ -8,6 +8,10 @@
 #include "render/render_line.h"
 #include "cockpit/view_marks.h"
 #include "flight/simulation_time.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define HUD_COLOUR  10
 #define HUD_FRAME_LINES 5
@@ -15,11 +19,11 @@
 #define HUD_FRAME_COLOURS 0xC34578u /* word per line, 4 bytes apart */
 
 static int16_t across(int16_t x) {
-    return (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+    return (int16_t)(x + native_game_image.span_origin_y);
 }
 
 static int16_t down(int16_t y) {
-    return (int16_t)(y + rd_s16(REDRAW_STATE_WORD));
+    return (int16_t)(y + native_game_image.redraw_state_word);
 }
 
 /* A 5-pixel dash at column x (moved) unless it leaves columns first..$13F. */
@@ -32,12 +36,13 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
 static void frame_line(int i) {
-    gaddr p = HUD_FRAME_POINTS + (gaddr)(4 * i);
-    int16_t x0 = rd_s16(p), y0 = rd_s16(p + 2), x1 = rd_s16(p + 4), y1 = rd_s16(p + 6);
-    int16_t origin = rd_s16(SPAN_ORIGIN_Y);
+    uint8_t *p = (uint8_t *)native_game_image.hud_frame_points[i];
+    LineSegment *p_ref = ((LineSegment *)p);
+    int16_t x0 = p_ref->x0, y0 = p_ref->y0, x1 = p_ref->x1, y1 = p_ref->y1;
+    int16_t origin = native_game_image.span_origin_y;
     int32_t left = (int32_t)x0 + origin, right = (int32_t)x1 + origin;
 
-    wr_u16(CURRENT_COLOUR, rd_u16(HUD_FRAME_COLOURS + (gaddr)(4 * i)));
+    native_game_image.current_colour = (*(uint16_t *)((uint8_t *)native_game_image.hud_frame_colours + (int32_t)(4 * i)));
     x0 = (int16_t)left;
     x1 = (int16_t)right;
     if (left < 0) {
@@ -55,12 +60,12 @@ static void frame_line(int i) {
 }
 
 void draw_hud_marks(void) {
-    int32_t centre = (int32_t)0x9F + rd_s16(SPAN_ORIGIN_Y);
+    int32_t centre = (int32_t)0x9F + native_game_image.span_origin_y;
     uint8_t type;
     int i;
 
-    wr_u32(LINE_STYLE, 0xFFFFF);
-    wr_u16(CURRENT_COLOUR, HUD_COLOUR);
+    native_game_image.line_style = 0xFFFFF;
+    native_game_image.current_colour = HUD_COLOUR;
     if (centre >= 0 && (int16_t)centre < 0x140) {
         int16_t x = (int16_t)centre, y = down(0x47);
         plot_pixel(x, y);
@@ -69,16 +74,16 @@ void draw_hud_marks(void) {
         plot_pixel(x, (int16_t)(y + 4));
         dash(0x9D, 0x48, 4);
     }
-    wr_u16(CURRENT_COLOUR, HUD_COLOUR);
+    native_game_image.current_colour = HUD_COLOUR;
     dash(0x8D, 0x5A, 5);
     dash(0xAD, 0x5A, 5);
-    type = rd_u8(CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD) + 0x62);
+    type = control_record_at((int32_t)native_game_image.view_record)->object_type;
     if (type != 0x10 && type != 0x11 && type != 0x12) return;
     for (i = 0; i < HUD_FRAME_LINES; i++) {
-        wr_u16(HUD_LINE_INDEX, (uint16_t)(4 * i));
+        native_game_image.hud_line_index = (uint16_t)(4 * i);
         frame_line(i);
     }
-    wr_u16(HUD_LINE_INDEX, 4 * HUD_FRAME_LINES);
+    native_game_image.hud_line_index = 4 * HUD_FRAME_LINES;
 }
 
 static void tick(int16_t x, int16_t y, int k) {
@@ -87,8 +92,8 @@ static void tick(int16_t x, int16_t y, int k) {
 }
 
 void draw_tick_row(int16_t y) {
-    int16_t centre = rd_s16(HUD_CENTRE_X), x;
-    int32_t middle = (int32_t)centre + rd_s16(SPAN_ORIGIN_Y);
+    int16_t centre = native_game_image.hud_centre_x, x;
+    int32_t middle = (int32_t)centre + native_game_image.span_origin_y;
     int k;
 
     if (middle >= 0 && (int16_t)middle < 0x140) {
@@ -136,30 +141,30 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 }
 
 static void step_seeker(int16_t tx, int16_t ty) {
-    uint8_t kind = rd_u8(CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD) + 0x63) & 0xF0;
-    int16_t sx = rd_s16(SEEKER_MARK), sy = rd_s16(SEEKER_MARK + 2);
-    int fast = (rd_u32(WARNING_CAUSES) & 0x4000) != 0;
+    uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->weapon_state & 0xF0;
+    int16_t sx = native_game_image.seeker_mark.x, sy = native_game_image.seeker_mark.y;
+    int fast = (native_game_image.warning_causes & 0x4000) != 0;
 
 #ifndef FA18_AMIGA
     if(presented_seeker && kind && tx>0) {
-        wr_s16(SEEKER_MARK,presented_seeker[0]);wr_s16(SEEKER_MARK+2,presented_seeker[1]);
+        native_game_image.seeker_mark.x = presented_seeker[0];native_game_image.seeker_mark.y = presented_seeker[1];
         return;
     }
 #endif
     if (!kind || tx <= 0) {
-        if(sx>0) native_simulation_time_reset(SEEKER_MARK,4);
-        wr_u16(SEEKER_MARK, 0xFFFF);
-        wr_u16(SEEKER_MARK + 2, (uint16_t)sx); /* the old x, as the original stores it */
+        if(sx>0) native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
+        native_game_image.seeker_mark.x = 0xFFFF;
+        native_game_image.seeker_mark.y = (uint16_t)sx; /* the old x, as the original stores it */
     } else if (sx <= 0) {
-        native_simulation_time_reset(SEEKER_MARK,4);
-        wr_u16(SEEKER_MARK, 0x9F);
-        wr_u16(SEEKER_MARK + 2, 0x5B);
+        native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
+        native_game_image.seeker_mark.x = 0x9F;
+        native_game_image.seeker_mark.y = 0x5B;
     } else {
         /* C342D0 makes four capped pixel steps per original update.
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
-        wr_u16(SEEKER_MARK, native_simulation_word(SEEKER_MARK,(uint16_t)sx,(uint16_t)seek(sx, tx, fast)));
-        wr_u16(SEEKER_MARK + 2, native_simulation_word(SEEKER_MARK+2,(uint16_t)sy,(uint16_t)seek(sy, ty, fast)));
+        native_game_image.seeker_mark.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
+        native_game_image.seeker_mark.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }
 
@@ -171,13 +176,14 @@ static int16_t clamp_column(int32_t x) {
 /* One side of the box around (x, y), clipped to the HUD frame's inside; a
  * side lying wholly outside it is skipped. */
 static void box_side(int i, int16_t x, int16_t y) {
-    gaddr c = BOX_CORNERS + (gaddr)(4 * i);
-    int16_t dx0 = rd_s16(c), dy0 = rd_s16(c + 2), origin = rd_s16(SPAN_ORIGIN_Y);
-    int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + rd_s16(c + 4));
-    int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + rd_s16(c + 6)));
-    int16_t left = (int16_t)(rd_s16(HUD_FRAME_POINTS) + 1 + origin);
-    int32_t right = (int32_t)(int16_t)(rd_s16(HUD_FRAME_POINTS + 0x10) - 1) + origin;
-    int16_t top = down(rd_s16(HUD_FRAME_POINTS + 6)), bottom = down(rd_s16(HUD_FRAME_POINTS + 2));
+    /* Each side is four words; consecutive sides overlap by one pair. */
+    LineSegment *c_ref = (LineSegment *)&native_game_image.box_corners[i];
+    int16_t dx0 = c_ref->x0, dy0 = c_ref->y0, origin = native_game_image.span_origin_y;
+    int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->x1);
+    int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->y1));
+    int16_t left = (int16_t)(native_game_image.hud_frame_points[0][0] + 1 + origin);
+    int32_t right = (int32_t)(int16_t)(native_game_image.hud_frame_points[4][0] - 1) + origin;
+    int16_t top = down(native_game_image.hud_frame_points[1][1]), bottom = down(native_game_image.hud_frame_points[0][1]);
 
     if (left > 0x13F) return;
     if (x0 < left) {
@@ -204,47 +210,47 @@ static void box_side(int i, int16_t x, int16_t y) {
 void draw_target_box(void) {
     int i;
 
-    wr_u16(HUD_LINE_INDEX, 0);
-    wr_u16(CURRENT_COLOUR, HUD_COLOUR);
+    native_game_image.hud_line_index = 0;
+    native_game_image.current_colour = HUD_COLOUR;
     for (i = 0; i < 4; i++) {
-        int16_t x = rd_s16(TARGET_MARK), y = rd_s16(TARGET_MARK + 2);
-        if (!rd_u8(POST_INPUT_EVENT)) step_seeker(x, y);
-        if (rd_u16(CONTROL_RECORDS + 0x56)) {
-            gaddr step = JITTER_STEPS + (rd_u16(CONTROL_RECORDS + 0x16) & 0x1C);
-            x = (int16_t)(x + rd_s16(step));
-            y = (int16_t)(y + rd_s16(step + 2));
+        int16_t x = native_game_image.target_mark.x, y = native_game_image.target_mark.y;
+        if (!native_game_image.post_input_event) step_seeker(x, y);
+        if (player_record()->pitch_rate) {
+            OffsetPair *step = &native_game_image.jitter_steps[(((uint16_t)player_record()->position[0]) & 0x1C) >> 2];
+            x = (int16_t)(x + step->x);
+            y = (int16_t)(y + step->y);
         }
         x = across(x);
         y = down(y);
         if (x <= 0 || y <= 0) return;
         box_side(i, x, y);
-        wr_u16(HUD_LINE_INDEX, (uint16_t)(4 * (i + 1)));
+        native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    wr_u32(SELECTION_MARKER, rd_u32(TARGET_MARK));
-    wr_u16(TARGET_MARK, 0xFFFF);
+    native_game_image.selection_marker = native_game_image.target_mark;
+    native_game_image.target_mark.x = 0xFFFF;
 }
 
 #define LOCKED   0x4000u /* WARNING_CAUSES: the seeker is on the target */
 #define RELEASED 0x0200u /* WARNING_CAUSES: it has come off it */
 
-static void set_bits(gaddr at, uint32_t bits, uint32_t clear) {
-    wr_u32(at, (rd_u32(at) & ~clear) | bits);
+static void set_bits(uint32_t *at, uint32_t bits, uint32_t clear) {
+    (*at) = ((*at) & ~clear) | bits;
 }
 
 /* $C33DA4. */
 static void drop_lock(void) {
-    if (!(rd_u32(WARNING_CAUSES) & (LOCKED | RELEASED))) return;
-    set_bits(WARNING_CAUSES, 0, LOCKED | RELEASED);
-    set_bits(EVENT_BITS, 8, 0);
+    if (!(native_game_image.warning_causes & (LOCKED | RELEASED))) return;
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), 0, LOCKED | RELEASED);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 8, 0);
 }
 
 static void lose_lock(void) {
-    set_bits(WARNING_CAUSES, RELEASED, LOCKED);
-    set_bits(EVENT_BITS, 0x100, 0);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), RELEASED, LOCKED);
+    set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 0x100, 0);
 }
 
 static int display_step_9(void) {
-    return (rd_u8(DISPLAY_FORCE) & 0x1F) == 9;
+    return (((uint8_t)native_game_image.stream_skip) & 0x1F) == 9;
 }
 
 static int16_t distance(int16_t a, int16_t b) {
@@ -253,42 +259,42 @@ static int16_t distance(int16_t a, int16_t b) {
 }
 
 void update_missile_cue(void) {
-    gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
-    uint8_t kind = rd_u8(record + 0x63) & 0xF0;
-    int16_t x = rd_s16(SEEKER_MARK), y = rd_s16(SEEKER_MARK + 2), reach;
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
+    uint8_t kind = record->weapon_state & 0xF0;
+    int16_t x = native_game_image.seeker_mark.x, y = native_game_image.seeker_mark.y, reach;
     int on_target = 0;
 
-    if (rd_s16(SELECTED_RECORD) < 0 || kind == 0x10 || x < 0) {
+    if (native_game_image.selected_record < 0 || kind == 0x10 || x < 0) {
         drop_lock();
         return;
     }
     if (x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) {
         drop_lock();
-        wr_u8(SHOOT_CUE, 0);
-    } else if (distance(rd_s16(SELECTION_MARKER), x) > 5 || distance(rd_s16(SELECTION_MARKER + 2), y) > 5) {
-        uint32_t causes = rd_u32(WARNING_CAUSES);
-        wr_u8(SHOOT_CUE, 0);
+        native_game_image.shoot_cue = 0;
+    } else if (distance(native_game_image.selection_marker.x, x) > 5 || distance(native_game_image.selection_marker.y, y) > 5) {
+        uint32_t causes = native_game_image.warning_causes;
+        native_game_image.shoot_cue = 0;
         if ((causes & LOCKED) || !(causes & RELEASED) || display_step_9()) lose_lock();
     } else {
         on_target = 1;
-        set_bits(WARNING_CAUSES, LOCKED, RELEASED);
+        set_bits(((uint32_t *)((uint8_t *)&native_game_image.warning_causes)), LOCKED, RELEASED);
         if (kind == 0x30) reach = 0x2700;
         else if (kind == 0x20) reach = 0x1800;
         else return;
-        if (rd_s16(record + 0x4A) >= reach || rd_s16(SELECTED_RECORD) < 0) {
-            wr_u8(SHOOT_CUE, 0);
+        if (record->range >= reach || native_game_image.selected_record < 0) {
+            native_game_image.shoot_cue = 0;
             if (display_step_9()) lose_lock();
-        } else if (rd_s16(RANGE_RATE) < -0x2A3) {
-            if (rd_u8(SHOOT_CUE) != 2) {
-                set_bits(EVENT_BITS, 0x10, 0);
-                wr_u8(SHOOT_CUE, 2);
+        } else if (native_game_image.range_rate < -0x2A3) {
+            if (native_game_image.shoot_cue != 2) {
+                set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 0x10, 0);
+                native_game_image.shoot_cue = 2;
             }
-        } else if (rd_u8(SHOOT_CUE) != 1 || display_step_9()) {
-            set_bits(EVENT_BITS, 4, 0);
-            wr_u8(SHOOT_CUE, 1);
+        } else if (native_game_image.shoot_cue != 1 || display_step_9()) {
+            set_bits(((uint32_t *)((uint8_t *)&native_game_image.event_bits)), 4, 0);
+            native_game_image.shoot_cue = 1;
         }
     }
-    wr_u16(CURRENT_COLOUR, HUD_COLOUR);
+    native_game_image.current_colour = HUD_COLOUR;
     plot_symbol(x, y, (int16_t)on_target);
-    if (rd_u8(SHOOT_CUE)) draw_shoot_cue();
+    if (native_game_image.shoot_cue) draw_shoot_cue();
 }

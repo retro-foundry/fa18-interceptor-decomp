@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform/file_io.h"
-static void word(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8); p[1]=(uint8_t)v; }
 static uint32_t aligned(uint32_t n) { return (n+7u)&~7u; }
 static int add_free(AmigaHostCompat *c,AmigaHostRegion r) {
     if (!r.size) return 1;
@@ -69,46 +68,9 @@ int amiga_host_free(AmigaHostCompat *c,uint32_t address,uint32_t size) {
     }
     return 0;
 }
-uint32_t amiga_host_available(const AmigaHostCompat *c,uint32_t flags) {
-    uint32_t result=0;
-    for (size_t i=0;i<c->free_count;++i) if ((c->free[i].attributes&(flags&6))==(flags&6)) {
-        if (flags&0x20000) { if (c->free[i].size>result) result=c->free[i].size; }
-        else result+=c->free[i].size;
-    }
-    return result;
-}
-int amiga_host_string(const AmigaHostCompat *c,uint32_t a,char *out,size_t capacity) {
-    for (size_t i=0;i<capacity;++i) {
-        const uint8_t *p=amiga_guest_range(&c->memory,a+(uint32_t)i,1);
-        if (!p) return 0;
-        out[i]=(char)*p; if (!out[i]) return 1;
-    }
-    return 0;
-}
 static const char *library_names[]={"exec.library","dos.library","graphics.library","intuition.library",
     "potgo.resource","ciaa.resource","ciab.resource","timer.device","input.device","gameport.device",
     "keyboard.device","audio.device"};
-const char *amiga_host_library_name(unsigned id) { return id<AMIGA_HOST_LIBRARY_COUNT?library_names[id]:NULL; }
-uint32_t amiga_host_library(AmigaHostCompat *c,const char *name,uint32_t version) {
-    if (version>34) return 0;
-    unsigned id;
-    for (id=0;id<AMIGA_HOST_LIBRARY_COUNT;++id) if (!strcmp(name,library_names[id])) break;
-    if (id==AMIGA_HOST_LIBRARY_COUNT) return 0;
-    if (!c->libraries[id]) {
-        uint32_t allocation=amiga_host_alloc(c,768+512+32,0x10004);
-        if (!allocation) return 0;
-        uint32_t base=allocation+768; uint8_t *p=amiga_guest_range(&c->memory,base,544);
-        c->libraries[id]=base; p[AMIGA_NODE_TYPE]=9;
-        amiga_store_be32(p+AMIGA_NODE_NAME,base+512); strcpy((char *)p+512,name);
-        word(p+16,768); word(p+18,512); word(p+20,34); word(p+22,2);
-        for (unsigned offset=6;offset<=768;offset+=6) {
-            uint8_t *v=amiga_guest_range(&c->memory,base-offset,6);
-            word(v,0x4EF9); amiga_store_be32(v+2,AMIGA_HOST_SERVICE_BASE+id*0x400+(offset/6)*2);
-        }
-    }
-    uint8_t *p=amiga_guest_range(&c->memory,c->libraries[id]+32,2);
-    word(p,(uint16_t)(amiga_be16(p)+1)); return c->libraries[id];
-}
 /* One mounted volume and a writable overlay. Normalize ASCII names so Amiga
  * case-insensitive save lookups work on both Windows and GNU hosts. */
 static int path_name(AmigaHostCompat *c,const char *input,char *out) {
@@ -186,37 +148,6 @@ uint32_t amiga_host_open_preallocated(AmigaHostCompat *c,const char *input,int32
     }
     f->active=1;c->error=0;return index+1;
 }
-uint32_t amiga_host_open(AmigaHostCompat *c,const char *input,int32_t mode) {
-    char name[256],host[1024];
-    if (!path_name(c,input,name) || !*name || !host_path(c,name,host,sizeof host)) { c->error=205; return 0; }
-    unsigned index; for (index=0;index<64 && c->files[index].active;++index) {}
-    if (index==64) { c->error=103; return 0; }
-    if (mode!=1004 && mode!=1005 && mode!=1006) { c->error=115; return 0; }
-    AmigaHostFile *f=&c->files[index]; memset(f,0,sizeof *f);
-    for (size_t i=0;i<c->read_only_prefix_count;++i)
-        if (!strncmp(name,c->read_only_prefixes[i],strlen(c->read_only_prefixes[i]))) { f->read_only=1; break; }
-    if (f->read_only) {
-        if (mode==1006) { c->error=223; return 0; } /* ERROR_WRITE_PROTECTED */
-        f->data=amiga_ofs_read(c->disk,name,&f->size);
-        if (!f->data) { c->error=205; return 0; }
-        f->active=1; c->error=0; return index+1;
-    }
-    strcpy(f->overlay_path,host);
-    if (mode==1006) { directories(host); f->file=fopen(host,"wb+"); }
-    else {
-        f->file=fopen(host,"rb+");
-        if (!f->file) f->data=amiga_ofs_read(c->disk,name,&f->size);
-        if (mode==1004 && f->data) {
-            directories(host); f->file=fopen(host,"wb+");
-            if (f->file && fwrite(f->data,1,f->size,f->file)==f->size && !fseek(f->file,0,SEEK_SET)) {
-                free(f->data); f->data=NULL;
-            } else { if (f->file) fclose(f->file); f->file=NULL; free(f->data); f->data=NULL; }
-        }
-        else if (mode==1004 && !f->file) { directories(host); f->file=fopen(host,"wb+"); }
-    }
-    if (!f->file && !f->data) { c->error=205; return 0; }
-    f->active=1; c->error=0; return index+1;
-}
 int amiga_host_file_close(AmigaHostCompat *c,uint32_t handle) {
     AmigaHostFile *f=file_handle(c,handle); if (!f) return 0;
     if(f->preallocated) {
@@ -259,19 +190,6 @@ int32_t amiga_host_write(AmigaHostCompat *c,uint32_t h,const void *buffer,int32_
     if (!f->file || fseek(f->file,0,SEEK_CUR)) { c->error=209; return -1; }
     size_t n=fwrite(buffer,1,(size_t)length,f->file); if (ferror(f->file)) { c->error=209; return -1; } return (int32_t)n;
 }
-int32_t amiga_host_seek(AmigaHostCompat *c,uint32_t h,int32_t position,int32_t mode) {
-    AmigaHostFile *f=file_handle(c,h); if (!f || mode<-1 || mode>1) { c->error=219; return -1; }
-    if(f->preallocated && f->os_file!=-1) {
-        NativeFileOffset old=native_file_seek(f->os_file,0,0);
-        if(old<0 || old>INT32_MAX || native_file_seek(f->os_file,position,mode)<0) {c->error=219;return -1;}
-        return (int32_t)old;
-    }
-    if (f->file) { long old=ftell(f->file); if (old<0 || fseek(f->file,position,mode==-1?SEEK_SET:mode?SEEK_END:SEEK_CUR)) { c->error=219; return -1; } return (int32_t)old; }
-    const uint32_t base=mode==-1?0:mode?f->size:f->position;
-    if(position<0?0u-(uint32_t)position>base:(uint32_t)position>f->size-base) { c->error=219; return -1; }
-    const uint32_t next=base+(uint32_t)position;
-    int32_t old=(int32_t)f->position; f->position=(size_t)next; return old;
-}
 uint32_t amiga_host_lock(AmigaHostCompat *c,const char *input) {
     char name[256],host[1024]; AmigaOfsEntry entry; NativeFileInfo info;
     if (!path_name(c,input,name) || !host_path(c,name,host,sizeof host)) return 0;
@@ -285,15 +203,6 @@ int amiga_host_unlock(AmigaHostCompat *c,uint32_t lock) {
     if (!lock) return 1;
     if (lock>64 || !c->locks[lock-1].active) { c->error=205; return 0; }
     free(c->locks[lock-1].entries); memset(&c->locks[lock-1],0,sizeof c->locks[lock-1]); return 1;
-}
-static void fill_fib(uint8_t *fib,const AmigaOfsEntry *entry) {
-    memset(fib,0,260);
-    amiga_store_be32(fib,entry->block); amiga_store_be32(fib+4,(uint32_t)entry->type);
-    snprintf((char *)fib+8,108,"%s",entry->name);
-    amiga_store_be32(fib+116,entry->protection); amiga_store_be32(fib+120,(uint32_t)entry->type);
-    amiga_store_be32(fib+124,entry->size); amiga_store_be32(fib+128,(entry->size+487)/488);
-    amiga_store_be32(fib+132,entry->days); amiga_store_be32(fib+136,entry->minutes);
-    amiga_store_be32(fib+140,entry->ticks); snprintf((char *)fib+144,80,"%s",entry->comment);
 }
 int amiga_host_info(AmigaHostCompat *c,uint32_t lock,uint8_t *info,size_t size) {
     if (!info || (lock && (lock>64 || !c->locks[lock-1].active)) || size<36) { c->error=205; return 0; }
@@ -313,56 +222,6 @@ int amiga_host_info(AmigaHostCompat *c,uint32_t lock,uint8_t *info,size_t size) 
     amiga_store_be32(info+20,512); amiga_store_be32(info+24,amiga_be32(c->disk->image));
     amiga_store_be32(info+32,1); c->error=0; return 1;
 }
-static int add_directory_entry(void *context,const AmigaOfsEntry *entry) {
-    AmigaHostLock *lock=context;
-    for (size_t i=0;i<lock->entry_count;++i) if (!strcmp(lock->entries[i].name,entry->name)) {
-        lock->entries[i]=*entry; return 1;
-    }
-    AmigaOfsEntry *entries=realloc(lock->entries,(lock->entry_count+1)*sizeof *entries);
-    if (!entries) return 0;
-    lock->entries=entries; entries[lock->entry_count++]=*entry; return 1;
-}
-static int add_host_entry(void *context,const char *name,const NativeFileInfo *info) {
-    AmigaHostLock *lock=context;
-    if (!strcmp(name,".") || !strcmp(name,"..")) return 1;
-    if (strlen(name)>=sizeof ((AmigaOfsEntry *)0)->name) return 0;
-    AmigaOfsEntry entry={0}; entry.type=info->directory?2:-3; entry.size=info->size;
-    strcpy(entry.name,name); return add_directory_entry(lock,&entry);
-}
-int amiga_host_exnext(AmigaHostCompat *c,uint32_t index,uint8_t *fib,size_t size) {
-    if (!index || index>64 || !c->locks[index-1].active || size<260) { c->error=205; return 0; }
-    AmigaHostLock *lock=&c->locks[index-1];
-    if (!lock->enumerated) {
-        AmigaOfsEntry directory;
-        if (amiga_ofs_find(c->disk,lock->path,&directory) && directory.type>0 &&
-            !amiga_ofs_list(c->disk,lock->path,add_directory_entry,lock)) { c->error=103; return 0; }
-        char path[1024]; if (!host_path(c,lock->path,path,sizeof path)) return 0;
-        if (!native_file_enumerate(path,add_host_entry,lock)) {c->error=103;return 0;}
-
-        lock->enumerated=1;
-    }
-    if (lock->entry_next==lock->entry_count) { c->error=232; return 0; }
-    fill_fib(fib,&lock->entries[lock->entry_next++]); c->error=0; return 1;
-}
-int amiga_host_examine(AmigaHostCompat *c,uint32_t lock,uint8_t *fib,size_t size) {
-    if (!lock || lock>64 || !c->locks[lock-1].active || size<260) { c->error=205; return 0; }
-    char host[1024]; const char *name=c->locks[lock-1].path; NativeFileInfo info; AmigaOfsEntry entry;
-    free(c->locks[lock-1].entries); c->locks[lock-1].entries=NULL;
-    c->locks[lock-1].entry_count=c->locks[lock-1].entry_next=0; c->locks[lock-1].enumerated=0;
-    memset(fib,0,size);
-    if (!host_path(c,name,host,sizeof host)) return 0;
-    if (native_file_info(host,&info)) {
-        int32_t type=info.directory?2:-3; amiga_store_be32(fib+4,(uint32_t)type); amiga_store_be32(fib+120,(uint32_t)type);
-        amiga_store_be32(fib+124,(uint32_t)info.size); const char *leaf=strrchr(name,'/'); leaf=leaf?leaf+1:name;
-        snprintf((char *)fib+8,108,"%s",leaf);
-    } else if (amiga_ofs_find(c->disk,name,&entry)) {
-        amiga_store_be32(fib,entry.block); amiga_store_be32(fib+4,(uint32_t)entry.type); strcpy((char *)fib+8,entry.name);
-        amiga_store_be32(fib+116,entry.protection); amiga_store_be32(fib+120,(uint32_t)entry.type); amiga_store_be32(fib+124,entry.size);
-        amiga_store_be32(fib+128,(entry.size+487)/488); amiga_store_be32(fib+132,entry.days);
-        amiga_store_be32(fib+136,entry.minutes); amiga_store_be32(fib+140,entry.ticks); strcpy((char *)fib+144,entry.comment);
-    } else { c->error=205; return 0; }
-    c->error=0; return 1;
-}
 int amiga_host_close(AmigaHostCompat *c) {
     if (!c) return 1;
     int ok=1;
@@ -370,56 +229,4 @@ int amiga_host_close(AmigaHostCompat *c) {
     for (unsigned i=0;i<64;++i) if (c->locks[i].active) amiga_host_unlock(c,i+1);
     memset(c,0,sizeof *c);
     return ok;
-}
-int amiga_host_add_tail(AmigaHostCompat *c,uint32_t list,uint32_t node) {
-    uint8_t *l=amiga_guest_range(&c->memory,list,12),*n=amiga_guest_range(&c->memory,node,8);
-    if (!l || !n) return 0;
-    uint32_t predecessor=amiga_be32(l+8); uint8_t *p=amiga_guest_range(&c->memory,predecessor,4);
-    if (!p) return 0;
-    amiga_store_be32(n,list+4); amiga_store_be32(n+4,predecessor);
-    amiga_store_be32(p,node); amiga_store_be32(l+8,node); return 1;
-}
-int amiga_host_remove(AmigaHostCompat *c,uint32_t node) {
-    uint8_t *n=amiga_guest_range(&c->memory,node,8); if (!n) return 0;
-    uint8_t *next=amiga_guest_range(&c->memory,amiga_be32(n)+4,4),*previous=amiga_guest_range(&c->memory,amiga_be32(n+4),4);
-    if (!next || !previous) return 0;
-    amiga_store_be32(next,amiga_be32(n+4)); amiga_store_be32(previous,amiga_be32(n)); return 1;
-}
-int amiga_host_queue_key(AmigaHostCompat *c,unsigned rawkey,int down) {
-    if (!c || rawkey>=128) return 0;
-    unsigned next=(c->key_tail+1)%sizeof c->keys;
-    if (next==c->key_head) return 0;
-    if (down) c->keyboard_matrix[rawkey/8]|=(uint8_t)(1u<<(rawkey&7));
-    else c->keyboard_matrix[rawkey/8]&=(uint8_t)~(1u<<(rawkey&7));
-    c->keys[c->key_tail]=(uint8_t)(rawkey|(down?0:128)); c->key_tail=next;
-    return 1;
-}
-int amiga_host_gameport_button(AmigaHostCompat *c,unsigned unit,unsigned button,
-                               int down,uint32_t seconds,uint32_t microseconds) {
-    if (!c || unit>=2 || button>=3) return 0;
-    unsigned mask=1u<<button;
-    uint8_t previous=c->gameport_buttons[unit];
-    uint8_t buttons=(uint8_t)(down?(previous|mask):(previous&~mask));
-    if (buttons==previous) return 1;
-    /* gameport.h: positive controller types, GPTF_DOWNKEYS=1/UPKEYS=2.
-     * inputevent.h: RAWMOUSE=2, LBUTTON=68, RBUTTON=69, MBUTTON=6A.
-     * SDK consulted as reference only; no SDK headers or code are used. */
-    if ((int8_t)c->gameport_type[unit]<=0 ||
-        !(amiga_be16(c->gameport_trigger[unit])&(down?1:2))) {
-        c->gameport_buttons[unit]=buttons; return 1;
-    }
-    unsigned next=(c->gameport_tail[unit]+1)%128;
-    if (next==c->gameport_head[unit]) return 0;
-    uint8_t *event=c->gameport_events[unit][c->gameport_tail[unit]];
-    memset(event,0,22); event[4]=2;
-    amiga_store_be16(event+6,(uint16_t)(0x68+button+(down?0:0x80)));
-    amiga_store_be16(event+8,(uint16_t)(0x8000|((buttons&1)?0x4000:0)|
-                                      ((buttons&2)?0x2000:0)|((buttons&4)?0x1000:0)));
-    amiga_store_be32(event+14,seconds); amiga_store_be32(event+18,microseconds);
-    c->gameport_buttons[unit]=buttons; c->gameport_tail[unit]=next; return 1;
-}
-int amiga_host_gameport_read(AmigaHostCompat *c,unsigned unit,uint8_t *event,size_t size) {
-    if (!c || unit>=2 || !event || size<22 || c->gameport_head[unit]==c->gameport_tail[unit]) return 0;
-    memcpy(event,c->gameport_events[unit][c->gameport_head[unit]],22);
-    c->gameport_head[unit]=(c->gameport_head[unit]+1)%128; return 1;
 }
