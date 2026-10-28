@@ -44,6 +44,25 @@ if(NOT MSVC)
 endif()
 set_property(TARGET fa18_preview_atmosphere PROPERTY FOLDER "Tools")
 if(BUILD_TESTING)
+    add_executable(fa18_native_record_view_reset_test ../tools/native/native_record_view_reset_test.c)
+    target_link_libraries(fa18_native_record_view_reset_test PRIVATE fa18_native_runtime)
+    if(EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+        add_test(NAME fa18_native_record_view_reset COMMAND fa18_native_record_view_reset_test
+            ${PROJECT_SOURCE_DIR}/local/media/fa18.adf ${CMAKE_CURRENT_BINARY_DIR}/view-reset-pilot)
+    endif()
+    add_executable(fa18_native_demo_trace ../tools/native/native_demo_trace.c)
+    target_link_libraries(fa18_native_demo_trace PRIVATE fa18_native_runtime)
+    add_executable(fa18_native_mission_callbacks_test ../tools/native/native_mission_callbacks_test.c)
+    target_link_libraries(fa18_native_mission_callbacks_test PRIVATE fa18_native_runtime)
+    add_executable(fa18_native_mission_flight_check_test ../tools/native/native_mission_flight_check_test.c
+        ../tools/native/mission_pilot.c ../tools/native/mission_observation.c)
+    target_link_libraries(fa18_native_mission_flight_check_test PRIVATE fa18_native_runtime)
+    add_executable(fa18_native_postflight_header_test ../tools/native/native_postflight_header_test.c)
+    target_link_libraries(fa18_native_postflight_header_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_postflight_header COMMAND fa18_native_postflight_header_test)
+    add_executable(fa18_native_diagnostic_image_test ../tools/native/native_diagnostic_image_test.c)
+    target_link_libraries(fa18_native_diagnostic_image_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_diagnostic_image COMMAND fa18_native_diagnostic_image_test)
     add_executable(fa18_native_storage_range_test ../tools/native/native_storage_range_test.c)
     target_link_libraries(fa18_native_storage_range_test PRIVATE fa18_native_runtime)
     if(EMSCRIPTEN)
@@ -200,6 +219,13 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+    add_test(NAME fa18_native_enhanced_render_rates COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_enhanced_render_rates.py
+        --runner $<TARGET_FILE:fa18_native> --output ${PROJECT_SOURCE_DIR}/build/enhanced-render-rates)
+    add_test(NAME fa18_native_mission_callbacks COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_mission_callbacks.py
+        --probe $<TARGET_FILE:fa18_native_mission_callbacks_test> --adf ${game_disk}
+        --output ${PROJECT_SOURCE_DIR}/build/mission-callbacks)
     add_executable(fa18_native_audio_advance_test ../tools/native/native_audio_advance_test.c)
     target_link_libraries(fa18_native_audio_advance_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_audio_advance COMMAND fa18_native_audio_advance_test

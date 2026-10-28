@@ -123,6 +123,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];
         s->pose_step[actor]=t->steps;
         ++s->frames;++s->corrections;
+        if(s->observe) s->observe(s->observe_context,actor,delta,pose,input,t->source_phase);
     }
 }
 unsigned native_demo_corrections_continuity(const NativeDemoCorrections *s,const NativeSimulationTime *t) {

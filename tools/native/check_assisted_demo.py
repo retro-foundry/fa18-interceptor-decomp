@@ -208,16 +208,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner', type=Path, required=True)
     parser.add_argument('--desktop', type=Path, required=True)
+    parser.add_argument('--reference-runner', type=Path,
+                        help='Pinned pre-merge demo observer for an independent calibrated reference')
     parser.add_argument('--adf', type=Path, default=ROOT/'local/media/fa18.adf')
     parser.add_argument('--output', type=Path, default=ROOT/'build/desktop-assisted-demo')
     args = parser.parse_args()
     work = args.output.resolve();work.mkdir(parents=True, exist_ok=True)
     source = work/'original.jsonl'
     saves = Path(tempfile.mkdtemp(prefix='original-saves-', dir=work))
-    run([str(args.runner.resolve()), str(args.adf.resolve()), str(saves), 'legacy', '305', str(source)],
+    reference_runner=(args.reference_runner or args.runner).resolve()
+    run([str(reference_runner), str(args.adf.resolve()), str(saves), 'legacy', '305', str(source)],
         work/'original.log')
     reference = load(source);compress(source)
-    report = {'desktop_only': True, 'second_runtime_simulation': False, 'rates': {}}
+    report = {'desktop_only': True, 'second_runtime_simulation': False, 'rates': {},
+              'reference_runner_sha256':hashlib.sha256(reference_runner.read_bytes()).hexdigest(),
+              'runner_sha256':hashlib.sha256(args.runner.read_bytes()).hexdigest()}
     for rate in ('50', '60', 'x7'):
         path = work/f'assisted-{rate}.jsonl'
         saves = Path(tempfile.mkdtemp(prefix=f'{rate}-saves-', dir=work))

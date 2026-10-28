@@ -376,6 +376,13 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
     (void)context;
     switch(child) {
     case FC_CLASSIFY_RECORD: classify_record_range(w.record);break; /* C24568 */
+    case FC_REFRESH_VIEW: /* C23E88 calls C1BEE8 with the stream index in D1. */
+        w.value=action_view(w.value,(int16_t)w.speed);
+        break;
+    case FC_REFRESH_SCENE: /* C1B7A6: detail four, then the shared queue exit. */
+        set_context_view_detail_result(4,NULL);
+        w.value=(w.value&0xffffff00u)|publish_command_event((uint8_t)w.value,NULL);
+        break;
     case FC_PROJECT_VIEW: {
         int32_t point[3];
         local_to_world(((ControlRecord *)w.viewer),&((ControlRecord *)w.viewer)->inverse,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);

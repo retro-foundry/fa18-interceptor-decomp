@@ -62,6 +62,7 @@ def main():
             command = [str(args.runner.resolve()), '--adf', str(ROOT/'local/media/fa18.adf'),
                        '--save-dir', str(work/name), '--demo', '--headless', '--frames', '1500',
                        '--demo-corrections', 'off',
+                       '--interpolation', 'off',
                        '--timing', 'fixed' if fixed else 'original', '--render-hz', str(rate),
                        '--data-out', str(paths['dat']), '--ppm', str(paths['ppm']),
                        '--wav', str(paths['wav']), '--flight-trace', str(paths['jsonl']),

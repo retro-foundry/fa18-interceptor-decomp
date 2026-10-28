@@ -3,7 +3,8 @@
 
 static int resolve(const uint8_t *bytes, size_t byte_count, uint32_t base,
                    uint32_t address, const uint8_t **result, size_t *size) {
-    address = native_address(address);   /* the tables hold native pointers once the image is relocated */
+    /* Selectors and relative packet offsets use original numeric addresses.
+     * Native image pointers can overlap that namespace on 32-bit hosts. */
     if (!bytes || !result || !size || address < base) return -1;
     const size_t offset = (size_t)(address - base);
     if (offset >= byte_count) return -1;

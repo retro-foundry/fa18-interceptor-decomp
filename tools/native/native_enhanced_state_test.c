@@ -40,30 +40,34 @@ int main(int argc,char **argv) {
         const NativeClockStats clock=native_clock_stats();
         const uint16_t retained=native_model_retained_result();
         const uint64_t span=p->current_us-p->previous_us;
-        const uint64_t now=p->current_us+span/2;
-        const NativeFrontend *view=native_presentation_draw(p,game,now);
-        if(view==game) continue;
-        ++draws;
-        assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
-        const struct GameImage *a=(const struct GameImage *)p->previous->storage.source;
-        const struct GameImage *b=(const struct GameImage *)p->current->storage.source;
-        const struct GameImage *output=(const struct GameImage *)view->storage.source;
-        if(span) for(unsigned axis=0;axis<3;++axis)
-            if(a->control[0].position[axis]!=b->control[0].position[axis] &&
-               output->control[0].position[axis]!=b->control[0].position[axis]) {++blended;break;}
-        native_extended_draw(wide,p,game,view,now,native_extended_width(16,9,10,11));
-        if(wide->world_passes) {assert(wide->world_passes==1);++worlds;}
-        assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
-        assert(native_model_retained_result()==retained);
-        const NativeClockStats after=native_clock_stats();
-        assert(clock.requests==after.requests && clock.last_microseconds==after.last_microseconds);
-        p->interpolation_enabled=0;
-        view=native_presentation_draw(p,game,now);
-        assert(view!=game);
-        output=(const struct GameImage *)view->storage.source;
-        assert(!memcmp(output->control[0].position,b->control[0].position,sizeof b->control[0].position));
-        assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
-        p->interpolation_enabled=1;
+        /* Uneven extra draws cover endpoints, interpolation and clamping at
+         * a faster presentation cadence without advancing simulation. */
+        for(unsigned phase=0;phase<5;++phase) {
+            const uint64_t now=p->current_us+span*phase/4;
+            const NativeFrontend *view=native_presentation_draw(p,game,now);
+            if(view==game) continue;
+            ++draws;
+            assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
+            const struct GameImage *a=(const struct GameImage *)p->previous->storage.source;
+            const struct GameImage *b=(const struct GameImage *)p->current->storage.source;
+            const struct GameImage *output=(const struct GameImage *)view->storage.source;
+            if(span) for(unsigned axis=0;axis<3;++axis)
+                if(a->control[0].position[axis]!=b->control[0].position[axis] &&
+                   output->control[0].position[axis]!=b->control[0].position[axis]) {++blended;break;}
+            native_extended_draw(wide,p,game,view,now,native_extended_width(phase&1?21:16,9,10,11));
+            if(wide->world_passes) {assert(wide->world_passes==1);++worlds;}
+            assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
+            assert(native_model_retained_result()==retained);
+            const NativeClockStats after=native_clock_stats();
+            assert(clock.requests==after.requests && clock.last_microseconds==after.last_microseconds);
+            p->interpolation_enabled=0;
+            view=native_presentation_draw(p,game,now);
+            assert(view!=game);
+            output=(const struct GameImage *)view->storage.source;
+            assert(!memcmp(output->control[0].position,b->control[0].position,sizeof b->control[0].position));
+            assert(!memcmp(before,game,sizeof *before));assert(!memcmp(state,&native_game_image,sizeof *state));
+            p->interpolation_enabled=1;
+        }
     }
     assert(draws>20 && worlds>20 && blended>0);
     assert(!amiga_runtime_memory_violations());amiga_runtime_memory_lock(0);

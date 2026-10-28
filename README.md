@@ -18,6 +18,8 @@ remain available. Contradictory vanilla options are rejected.
 The [integration record](docs/enhancement-layer.md) describes the typed-state
 boundary and current checks. Earlier mission and performance reports below
 retain their recorded revisions; they do not qualify the newly merged core.
+The [regression audit](docs/enhancement-audit.md) records the subsequent fixes,
+passing enhancement checks and the two remaining complete-mission gaps.
 
 The recommended way to build on Linux is the nix flake, which supplies the
 compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix)).

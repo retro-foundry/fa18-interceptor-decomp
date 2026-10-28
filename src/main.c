@@ -92,6 +92,12 @@ static const uint8_t *trace_bytes(void *context,uint32_t address,size_t size) {
         return storage->source+address-0xc00000u;
     return NULL;
 }
+static uint8_t trace_original_image[0x80000];
+static const uint8_t *trace_original_bytes(void *context,uint32_t address,size_t size) {
+    if(address>=0xc00000u && address<0xc80000u && size<=0xc80000u-address)
+        return trace_original_image+address-0xc00000u;
+    return trace_bytes(context,address,size);
+}
 static void observe_frame(NativeFrontend *game,enum NativeFrameBoundary boundary,
                           uint16_t saved_tick,void *context) {
     FrameDiagnostics *diagnostics=context;
@@ -122,8 +128,11 @@ static void observe_frame(NativeFrontend *game,enum NativeFrameBoundary boundary
     if(diagnostics->trace && !diagnostics->trace->failed && boundary==NATIVE_FRAME_INPUT_BEGIN) {
         /* frontend.c PLANE_BYTES/display.c own the host's 320x200 bitmap;
          * the native runtime does not allocate an Amiga ViewPort structure. */
-        if(iteration) fa18_flight_trace_write(diagnostics->trace,iteration,game->ticks,
-            320,200,trace_bytes,&game->storage);
+        if(iteration) {
+            if(!native_lockstep_copy_dump(trace_original_image,0,sizeof trace_original_image)) abort();
+            fa18_flight_trace_write(diagnostics->trace,iteration,game->ticks,
+                320,200,trace_original_bytes,&game->storage);
+        }
     }
 }
 static void deliver_event(NativeFrontend *game,const HostEvent *event) {

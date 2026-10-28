@@ -78,6 +78,11 @@ WASM/Node; browser checks also enter Free Flight through the actual menu.
 
 ## Validation scope
 
+The subsequent [regression audit](enhancement-audit.md) fixes mission selection,
+postflight state/save handling, missing view callbacks and map address handling.
+It qualifies the complete enhanced demo and four complete missions at both
+rates; stolen-aircraft and final-mission automated flights remain unqualified.
+
 Focused native checks exercise both 50 and 60 Hz for 35 seconds of the actual
 disk demo, including fog. Repeated world/HUD draws must preserve every live
 frontend and image byte, model continuation, input/audio state and clock

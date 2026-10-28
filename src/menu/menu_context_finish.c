@@ -187,7 +187,7 @@ offset=(uint16_t)(offset+1);
                 word(h,&native_game_image.player_log->counter_10,offset);
 native_game_image.mode_table_changed = (uint8_t)(1);
                 mask_word(h,&native_game_image.status_ca,0xfeff,0); mask_word(h,&native_game_image.cockpit_flags,0xffbf,0);
-                mask_word(h,(uint16_t *)player_record(),0xfdff,0);
+                mask_word(h,&player_record()->head,0xfdff,0);
                 selected=((uint8_t)native_game_image.context_select);
                 if(!selected) {
                     native_game_image.player_flags_b = (uint8_t)(1); player_record()->velocity[1] = (uint32_t)(0); native_game_image.player_flags_a = (uint8_t)(0x28);
@@ -195,7 +195,7 @@ native_game_image.mode_table_changed = (uint8_t)(1);
                 }
                 native_game_image.stage_callback = (uint32_t)(STAGE_ADVANCE_POSTFLIGHT_COMPLETION); return;
             }
-            mask_word(h,(uint16_t *)player_record(),0xfdff,0); consume(h,MC_STAGE_COMMAND); return;
+            mask_word(h,&player_record()->head,0xfdff,0); consume(h,MC_STAGE_COMMAND); return;
         }
     }
     value=((uint8_t)native_game_image.post_input_event);

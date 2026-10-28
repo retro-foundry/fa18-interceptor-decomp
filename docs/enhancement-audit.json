@@ -1,0 +1,1603 @@
+{
+  "schema": 1,
+  "date": "2026-10-28",
+  "baseline": "967a0a0a6e2499cfdd458b8b14b5db3636448588",
+  "enhancement_reference": "2e5344893159de38a8145c02feb1350ff6e7f46d",
+  "all_six_missions_qualified": false,
+  "flight_state_seeded": false,
+  "builds": {
+    "native": {
+      "path": "build/native/fa18_native.exe",
+      "sha256": "fab29551fb7537312cb5878c5a70bb40393f3bb856d50ee53f7c932372671fad"
+    },
+    "indexed": {
+      "path": "build/native/fa18_native_lockstep.exe",
+      "sha256": "1998fda5a5234cb6bfe9ed004cd75dad40caed74d0c64d214579f7e6f352c713"
+    },
+    "web_js": {
+      "path": "build/web/fa18.js",
+      "sha256": "df1d87531bab3a86bad25c4ee8b8c95b857fa7bcdb0bc523f4dd2ec6412fa16b"
+    },
+    "web_wasm": {
+      "path": "build/web/fa18.wasm",
+      "sha256": "0311d2ff2d0f0e853766139d8fc6e018841ce0aadef85d37944ed70ba9c77749"
+    },
+    "web_launcher": {
+      "path": "build/web/fa18.html",
+      "sha256": "0acb66937962a365d1a2162ec0980cd00d209f36f8c4812e3e600f676fe66f77"
+    }
+  },
+  "source_lf_sha256": {
+    "src/CMakeLists.txt": "1c3196eb2cc95a04c55c8ae3a500ca41555f4557840404b50f0bff15407084b3",
+    "src/diagnostics/lockstep_dump.c": "1d26200ef46d59e9377a7024bc1f93560d6bc1fd8af76da12ea664cfcdf3c93a",
+    "src/diagnostics/lockstep_dump.h": "d79e5f69bf33ae400fba0de7f54c885e0446f189b1c1f7a5edcd534d3b5ef007",
+    "src/flight/demo_corrections.c": "690668471799dc2f33dc7ed9bda37d7ad675b2de3009b4426bf8efca1fe0a0be",
+    "src/flight/demo_corrections.h": "3dd5729ef892ac33382868641f9366da32f9ac1d618a470aa5524f6d417ac316",
+    "src/flight/records.c": "559b3157a030305e20d4d1eb5d258a0a81345c0b2967090889b6d709ef72ea10",
+    "src/game/player_log.h": "d5e105b4451771ab313895e0cb5e3b20b2f26f625641a204400d56728125e064",
+    "src/input/indexed_commands.c": "bc8eddfee01a6028b014a3183a3e56c87bb7b04ca876cb89f78d0592dfac6273",
+    "src/main.c": "d04814c7050ebf90a64bb79312f1126ed66b7024b47aa28b3a4e5f0914036c75",
+    "src/menu/menu_context_finish.c": "883815e4540ac4d665ff2bde8dd6c2c00679b894c9f13d1db65c8b74e31020c2",
+    "src/world/map_packet_original_pass.c": "64bbbf77df4818b034a93fdc7a074da53069592efc1d156c4fdf1a8c4d6a38db",
+    "src/world/map_packet_static_data.c": "3880fa4f283aef724595f6ce2052f557c8a43f60cd52df8fcb77b3db44942d75"
+  },
+  "checks": {
+    "focused_ctest": {
+      "tests": 14,
+      "passed": true,
+      "receipt": {
+        "path": "build/enhancement-audit-focused-ctest.log",
+        "sha256": "cc7f935eabdebc1f1c397cbf4cb183544a551ce4a8fdc2bddce7347fbc46c250"
+      }
+    },
+    "render_rate_ctest": {
+      "tests_including_cleanup": 2,
+      "passed": true,
+      "receipt": {
+        "path": "build/enhancement-audit-render-ctest.log",
+        "sha256": "8d910a7208e4b925f87160dce90976a8f267ddfdba051016d29d525763a4a2cb"
+      }
+    },
+    "mission_callbacks": {
+      "passed": true,
+      "cases": 24,
+      "receipt": {
+        "path": "build/mission-callbacks-attempt-3/report.json",
+        "sha256": "8fc0c6fe60c1f1d7c1c5c59cdb56ecd815db173b53c979e7883c979ba0319d24"
+      }
+    },
+    "assisted_demo": {
+      "passed": true,
+      "receipt": {
+        "path": "build/enhancement-audit/demo-final2/qualification.json",
+        "sha256": "44ad8e25497eda07e9829d031ce1720e5e66c6baa678d9b8cf7c972b0715f220"
+      },
+      "reference_runner_sha256": "d94dd337fdfc8b71f3e1fbcf1408ac6e39ee301be0b722e5ddec7505ef8299f1",
+      "runner_sha256": "881393e99683df9e7d7c6e3cc9b9b4d440d3a8b42c3a705c50d5d13c5016d43c",
+      "rates": {
+        "50": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+          "missile_motion": {
+            "endpoint_cases": 36,
+            "position_peak_metres": 14.013427774205153,
+            "position_rms_metres": 7.180410043495742,
+            "angle_peak_degrees": [
+              0.4875,
+              0.8,
+              1.1375
+            ],
+            "correction_step_peak_metres": 0.7286941739247944,
+            "correction_change_peak_metres": 0.6784685570016976,
+            "turning_change_peak_degrees": 1.775,
+            "turning_change_rms_degrees": 0.2705515933838492,
+            "rendered_midpoint_cases": 251,
+            "rendered_midpoint_failures": [],
+            "presentation_cuts": [
+              4224,
+              4225,
+              4341
+            ]
+          },
+          "current_time_poses": {
+            "passed": true,
+            "actor_cases": [
+              14170,
+              254,
+              5102
+            ],
+            "missile_launch_pose_cases": 5,
+            "rendered_actor_midpoints": [
+              14248,
+              250,
+              5283
+            ],
+            "maximum_error_fixed_units": [
+              [
+                2,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "published_pose_cases": 19526,
+            "failures": [],
+            "scope": "all three actors at the current fine time, independent original-tick interpolation"
+          }
+        },
+        "60": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+          "missile_motion": {
+            "endpoint_cases": 36,
+            "position_peak_metres": 8.501201894947613,
+            "position_rms_metres": 4.906886810662848,
+            "angle_peak_degrees": [
+              0.375,
+              0.5125,
+              1.025
+            ],
+            "correction_step_peak_metres": 0.6027612557422302,
+            "correction_change_peak_metres": 0.4740520386438679,
+            "turning_change_peak_degrees": 1.7875,
+            "turning_change_rms_degrees": 0.21069535591298716,
+            "rendered_midpoint_cases": 302,
+            "rendered_midpoint_failures": [],
+            "presentation_cuts": [
+              5068,
+              5069,
+              5209
+            ]
+          },
+          "current_time_poses": {
+            "passed": true,
+            "actor_cases": [
+              17006,
+              305,
+              6121
+            ],
+            "missile_launch_pose_cases": 7,
+            "rendered_actor_midpoints": [
+              17129,
+              301,
+              6346
+            ],
+            "maximum_error_fixed_units": [
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                0,
+                0
+              ]
+            ],
+            "published_pose_cases": 23432,
+            "failures": [],
+            "scope": "all three actors at the current fine time, independent original-tick interpolation"
+          }
+        },
+        "x7": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+          "missile_motion": {
+            "endpoint_cases": 36,
+            "position_peak_metres": 14.338977063483174,
+            "position_rms_metres": 12.463241239279627,
+            "angle_peak_degrees": [
+              0.65,
+              0.85,
+              1.7125
+            ],
+            "correction_step_peak_metres": 0.7290482080791154,
+            "correction_change_peak_metres": 0.7246462649913024,
+            "turning_change_peak_degrees": 2.5625,
+            "turning_change_rms_degrees": 0.3333578422362254,
+            "rendered_midpoint_cases": 254,
+            "rendered_midpoint_failures": [],
+            "presentation_cuts": [
+              4259,
+              4260,
+              4376
+            ]
+          },
+          "current_time_poses": {
+            "passed": true,
+            "actor_cases": [
+              14287,
+              257,
+              5143
+            ],
+            "missile_launch_pose_cases": 6,
+            "rendered_actor_midpoints": [
+              14370,
+              253,
+              5329
+            ],
+            "maximum_error_fixed_units": [
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ],
+              [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            ],
+            "published_pose_cases": 19687,
+            "failures": [],
+            "scope": "all three actors at the current fine time, independent original-tick interpolation"
+          }
+        }
+      }
+    },
+    "natural_missile": {
+      "receipt": {
+        "path": "build/enhancement-audit/natural-missile/report.json",
+        "sha256": "fc44b7f2274d8a52385711a265496351e6ff9255da0c62b66d9ed1c639f7fe93"
+      },
+      "result": {
+        "runner_sha256": "870bceb7df6438684bf8338fe054a99ea07f388d457f9b6a0176a8857d378a46",
+        "reference_sha256": "9bac9bbd5b5b9fdf03381351020aa7035f5ab2c91bcec04e8d626aa3b0a02240",
+        "cases": {
+          "50": {
+            "passed": true,
+            "rate": 50,
+            "missile_pose_corrections": false,
+            "original_hit_sample": 637,
+            "actual_hit": [
+              {
+                "sample": 636,
+                "seconds": 92.28
+              }
+            ],
+            "current_time_errors": {
+              "position_metres": {
+                "cases": 250,
+                "rms": 26.041072629076663,
+                "peak": 45.39670747561596
+              },
+              "pitch_deg": {
+                "cases": 250,
+                "rms": 2.0584405187962753,
+                "peak": 5.3400789831826385
+              },
+              "yaw_deg": {
+                "cases": 250,
+                "rms": 2.3848885038138445,
+                "peak": 9.025
+              },
+              "roll_deg": {
+                "cases": 250,
+                "rms": 3.694266442112179,
+                "peak": 6.247954943132117
+              },
+              "speed_knots": {
+                "cases": 250,
+                "rms": 10.201297058095802,
+                "peak": 17.655205599300036
+              }
+            },
+            "trace_sha256": "704ab7e24b01594f8b21d99036c63703a5f65d5563123433d8857514227c221b",
+            "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+          },
+          "60": {
+            "passed": true,
+            "rate": 60,
+            "missile_pose_corrections": false,
+            "original_hit_sample": 637,
+            "actual_hit": [
+              {
+                "sample": 635,
+                "seconds": 92.266666
+              }
+            ],
+            "current_time_errors": {
+              "position_metres": {
+                "cases": 299,
+                "rms": 25.87505488206402,
+                "peak": 45.304335280373365
+              },
+              "pitch_deg": {
+                "cases": 299,
+                "rms": 1.9805923422349947,
+                "peak": 4.718899663005095
+              },
+              "yaw_deg": {
+                "cases": 299,
+                "rms": 2.436582422120093,
+                "peak": 9.4
+              },
+              "roll_deg": {
+                "cases": 299,
+                "rms": 3.7127445143634734,
+                "peak": 7.211284874112971
+              },
+              "speed_knots": {
+                "cases": 299,
+                "rms": 12.627931372468321,
+                "peak": 20.898023935279827
+              }
+            },
+            "trace_sha256": "3576cc272cdf06e0180ee3483976f284ca1330ed675d1a1e096dafb5d649ec49",
+            "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+          }
+        },
+        "passed": true
+      }
+    },
+    "render_rates": {
+      "passed": true,
+      "receipt": {
+        "path": "build/enhanced-render-rates/report.json",
+        "sha256": "6acf8074363f9b934a1a48384cb5e98c2618ddb42cf71b4d55110e9ebf292c59"
+      },
+      "cases": [
+        {
+          "physics": 50,
+          "display": 60,
+          "aspect": "16:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": true,
+          "travel": {
+            "samples": 1149,
+            "seconds": 22.9799999999996,
+            "meters": 6230.581988686524,
+            "speed_integral_meters": 6133.211811111092,
+            "travel_speed_ratio": 1.0158758869861682
+          },
+          "sha256": {
+            "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+            "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+            "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+            "final.dat": "9f8c204903651e6cfbfb6ac01a7bac07929b016795ec2a0a298ef5e47cdcc5e9"
+          }
+        },
+        {
+          "physics": 50,
+          "display": 30,
+          "aspect": "16:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1149,
+            "seconds": 22.9799999999996,
+            "meters": 6230.581988686524,
+            "speed_integral_meters": 6133.211811111092,
+            "travel_speed_ratio": 1.0158758869861682
+          },
+          "sha256": {
+            "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+            "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+            "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+            "final.dat": "46834d8713e2de24d68059d0847a0371023497f07a247caf94de2411ad71651a"
+          }
+        },
+        {
+          "physics": 50,
+          "display": 144,
+          "aspect": "21:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1149,
+            "seconds": 22.9799999999996,
+            "meters": 6230.581988686524,
+            "speed_integral_meters": 6133.211811111092,
+            "travel_speed_ratio": 1.0158758869861682
+          },
+          "sha256": {
+            "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+            "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+            "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+            "final.dat": "68f9f784f9913637558f3c5fc2aaa38e747cd24a079f6c4bb38208476a0e0639"
+          }
+        },
+        {
+          "physics": 50,
+          "display": 144,
+          "aspect": "21:9",
+          "interpolation": "off",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1149,
+            "seconds": 22.9799999999996,
+            "meters": 6230.581988686524,
+            "speed_integral_meters": 6133.211811111092,
+            "travel_speed_ratio": 1.0158758869861682
+          },
+          "sha256": {
+            "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+            "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+            "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+            "final.dat": "0d28f9a036b343711ff390ec7d9fd456e3f7b872dd0c9b816b3963347d77a254"
+          }
+        },
+        {
+          "physics": 60,
+          "display": 60,
+          "aspect": "16:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": true,
+          "travel": {
+            "samples": 1378,
+            "seconds": 22.966666666666644,
+            "meters": 6226.739085170983,
+            "speed_integral_meters": 6136.594140432082,
+            "travel_speed_ratio": 1.0146897354910545
+          },
+          "sha256": {
+            "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+            "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+            "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+            "final.dat": "a0b6a822f8e596a2f4462bc25fa74571dc219b47723a2324d66a4767ebd41892"
+          }
+        },
+        {
+          "physics": 60,
+          "display": 30,
+          "aspect": "16:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1378,
+            "seconds": 22.966666666666644,
+            "meters": 6226.739085170983,
+            "speed_integral_meters": 6136.594140432082,
+            "travel_speed_ratio": 1.0146897354910545
+          },
+          "sha256": {
+            "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+            "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+            "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+            "final.dat": "63c4f332784cb3106363061d53a8dfe4b02fb2d48bc85748bf7432015c036368"
+          }
+        },
+        {
+          "physics": 60,
+          "display": 144,
+          "aspect": "21:9",
+          "interpolation": "on",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1378,
+            "seconds": 22.966666666666644,
+            "meters": 6226.739085170983,
+            "speed_integral_meters": 6136.594140432082,
+            "travel_speed_ratio": 1.0146897354910545
+          },
+          "sha256": {
+            "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+            "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+            "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+            "final.dat": "17ae760d9d50a483f3e7edc50a4f8c9d16577104fb37096cb4c40d762b4ec282"
+          }
+        },
+        {
+          "physics": 60,
+          "display": 144,
+          "aspect": "21:9",
+          "interpolation": "off",
+          "passed": true,
+          "raw_ram_equal": false,
+          "travel": {
+            "samples": 1378,
+            "seconds": 22.966666666666644,
+            "meters": 6226.739085170983,
+            "speed_integral_meters": 6136.594140432082,
+            "travel_speed_ratio": 1.0146897354910545
+          },
+          "sha256": {
+            "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+            "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+            "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+            "final.dat": "64ba3dee128f32a569ce4a973c205a2da46cc50dad5037bd35cbd310c9995a53"
+          }
+        }
+      ]
+    },
+    "missions_50": {
+      "all_completed": false,
+      "receipt": {
+        "path": "build/enhancement-audit/briefing-fixed50/report.json",
+        "sha256": "9bbc895b1a69b52e32075e668deacbff5b029d94b8426fe8a5b3f8b089128fad"
+      },
+      "probe_sha256": "b81d9615bc1bcd6d07f2220a3b2e26a9778e4d6bfd297d3710b362ff7b8f39f9",
+      "runner_sha256": "05261df4a3ffcf651d4f82f7db2a1b6a397cb80e7d0c0bfd5153530dacf9b1e5",
+      "cases": [
+        {
+          "mode": 3,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 810060000,
+            "tick": 40503,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 0,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 0,
+            "completions_after": 1,
+            "result_tick": 39605,
+            "saved_equal": 1,
+            "physics_steps": 23586,
+            "source_steps": 3397,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-3/flight.e9k",
+            "sha256": "361801f950a7bac7230e737828193a968cc5432efc7747ff3b7bd1cc5065f5f1"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-3/flight.jsonl.gz",
+            "sha256": "2a6b9ca72ccbfdedd0d4b54a81469a8822b4650a85f088f0cf193138d3aa7843"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-3/flight.final.dat.gz",
+            "sha256": "cd387db5a2260c500dac5effc101a505eeee1e973b65fe7df08103ea0aa72898"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-3/pilot/config",
+            "sha256": "78c84d0ce217460502e6b05e5ebbba57bd5e75edd7f0ed9e5bb3d5da8bb35e5d"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 4,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 951780000,
+            "tick": 47589,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 1,
+            "completions_after": 2,
+            "result_tick": 46690,
+            "saved_equal": 1,
+            "physics_steps": 38834,
+            "source_steps": 5593,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-4/flight.e9k",
+            "sha256": "0b244abe3cbc2f91123aa8d246f17a5527ed6523fe97ed6c3da6295520caf94a"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-4/flight.jsonl.gz",
+            "sha256": "90676cafa93579349bdaf9fe5aa41f3f260d07e677668c5088d8cd41b8ab88bb"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-4/flight.final.dat.gz",
+            "sha256": "3dd0215c4c8ae97c829aefe6fbddda3815d9ef5b06fb3868fc249c243e8b3ffc"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-4/pilot/config",
+            "sha256": "cf5a99aa311bfa0b5395c6ceb2e5ef80b0c255c735dbf8869ec2cc1d576519d6"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 5,
+          "passed": false,
+          "pilot_exit": 1,
+          "ending": {
+            "finished": true,
+            "success": false,
+            "us": 1750460000,
+            "tick": 87523,
+            "mode": 5,
+            "stage": 12651950,
+            "phase": 254,
+            "airborne": 1,
+            "objective": 0,
+            "landed": 0,
+            "gear_up": 1,
+            "gear_down": 0,
+            "wire": 0,
+            "menu": 0,
+            "stock": 3,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 5083,
+            "completions_before": 2,
+            "completions_after": 2,
+            "result_tick": 0,
+            "saved_equal": 0,
+            "physics_steps": 80374,
+            "source_steps": 11575,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-5/flight.e9k",
+            "sha256": "5792b484b2d2255b4d2f1b1a24e6fe571599597998910c913954d616e75792c4"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-5/flight.jsonl.gz",
+            "sha256": "a92468e0643accd079b470aeface66a719373fe4315dcde0cce80eb1e95e3926"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-5/flight.final.dat.gz",
+            "sha256": "7cf2c4b813b3a1aa21f536bdc2be81f2ded67e1ec0eb14815d6404549765082e"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-5/pilot/config",
+            "sha256": "05b7b591bf543fd3bc41e7c293ff20c39ab0d79a55a01d0c67f913a23f173701"
+          }
+        },
+        {
+          "mode": 6,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 816240000,
+            "tick": 40812,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 3,
+            "completions_after": 4,
+            "result_tick": 39913,
+            "saved_equal": 1,
+            "physics_steps": 32113,
+            "source_steps": 4625,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-6/flight.e9k",
+            "sha256": "f76ad108936a8765eeeba07695c47cf413d6807c23a704b6b24d9c231a6052d3"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-6/flight.jsonl.gz",
+            "sha256": "aad37efb8b6fd5a622c1da242199644b167030f0a1ad1542d71bda68d7a259fb"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-6/flight.final.dat.gz",
+            "sha256": "b0ccb69c1dc6fa220d105b847b89d6596218ae51b6ad86fe21c7eb8c8e811b46"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-6/pilot/config",
+            "sha256": "8acfe1da3b52eff579a7fc5945de69f9598b83b8a0b626b5a8c26543789e891e"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 7,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 758180000,
+            "tick": 37909,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 4,
+            "completions_after": 5,
+            "result_tick": 37011,
+            "saved_equal": 1,
+            "physics_steps": 29703,
+            "source_steps": 4278,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-7/flight.e9k",
+            "sha256": "ad0935d7f1898a4109fb2218c9b68279d64fb2adbb0bd7ed62bd39b885fae9de"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-7/flight.jsonl.gz",
+            "sha256": "75c8f029803f9b8efcfa4e32c1b08b69cdccf3e96667e1dc2a4bfe186333fb3a"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-7/flight.final.dat.gz",
+            "sha256": "61c0f2a434a11ddf24aee4be64c5558dc4f149d8847fa542637f42eb13bec8fb"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-7/pilot/config",
+            "sha256": "5c25697edea03f3ab06a33b0f26e05d3535a748b8caaadc9f2179792974dc608"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 8,
+          "passed": false,
+          "pilot_exit": 1,
+          "ending": {
+            "finished": true,
+            "success": false,
+            "us": 3600000000,
+            "tick": 180000,
+            "mode": 8,
+            "stage": 12651950,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 0,
+            "landed": 0,
+            "gear_up": 1,
+            "gear_down": 0,
+            "wire": 0,
+            "menu": 0,
+            "stock": 3,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 6325,
+            "completions_before": 5,
+            "completions_after": 5,
+            "result_tick": 0,
+            "saved_equal": 0,
+            "physics_steps": 172965,
+            "source_steps": 24911,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-8/flight.e9k",
+            "sha256": "6c3147d27796fae98ca73be1beec31d9ccb35a1946683d56a29aa0322460688a"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-8/flight.jsonl.gz",
+            "sha256": "3160b6d531f82044fc58d877182b43da59f234023e2e2f31dc1e1cba83da8a39"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-8/flight.final.dat.gz",
+            "sha256": "af58cc5de75228b032e926b31784db7058b99d543ff60750197731d945480920"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed50/mission-8/pilot/config",
+            "sha256": "d8f715378b939d2f69bd41e8e12be6cf622f4725af1ab193b0ecc644c8522ee8"
+          }
+        }
+      ]
+    },
+    "missions_60": {
+      "all_completed": false,
+      "receipt": {
+        "path": "build/enhancement-audit/briefing-fixed60/report.json",
+        "sha256": "a4ee361aec075ef26c5a63c4a135d68fa782009ca86a5e85303ebbe085fc81c7"
+      },
+      "probe_sha256": "b81d9615bc1bcd6d07f2220a3b2e26a9778e4d6bfd297d3710b362ff7b8f39f9",
+      "runner_sha256": "05261df4a3ffcf651d4f82f7db2a1b6a397cb80e7d0c0bfd5153530dacf9b1e5",
+      "cases": [
+        {
+          "mode": 3,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 807983333,
+            "tick": 40399,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 0,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 0,
+            "completions_after": 1,
+            "result_tick": 39515,
+            "saved_equal": 1,
+            "physics_steps": 28179,
+            "source_steps": 3382,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-3/flight.e9k",
+            "sha256": "9a2c782d7cd241385736a86be7941d23574f69380edc6ffdf6840d4e6eca0682"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-3/flight.jsonl.gz",
+            "sha256": "bd9afc024b8c28da559f807a796ab061d0fbfbbd3727bc80fa16360e765a13f1"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-3/flight.final.dat.gz",
+            "sha256": "1c6c82a62acae3e41be727f1b751899a55d8c6dd80e64c0585b54ebf483136fe"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-3/pilot/config",
+            "sha256": "513fcd4089a767604b89ca7be6c239442fac10927caccaa497b8dc4d1b3061e1"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 4,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 940250000,
+            "tick": 47012,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 1,
+            "completions_after": 2,
+            "result_tick": 46127,
+            "saved_equal": 1,
+            "physics_steps": 45909,
+            "source_steps": 5510,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-4/flight.e9k",
+            "sha256": "8f14a1d2a421cae097ed73e609b8046e703994340ce3add567643cfd701a9694"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-4/flight.jsonl.gz",
+            "sha256": "08e75f123d1bd36751e73dd9418fa4566ec417e4fd306781e899164d5cd8f78c"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-4/flight.final.dat.gz",
+            "sha256": "c172ba27461af96bfdc44cf4c4556f4bf146b0c23894257d3b3d0e90bad5f42f"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-4/pilot/config",
+            "sha256": "cf5a99aa311bfa0b5395c6ceb2e5ef80b0c255c735dbf8869ec2cc1d576519d6"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 5,
+          "passed": false,
+          "pilot_exit": 1,
+          "ending": {
+            "finished": true,
+            "success": false,
+            "us": 490016666,
+            "tick": 24500,
+            "mode": 5,
+            "stage": 12654640,
+            "phase": 4,
+            "airborne": 1,
+            "objective": 0,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 0,
+            "wire": 0,
+            "menu": 0,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 2,
+            "completions_after": 2,
+            "result_tick": 0,
+            "saved_equal": 0,
+            "physics_steps": 20822,
+            "source_steps": 2499,
+            "resets": 1,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-5/flight.e9k",
+            "sha256": "ef08bb1fb014741eebd45c533d44867a6b294257cc8a18624443cd53b0330305"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-5/flight.jsonl.gz",
+            "sha256": "a0d0518a4b048170916036acf728055587e5dbe341d86e05fe93a8aa59056866"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-5/flight.final.dat.gz",
+            "sha256": "9660359103605f4d249cef314e3927afbdeb028447c1b8ba7b60692b2aa8df1a"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-5/pilot/config",
+            "sha256": "05b7b591bf543fd3bc41e7c293ff20c39ab0d79a55a01d0c67f913a23f173701"
+          }
+        },
+        {
+          "mode": 6,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 802650000,
+            "tick": 40132,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 3,
+            "completions_after": 4,
+            "result_tick": 39247,
+            "saved_equal": 1,
+            "physics_steps": 37719,
+            "source_steps": 4527,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-6/flight.e9k",
+            "sha256": "a96d21ba8387aeec60dc0b62c889abf31de018c0293bed9ec4b94b7ce391c76d"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-6/flight.jsonl.gz",
+            "sha256": "452be1c1772801d288098efe461b13c814646a6a3601ee76ca1a34a9d2172216"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-6/flight.final.dat.gz",
+            "sha256": "5d9fbc16ea1f4849c2e25d0ed54bea4b81fbc149b99ceabbe797ac1dded27b54"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-6/pilot/config",
+            "sha256": "8acfe1da3b52eff579a7fc5945de69f9598b83b8a0b626b5a8c26543789e891e"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 7,
+          "passed": true,
+          "pilot_exit": 0,
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 775266666,
+            "tick": 38763,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 4,
+            "completions_after": 5,
+            "result_tick": 37871,
+            "saved_equal": 1,
+            "physics_steps": 36669,
+            "source_steps": 4401,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-7/flight.e9k",
+            "sha256": "e9bcb874348facf00740a1b4998123ca93c6b89b6d44646e757ed63006ed3a98"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-7/flight.jsonl.gz",
+            "sha256": "2f595cd339e63b3fb1db29b13ae6838ef828901794923cf1740888e254ba9286"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-7/flight.final.dat.gz",
+            "sha256": "0e56f6989bf847861175a26876ff48d3f170dc982c036dd5c652f4512e797821"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-7/pilot/config",
+            "sha256": "f63c9a7190770da624ccf72c27e7a95cbdb5ae1ec5ad199957118519757a3e3e"
+          },
+          "actual": {
+            "passed": true,
+            "saved_equal": true,
+            "all_record_cores_equal": true,
+            "raw_ram_equal": false
+          },
+          "next_mission": true
+        },
+        {
+          "mode": 8,
+          "passed": false,
+          "pilot_exit": 1,
+          "ending": {
+            "finished": true,
+            "success": false,
+            "us": 3600000000,
+            "tick": 180000,
+            "mode": 8,
+            "stage": 12651950,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 0,
+            "landed": 0,
+            "gear_up": 1,
+            "gear_down": 0,
+            "wire": 0,
+            "menu": 0,
+            "stock": 0,
+            "gun": 455,
+            "damage_flags": 4,
+            "speed": 2048,
+            "completions_before": 5,
+            "completions_after": 5,
+            "result_tick": 0,
+            "saved_equal": 0,
+            "physics_steps": 207558,
+            "source_steps": 24911,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "input": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-8/flight.e9k",
+            "sha256": "8ed0fbf51a940ba9d08f911f7699f1e213c7bc347d370dd08e6f5d9e22dc0aa6"
+          },
+          "trace": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-8/flight.jsonl.gz",
+            "sha256": "a78296f99e400182320159d10e3e7616d47f0e703e3a4f41c1cc3108a85a3578"
+          },
+          "final_memory": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-8/flight.final.dat.gz",
+            "sha256": "d3461ebfa52f192dd84b703041e956130110f6ade182aec816a0561ff7d2c1f9"
+          },
+          "saved_config": {
+            "path": "build/enhancement-audit/briefing-fixed60/mission-8/pilot/config",
+            "sha256": "d8f715378b939d2f69bd41e8e12be6cf622f4725af1ab193b0ecc644c8522ee8"
+          }
+        }
+      ]
+    },
+    "web-profiles": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-profiles/report.json",
+        "sha256": "e38cb90dc5b439da8ff48d218df20ad6366e09f8d380545532b71f477814e67f"
+      },
+      "passed": true
+    },
+    "web-aspect": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-aspect/report.json",
+        "sha256": "935e4873d181ea92ce23e5f9404b8af02c101aeaa5f9ba60960ef3cf8dbe92c5"
+      },
+      "passed": true
+    },
+    "web-hotas": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-hotas/report.json",
+        "sha256": "f654745da0e1c9fdd3933087758e90c5c350117001d9e4f3daf9d82908e2b7e4"
+      },
+      "passed": true
+    },
+    "web-overlay": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-overlay/report.json",
+        "sha256": "0e6009ca4c37005ed4f17020fa52df9b8bbaa93f58cb995f3abcf8ad2c373e64"
+      },
+      "passed": true
+    },
+    "web-buttons": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-buttons/report.json",
+        "sha256": "64918e6cf2ea4058f88578a68b3c7230cb212a169ac1058679f4ad821cc8f572"
+      },
+      "passed": true
+    },
+    "web-missions2": {
+      "receipt": {
+        "path": "build/enhancement-audit/web-missions2/report.json",
+        "sha256": "3f66892e1c5adf0ccd461448e5476fed09647a689a2a73172328261c8be39d97"
+      },
+      "passed": true,
+      "modes": [
+        3,
+        4,
+        6,
+        7
+      ]
+    },
+    "original_recording_planar": {
+      "pictures_equal": 1000,
+      "steps": 1000,
+      "ram_difference_steps": 1000,
+      "receipt": {
+        "path": "build/enhancement-audit-vanilla-planar.log",
+        "sha256": "e607ef54df492e38bdba301958423405150054aaca9833411dfec89bcfae91bb"
+      }
+    },
+    "original_recording_indexed": {
+      "pictures_equal": 1000,
+      "steps": 1000,
+      "ram_difference_steps": 1000,
+      "receipt": {
+        "path": "build/enhancement-audit-vanilla-indexed.log",
+        "sha256": "55315a11443007d6816c16b35ac549e6094c50f8d4db61f56462b416a062f762"
+      }
+    },
+    "historical_cadence": {
+      "passed": false,
+      "interpolation_explicitly_disabled": true,
+      "original_pixels_pcm_numeric_trace_equal": true,
+      "raw_ram_equal": false,
+      "receipt": {
+        "path": "build/enhancement-audit/cadence-legacy-hashes.json",
+        "sha256": "ddc96e2f65b2b3fbd44e0205008f73c604f5d63a148c344a69c4a4f1568a23f5"
+      }
+    }
+  },
+  "remaining_mission_observations": [
+    {
+      "rate": 50,
+      "mode": 5,
+      "ending": {
+        "finished": true,
+        "success": false,
+        "us": 1750460000,
+        "tick": 87523,
+        "mode": 5,
+        "stage": 12651950,
+        "phase": 254,
+        "airborne": 1,
+        "objective": 0,
+        "landed": 0,
+        "gear_up": 1,
+        "gear_down": 0,
+        "wire": 0,
+        "menu": 0,
+        "stock": 3,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 5083,
+        "completions_before": 2,
+        "completions_after": 2,
+        "result_tick": 0,
+        "saved_equal": 0,
+        "physics_steps": 80374,
+        "source_steps": 11575,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      },
+      "last_gate": -1,
+      "expiries": 1,
+      "admitted": 2,
+      "live": [
+        {
+          "slot": 0,
+          "head": "0x11c8",
+          "type": 17,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 4,
+          "head": "0x70d9",
+          "type": 16,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 6,
+          "head": "0x70d9",
+          "type": 16,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 14,
+          "head": "0x5c",
+          "type": 32,
+          "damage_hits": 0,
+          "damage": 0
+        }
+      ]
+    },
+    {
+      "rate": 50,
+      "mode": 8,
+      "ending": {
+        "finished": true,
+        "success": false,
+        "us": 3600000000,
+        "tick": 180000,
+        "mode": 8,
+        "stage": 12651950,
+        "phase": 0,
+        "airborne": 1,
+        "objective": 0,
+        "landed": 0,
+        "gear_up": 1,
+        "gear_down": 0,
+        "wire": 0,
+        "menu": 0,
+        "stock": 3,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 6325,
+        "completions_before": 5,
+        "completions_after": 5,
+        "result_tick": 0,
+        "saved_equal": 0,
+        "physics_steps": 172965,
+        "source_steps": 24911,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      },
+      "last_gate": 0,
+      "expiries": 2,
+      "admitted": 4,
+      "live": [
+        {
+          "slot": 0,
+          "head": "0x11c8",
+          "type": 17,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 12,
+          "head": "0x70c1",
+          "type": 18,
+          "damage_hits": 0,
+          "damage": 64
+        },
+        {
+          "slot": 14,
+          "head": "0x405c",
+          "type": 32,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 15,
+          "head": "0x54",
+          "type": 33,
+          "damage_hits": 0,
+          "damage": 0
+        }
+      ]
+    },
+    {
+      "rate": 60,
+      "mode": 5,
+      "ending": {
+        "finished": true,
+        "success": false,
+        "us": 490016666,
+        "tick": 24500,
+        "mode": 5,
+        "stage": 12654640,
+        "phase": 4,
+        "airborne": 1,
+        "objective": 0,
+        "landed": 1,
+        "gear_up": 1,
+        "gear_down": 0,
+        "wire": 0,
+        "menu": 0,
+        "stock": 36,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 0,
+        "completions_before": 2,
+        "completions_after": 2,
+        "result_tick": 0,
+        "saved_equal": 0,
+        "physics_steps": 20822,
+        "source_steps": 2499,
+        "resets": 1,
+        "queued": 0,
+        "violations": 0
+      },
+      "last_gate": -1,
+      "expiries": 1,
+      "admitted": 2,
+      "live": [
+        {
+          "slot": 0,
+          "head": "0x11c8",
+          "type": 17,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 4,
+          "head": "0x70d9",
+          "type": 16,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 6,
+          "head": "0x70d9",
+          "type": 16,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 14,
+          "head": "0x4048",
+          "type": 32,
+          "damage_hits": 0,
+          "damage": 0
+        }
+      ]
+    },
+    {
+      "rate": 60,
+      "mode": 8,
+      "ending": {
+        "finished": true,
+        "success": false,
+        "us": 3600000000,
+        "tick": 180000,
+        "mode": 8,
+        "stage": 12651950,
+        "phase": 0,
+        "airborne": 1,
+        "objective": 0,
+        "landed": 0,
+        "gear_up": 1,
+        "gear_down": 0,
+        "wire": 0,
+        "menu": 0,
+        "stock": 0,
+        "gun": 455,
+        "damage_flags": 4,
+        "speed": 2048,
+        "completions_before": 5,
+        "completions_after": 5,
+        "result_tick": 0,
+        "saved_equal": 0,
+        "physics_steps": 207558,
+        "source_steps": 24911,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      },
+      "last_gate": 0,
+      "expiries": 3,
+      "admitted": 4,
+      "live": [
+        {
+          "slot": 0,
+          "head": "0x11c8",
+          "type": 17,
+          "damage_hits": 0,
+          "damage": 4
+        },
+        {
+          "slot": 14,
+          "head": "0x405c",
+          "type": 32,
+          "damage_hits": 0,
+          "damage": 0
+        },
+        {
+          "slot": 15,
+          "head": "0x54",
+          "type": 33,
+          "damage_hits": 0,
+          "damage": 0
+        }
+      ]
+    }
+  ],
+  "retimed_historical_routes": {
+    "all_completed": false,
+    "receipt": {
+      "path": "build/enhancement-audit/retimed-routes/report.json",
+      "sha256": "4900a3af9c3a08c9dd74f114e49fa0fffd9044a3c753532e04c33100ccbe3d6f"
+    },
+    "actual_input_receipts": [
+      {
+        "path": "build/enhancement-audit/retimed-routes/50-5/flight.e9k",
+        "sha256": "0a76a7ff7e9453bdbd2cea0684f5f8ae434aa69c0a864703db39054340137b7b"
+      },
+      {
+        "path": "build/enhancement-audit/retimed-routes/50-8/flight.e9k",
+        "sha256": "1383ef101bd36bfbfae06267b0e419c482f9fe8f1df50928c0a1fff911c99851"
+      },
+      {
+        "path": "build/enhancement-audit/retimed-routes/60-5/flight.e9k",
+        "sha256": "78d0f8bec320ea64bf6e54f6a6bb2d0785bdd5097af8bfa4ccf3becf09a4129c"
+      },
+      {
+        "path": "build/enhancement-audit/retimed-routes/60-8/flight.e9k",
+        "sha256": "0bbca11bed7fa600b5103449df2e6040347d34d66bd614704f77f41f3ec4d92a"
+      }
+    ],
+    "note": "The helper hashes LF-normalized text. These additional receipts hash the actual input-file bytes."
+  },
+  "limits": [
+    "Modes 5 and 8 have no successful complete-flight qualification on this core.",
+    "Historical whole-RAM seals and original-recording RAM comparisons remain failing.",
+    "The pre-merge native observer is not an original CPU oracle.",
+    "Synthetic controller routing does not qualify physical hardware.",
+    "Linux, original Amiga hardware and uninterrupted campaigns were not newly qualified."
+  ]
+}

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include "game/record.h"
 /* The 78-byte pilot log is a disk record in the Amiga's byte order. Its words
- * (the three at +0, the long at +8 and the twelve at +54) are held in the
+ * (the three at +0, the long at +8, the word at +16 and the twelve at +54) are held in the
  * host's order while the game runs; the swap is its own inverse, applied when
  * the record is read from and written to a file. Bytes are unaffected. */
 /* The 78-byte pilot log, as the game works on it (word and long fields in host order; see below). */
@@ -15,7 +15,7 @@ typedef struct GAME_PACKED PlayerLog {
     uint8_t last_attempts;            /* +07: its attempt count (0 to 3) */
     uint32_t flight_seconds;          /* +08: accumulated flight time */
     uint8_t unknown_0C[4];
-    uint16_t counter_10;              /* +10 (not byte-swapped by the file swap): counted up when a context ends (menu_context_finish) */
+    uint16_t counter_10;              /* +10: counted up when a context ends (menu_context_finish) */
     uint8_t mode_attempts[12];        /* +12 (hex): per mode, the attempts so far (0 to 3; also the enabled flags the menu reads) */
     uint8_t callsign[24];             /* +1E: the pilot name */
     uint16_t missions_started;        /* +36: "TOTAL MISSIONS STARTED" (the original's log screen prints $36 there) */
@@ -50,6 +50,7 @@ static inline void native_player_log_swap(uint8_t *log) {
     for(i=0;i<6;i+=2) { t=log[i]; log[i]=log[i+1]; log[i+1]=t; }
     t=log[8]; log[8]=log[11]; log[11]=t;
     t=log[9]; log[9]=log[10]; log[10]=t;
+    t=log[16]; log[16]=log[17]; log[17]=t;
     for(i=54;i<78;i+=2) { t=log[i]; log[i]=log[i+1]; log[i+1]=t; }
 #else
     (void)log;
