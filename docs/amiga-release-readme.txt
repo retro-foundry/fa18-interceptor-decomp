@@ -57,6 +57,11 @@ automatically. No countercode or extra Return press is required.
 Includes the 25/30 Hz simulation and demo timing corrections, HUD tracking fixes,
 indexed point rendering fix and repeated-demo guidance reset. Compiler choices
 for each executable are listed in Manifest.json.
+The typed reconstruction includes target layout/clock fixes and Fast RAM
+placement/sorting fixes. Unprofiled GCC/LTO is the recommended compiler mode.
+Recorded WinUAE results: RTG-040 about 29.5 fresh frames/s, RTG-060 36-37,
+AGA 22-23. The 060's 50/60 Hz targets are not attained in those configurations.
+Fog remains CPU-heavy and is off by default.
 Mission, demo, display, audio, input and save qualification is documented in
 the source repository. Physical accelerator throughput still needs testing.
 
@@ -70,6 +75,7 @@ Source, build instructions and validation notes:
 https://github.com/retro-foundry/fa18-interceptor-decomp
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/README-AMIGA.md
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-regression.md
+https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-qualification.md
 
 SHA256SUMS lists the packaged files, including fa18.adf. Manifest.json identifies
 the disk and each executable, its CPU/display target, rate, hash and build audits.

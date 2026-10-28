@@ -1,5 +1,11 @@
 # RTG-040 GCC arc profile
 
+This is retained historical feedback. The typed reconstruction and compiler
+workarounds change its inputs, so current builds reject it and use unprofiled
+GCC/LTO. The collection/import recipe below describes its recorded source and
+752-step workload; it does not qualify a new typed-core profile or its RAM
+normalization. Keep the current hardware qualification separate.
+
 `rtg040-demo-arcs.json.gz` contains target execution counts, compiler CFG
 checksums and source identities. It contains no game media, generated game
 code, local paths or live runtime instrumentation. The checked dataset was

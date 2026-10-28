@@ -1,5 +1,11 @@
 # Amiga simulation, live presentation and game speed
 
+The [2026-10-28 Amiga qualification](amiga-qualification.md) checks this timing
+policy on the typed core: eight complete target demos, 24 mission-entry routes,
+the real menu-clock callback and exact aircraft-state comparisons with lower
+presentation rates. It also records measured throughput; selecting 50/60 Hz
+does not establish that an accelerator sustains it in real time.
+
 All Amiga executables display the live indexed pages, with interpolation
 disabled. They allocate one indexed owner and no pose snapshots or work-copy
 frontends. This removes about 5.6 MiB of Fast allocations and the full

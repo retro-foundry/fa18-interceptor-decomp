@@ -18,6 +18,13 @@ and share `fa18.adf` and `saves`:
 - `FA18-AGA-040-0.9.2`: 68040+ and AGA, with no RTG driver required.
 - `FA18-AGA-060-0.9.2`: 68060 and AGA, with no RTG driver required.
 
+The [typed-core Amiga qualification](docs/amiga-qualification.md) records all
+five targets with both compilers, complete demo and mission-entry checks, and
+current performance. Use unprofiled GCC/LTO for the measured builds: WinUAE
+gives about 29.5 fresh frames/s on RTG-040, 36–37 on RTG-060 and 22–23 on AGA.
+The 060's 50/60 Hz targets remain unmet in those configurations; physical
+accelerators still need measurement. Fog remains slow and is off by default.
+
 The 040 builds target **25 Hz simulation and presentation on PAL AGA**,
 or **30 Hz on NTSC AGA and 60 Hz RTG screen modes**. The 060 builds
 select **50 Hz on PAL or 60 Hz on NTSC**. Menus, viewport services and Paula
@@ -107,20 +114,25 @@ python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
 
-RTG-040 can also compile the game core with
+All five targets can also compile the game core with
 [Bartman's m68k-amiga-elf GCC](https://github.com/BartmanAbyss/vscode-amiga-debug).
 Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-lto --arithmetic-check
+python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev --gcc-root C:/amiga-gcc/opt --gcc-lto --arithmetic-check
 ```
 
 This keeps the AmigaOS, allocation, clock and storage-binding modules on vbcc.
 It checks 12 shared layout values, converts GCC ELF objects to Amiga Hunk,
 and audits those actual linked objects. The core uses integer arithmetic,
-explicit 68k word accesses and the 040's unaligned-access support. GCC objects
-use a separate `build/amiga-rtg040-gcc-obj` cache. The option currently accepts
-RTG/68040 only; the qualified compiler version is recorded with the results.
+explicit 68k word accesses and 020+ unaligned-access support. Each target has
+its own GCC cache, such as `build/amiga-rtg040-gcc-obj`. The selected CPU and
+RTG/AGA definitions apply to both compilers. Existing guarded geometry,
+clipping and span optimizations are shared by the GCC targets.
+GCC 15.2.0 requires `-fno-auto-inc-dec`: its byte-copy loop can otherwise
+increment a register before reusing it for the destination address. The
+target sorting check retains a failing control and complete-record vectors.
 
 The optional `--gcc-profile` dataset uses branch counts collected on the target
 with GCC 15.2.0. The build checks source text, headers, compiler options and each
@@ -133,21 +145,18 @@ The retained `rtg040-demo-arcs.json.gz` describes the earlier 60 Hz source;
 it is deliberately rejected after the frontend/timing changes. Current builds
 omit it until fresh training qualifies the new source.
 
-The optional `--gcc-lto` compiles the 174 GCC core units as intermediate
+The optional `--gcc-lto` compiles the GCC core units as intermediate
 objects and optimizes them together in one partition. Only the resulting
 machine-code Hunk enters the Amiga linker and arithmetic audit. Compiler
 identities include the LTO tools, flags and unit order; AmigaOS/CRT boundaries
-and auxiliary checks keep their ordinary compilation. Both options can be
+and auxiliary checks keep their ordinary compilation. Reproducible LTO assembly
+is retired after assembly; the linked Hunk remains the audited input. Both options can be
 omitted to reproduce the earlier compiler modes.
 
-The preceding checked 60 Hz GCC/LTO build measured 40.22 fresh world images/s in busy
-flight and 54.95/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
-disabled and ordinary Paula audio. Geometry/clipping reuse, checked frame access,
-pending-world scheduling, word-based comparison and streamed materials improve
-both cases;
-performance tuning is now paused in favor of the 30 Hz 040 simulation. These
-measurements do not qualify the new binaries. See the
-[performance evidence and limits](docs/amiga-performance.md).
+Historical 40.22/54.95 FPS measurements used an earlier source, timing workload
+and profile. They do not qualify the current typed binaries; see the
+[current evidence and limits](docs/amiga-qualification.md) and
+[historical performance work](docs/amiga-performance.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.2`, and creates `build/amiga-rtg/`. That directory also
@@ -172,10 +181,11 @@ With `--gcc-root`, the arithmetic check also builds
 `FA18-RTG-040-StorageCheck-0.9.2` to exercise the GCC scalar-access instructions,
 including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
-Add `--platform-check` to build `ClockCheck`, `VideoCheck` and `RouteCheck`
+Add `--platform-check` to build `ClockCheck`, `SortCheck`, `VideoCheck` and `RouteCheck`
 for the selected target, for example `FA18-RTG-040-ClockCheck-0.9.2`.
 ClockCheck checks timer carry/wrap, the actual callback ABI, packed record
-layouts and placement descriptors with sorting flags. VideoCheck compares
+layouts and placement descriptors with sorting flags. SortCheck compares all
+24 bytes of independently ordered records at both word alignments. VideoCheck compares
 RTG pixel readback or AGA C2P output, palette transitions and repeated
 open/close cycles. RouteCheck accepts `ADF SAVES SERVICE_HZ MODE NEXT KEYS`,
 using an existing earned pilot log to check mission selection, briefing,

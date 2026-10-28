@@ -1,0 +1,3461 @@
+{
+  "schema": 1,
+  "date": "2026-10-28",
+  "qualified_code_commit": "21b4d2ba4b17790c4e25740c1c868ace51cc8334",
+  "upstream_code_commit": "14901f3",
+  "source_identity": {
+    "method": "sorted tracked source paths + NUL + SHA256(LF-normalized file); src/scripts/tools/native code and CMake inputs",
+    "files": [
+      "CMakeLists.txt",
+      "scripts/amiga_fast_ram.py",
+      "scripts/amiga_gcc.py",
+      "scripts/amiga_gcc_profile.py",
+      "scripts/amiga_math_audit.py",
+      "scripts/build_amiga.py",
+      "scripts/build_amiga_aga040.py",
+      "scripts/build_amiga_aga060.py",
+      "scripts/build_amiga_rtg.py",
+      "scripts/build_native.py",
+      "scripts/build_web.py",
+      "scripts/check_amiga_aga.py",
+      "scripts/check_amiga_aga040.py",
+      "scripts/check_amiga_aga060.py",
+      "scripts/check_native_build.py",
+      "scripts/gen_integer_tables.py",
+      "scripts/native_frame_count.py",
+      "scripts/package_amiga_release.py",
+      "scripts/prune_build_artifacts.py",
+      "scripts/test_amiga_fast_ram.py",
+      "scripts/test_amiga_gcc_profile.py",
+      "scripts/test_amiga_math_audit.py",
+      "scripts/test_prune_build_artifacts.py",
+      "scripts/test_train_amiga_gcc.py",
+      "scripts/train_amiga_gcc.py",
+      "src/CMakeLists.txt",
+      "src/assets/abi_13.h",
+      "src/assets/disk.c",
+      "src/assets/disk.h",
+      "src/assets/exec_bootstrap.h",
+      "src/assets/hunk.c",
+      "src/assets/hunk.h",
+      "src/assets/hunk_format.h",
+      "src/assets/hunk_loader.h",
+      "src/assets/ilbm.c",
+      "src/assets/ilbm.h",
+      "src/assets/media.c",
+      "src/assets/media.h",
+      "src/assets/ofs.h",
+      "src/assets/placement.h",
+      "src/assets/sha256.c",
+      "src/assets/sha256.h",
+      "src/audio/audio_assets.c",
+      "src/audio/audio_assets.h",
+      "src/audio/audio_records.h",
+      "src/audio/mixer.c",
+      "src/audio/mixer.h",
+      "src/audio/sound.c",
+      "src/audio/sound.h",
+      "src/audio/sound_resources.c",
+      "src/audio/sound_resources.h",
+      "src/cockpit/cockpit.c",
+      "src/cockpit/cockpit.h",
+      "src/cockpit/cockpit_assets.c",
+      "src/cockpit/cockpit_assets.h",
+      "src/cockpit/cockpit_script.c",
+      "src/cockpit/cockpit_script.h",
+      "src/cockpit/flight_markers.c",
+      "src/cockpit/flight_markers.h",
+      "src/cockpit/frame_labels.c",
+      "src/cockpit/frame_labels.h",
+      "src/cockpit/frame_markers.c",
+      "src/cockpit/frame_markers.h",
+      "src/cockpit/frame_tail.c",
+      "src/cockpit/frame_tail.h",
+      "src/cockpit/hud.c",
+      "src/cockpit/hud.h",
+      "src/cockpit/hud_bars.c",
+      "src/cockpit/hud_bars.h",
+      "src/cockpit/hud_marks.c",
+      "src/cockpit/hud_marks.h",
+      "src/cockpit/hud_readouts.c",
+      "src/cockpit/hud_readouts.h",
+      "src/cockpit/hud_stores.c",
+      "src/cockpit/hud_stores.h",
+      "src/cockpit/hud_stream.c",
+      "src/cockpit/hud_stream.h",
+      "src/cockpit/message_line.c",
+      "src/cockpit/message_line.h",
+      "src/cockpit/numbers.c",
+      "src/cockpit/numbers.h",
+      "src/cockpit/panel_extension.c",
+      "src/cockpit/panel_extension.h",
+      "src/cockpit/postflight_hud.c",
+      "src/cockpit/postflight_hud.h",
+      "src/cockpit/postflight_variants.c",
+      "src/cockpit/postflight_variants.h",
+      "src/cockpit/stores.c",
+      "src/cockpit/stores.h",
+      "src/cockpit/text.c",
+      "src/cockpit/text.h",
+      "src/cockpit/view_marks.c",
+      "src/cockpit/view_marks.h",
+      "src/core_sources.cmake",
+      "src/data/game_data.c",
+      "src/data/template_cells.c",
+      "src/diagnostics/audio_trace.c",
+      "src/diagnostics/audio_trace.h",
+      "src/diagnostics/flight_trace.c",
+      "src/diagnostics/flight_trace.h",
+      "src/diagnostics/frame_capture.c",
+      "src/diagnostics/frame_capture.h",
+      "src/diagnostics/frame_delta.c",
+      "src/diagnostics/frame_delta.h",
+      "src/diagnostics/game_data_layout.c",
+      "src/diagnostics/lockstep_dump.c",
+      "src/diagnostics/lockstep_dump.h",
+      "src/diagnostics/practice_bot.c",
+      "src/diagnostics/practice_bot.h",
+      "src/diagnostics/read_trap.c",
+      "src/diagnostics/read_trap.h",
+      "src/diagnostics/replay.c",
+      "src/diagnostics/replay.h",
+      "src/flight/attitude.c",
+      "src/flight/attitude.h",
+      "src/flight/autopilot_targets.h",
+      "src/flight/cadence.h",
+      "src/flight/candidate_level_walk.c",
+      "src/flight/candidate_level_walk.h",
+      "src/flight/candidate_record_scan.c",
+      "src/flight/candidate_record_scan.h",
+      "src/flight/candidate_record_update.c",
+      "src/flight/candidate_record_update.h",
+      "src/flight/control_effects.c",
+      "src/flight/control_effects.h",
+      "src/flight/control_records.c",
+      "src/flight/control_records.h",
+      "src/flight/demo_checkpoints.h",
+      "src/flight/demo_corrections.c",
+      "src/flight/demo_corrections.h",
+      "src/flight/flight.c",
+      "src/flight/flight.h",
+      "src/flight/flight_dynamics.c",
+      "src/flight/flight_dynamics.h",
+      "src/flight/flight_geometry.c",
+      "src/flight/flight_geometry.h",
+      "src/flight/flight_motion_helpers.c",
+      "src/flight/flight_motion_helpers.h",
+      "src/flight/flight_record_actions.c",
+      "src/flight/flight_record_actions.h",
+      "src/flight/flight_recorder.c",
+      "src/flight/flight_recorder.h",
+      "src/flight/frame_layouts.h",
+      "src/flight/indexed_record_update.c",
+      "src/flight/indexed_record_update.h",
+      "src/flight/main_loop_flight_controls.c",
+      "src/flight/main_loop_flight_controls.h",
+      "src/flight/record_control_actions.c",
+      "src/flight/record_control_actions.h",
+      "src/flight/record_layouts.h",
+      "src/flight/record_matrix_update.c",
+      "src/flight/record_matrix_update.h",
+      "src/flight/record_region_probe.c",
+      "src/flight/record_region_probe.h",
+      "src/flight/record_steering.c",
+      "src/flight/record_steering.h",
+      "src/flight/record_update_stage.c",
+      "src/flight/record_update_stage.h",
+      "src/flight/records.c",
+      "src/flight/records.h",
+      "src/flight/rotation_response_table.h",
+      "src/flight/simulation_scale_table.h",
+      "src/flight/simulation_time.c",
+      "src/flight/simulation_time.h",
+      "src/flight/target_heading.c",
+      "src/flight/target_heading.h",
+      "src/flight/tracking.c",
+      "src/flight/tracking.h",
+      "src/game/clock.c",
+      "src/game/clock.h",
+      "src/game/context_publication.c",
+      "src/game/context_publication.h",
+      "src/game/context_refresh.c",
+      "src/game/context_refresh.h",
+      "src/game/fault.c",
+      "src/game/fault.h",
+      "src/game/frontend.c",
+      "src/game/frontend.h",
+      "src/game/game_image.h",
+      "src/game/game_vars.h",
+      "src/game/globals.h",
+      "src/game/hardware.h",
+      "src/game/image_pointers.c",
+      "src/game/image_pointers.h",
+      "src/game/main_loop_control_messages.c",
+      "src/game/main_loop_control_messages.h",
+      "src/game/main_loop_timers.c",
+      "src/game/main_loop_timers.h",
+      "src/game/memory.h",
+      "src/game/message_reset.c",
+      "src/game/messages.c",
+      "src/game/messages.h",
+      "src/game/model_data.h",
+      "src/game/notify.c",
+      "src/game/notify.h",
+      "src/game/player_log.h",
+      "src/game/post_input.c",
+      "src/game/post_input.h",
+      "src/game/post_input_tick.c",
+      "src/game/post_input_tick.h",
+      "src/game/record.h",
+      "src/game/records.h",
+      "src/game/selector_origin.c",
+      "src/game/selector_origin.h",
+      "src/game/setup.c",
+      "src/game/setup.h",
+      "src/game/shapes.h",
+      "src/game/stage_routines.h",
+      "src/game/stage_tables.c",
+      "src/game/stages.c",
+      "src/game/stages.h",
+      "src/game/storage.c",
+      "src/game/storage.h",
+      "src/game/stream.h",
+      "src/game/update_sequence.c",
+      "src/game/update_sequence.h",
+      "src/game/update_stage.c",
+      "src/game/update_stage.h",
+      "src/input/actions.c",
+      "src/input/actions.h",
+      "src/input/analog_flight.c",
+      "src/input/analog_flight.h",
+      "src/input/command_dispatch.c",
+      "src/input/command_dispatch.h",
+      "src/input/command_publication.c",
+      "src/input/command_publication.h",
+      "src/input/command_selection.c",
+      "src/input/command_selection.h",
+      "src/input/command_types.h",
+      "src/input/context_command_types.h",
+      "src/input/context_commands.c",
+      "src/input/context_commands.h",
+      "src/input/control_actions.c",
+      "src/input/control_actions.h",
+      "src/input/control_input.c",
+      "src/input/flight_command_types.h",
+      "src/input/flight_commands.c",
+      "src/input/flight_commands.h",
+      "src/input/frame_layouts.h",
+      "src/input/gamepad.c",
+      "src/input/gamepad.h",
+      "src/input/gamepad_config.c",
+      "src/input/indexed_commands.c",
+      "src/input/indexed_commands.h",
+      "src/input/input.c",
+      "src/input/input.h",
+      "src/input/input_device_callbacks.c",
+      "src/input/input_device_callbacks.h",
+      "src/input/input_display_setup.c",
+      "src/input/input_display_setup.h",
+      "src/input/input_events.c",
+      "src/input/input_events.h",
+      "src/input/pending_input.c",
+      "src/input/pending_input.h",
+      "src/input/player_input.c",
+      "src/input/player_input.h",
+      "src/input/view_commands.c",
+      "src/input/view_commands.h",
+      "src/main.c",
+      "src/math/division.h",
+      "src/math/fixed_math.c",
+      "src/math/fixed_math.h",
+      "src/math/integer.h",
+      "src/math/matrix.c",
+      "src/math/matrix.h",
+      "src/math/matrix_route.c",
+      "src/math/matrix_route.h",
+      "src/math/view_matrix32.h",
+      "src/menu/countercode.c",
+      "src/menu/countercode.h",
+      "src/menu/files.c",
+      "src/menu/files.h",
+      "src/menu/frame_layouts.h",
+      "src/menu/menu.c",
+      "src/menu/menu.h",
+      "src/menu/menu_available.c",
+      "src/menu/menu_cold.c",
+      "src/menu/menu_cold.h",
+      "src/menu/menu_context_finish.c",
+      "src/menu/menu_context_finish.h",
+      "src/menu/menu_followup.c",
+      "src/menu/menu_followup.h",
+      "src/menu/menu_outcome.c",
+      "src/menu/menu_outcome.h",
+      "src/menu/menu_return.c",
+      "src/menu/menu_return.h",
+      "src/menu/menu_setup.c",
+      "src/menu/menu_setup.h",
+      "src/menu/menu_start.c",
+      "src/menu/menu_start.h",
+      "src/menu/menu_table.c",
+      "src/menu/menu_time_sample.c",
+      "src/menu/menu_transition.c",
+      "src/menu/menu_transition.h",
+      "src/menu/postflight_completion.c",
+      "src/menu/postflight_completion.h",
+      "src/menu/postflight_file_callers.c",
+      "src/menu/postflight_file_callers.h",
+      "src/menu/postflight_messages.c",
+      "src/menu/postflight_messages.h",
+      "src/menu/postflight_scheduler.c",
+      "src/menu/postflight_scheduler.h",
+      "src/platform/aga_video.c",
+      "src/platform/aga_video.h",
+      "src/platform/amiga.h",
+      "src/platform/amiga_aga.c",
+      "src/platform/amiga_alarm.h",
+      "src/platform/amiga_audio.c",
+      "src/platform/amiga_audio_buffers.h",
+      "src/platform/amiga_common.c",
+      "src/platform/amiga_main.c",
+      "src/platform/amiga_memory.c",
+      "src/platform/amiga_memory.h",
+      "src/platform/amiga_os.h",
+      "src/platform/amiga_rtg.c",
+      "src/platform/amiga_rtg_copy.h",
+      "src/platform/browser.c",
+      "src/platform/browser.h",
+      "src/platform/browser_flightstick.c",
+      "src/platform/browser_flightstick.h",
+      "src/platform/browser_pcm.c",
+      "src/platform/browser_pcm.h",
+      "src/platform/cooperative.c",
+      "src/platform/cooperative.h",
+      "src/platform/counter.h",
+      "src/platform/display_timing.h",
+      "src/platform/file_io.h",
+      "src/platform/file_io_amiga.c",
+      "src/platform/file_io_host.c",
+      "src/platform/fixed_step.h",
+      "src/platform/frame_pacer.h",
+      "src/platform/guest_memory.c",
+      "src/platform/guest_memory.h",
+      "src/platform/host_compat.c",
+      "src/platform/host_compat.h",
+      "src/platform/host_input.c",
+      "src/platform/host_input.h",
+      "src/platform/host_keys.c",
+      "src/platform/host_keys.h",
+      "src/platform/kalms_c2p/c2p1x1_4_c5_gen.s",
+      "src/platform/kalms_c2p/c2p1x1_5_c5_060.s",
+      "src/platform/kalms_c2p/c2p1x1_6_c5_040.s",
+      "src/platform/kalms_c2p/c2p1x1_8_c5_040.s",
+      "src/platform/kalms_c2p/c2p_040_init_adapter.s",
+      "src/platform/kalms_c2p/kalms_c2p.h",
+      "src/platform/pcm_output.c",
+      "src/platform/pcm_output.h",
+      "src/platform/pixel_scale.c",
+      "src/platform/pixel_scale.h",
+      "src/platform/runtime_memory.c",
+      "src/platform/runtime_memory.h",
+      "src/platform/sdl_gamepad.c",
+      "src/platform/sdl_gamepad.h",
+      "src/platform/sdl_memory.c",
+      "src/platform/sdl_memory.h",
+      "src/platform/window.c",
+      "src/platform/window.h",
+      "src/render/active_planes.c",
+      "src/render/active_planes.h",
+      "src/render/atmosphere.c",
+      "src/render/atmosphere.h",
+      "src/render/canvas.c",
+      "src/render/canvas.h",
+      "src/render/canvas_span.h",
+      "src/render/chunky.c",
+      "src/render/chunky.h",
+      "src/render/circle.c",
+      "src/render/circle.h",
+      "src/render/clip.c",
+      "src/render/clip.h",
+      "src/render/corner_view.c",
+      "src/render/corner_view.h",
+      "src/render/display.c",
+      "src/render/display.h",
+      "src/render/display_records.c",
+      "src/render/display_records.h",
+      "src/render/draw_stream.c",
+      "src/render/draw_stream.h",
+      "src/render/extended.c",
+      "src/render/extended.h",
+      "src/render/faces.c",
+      "src/render/faces.h",
+      "src/render/frame_layouts.h",
+      "src/render/history_projection.c",
+      "src/render/history_projection.h",
+      "src/render/material_phase.c",
+      "src/render/material_phase.h",
+      "src/render/model.c",
+      "src/render/model.h",
+      "src/render/model_state.c",
+      "src/render/model_strips.c",
+      "src/render/model_strips.h",
+      "src/render/plane_bits.h",
+      "src/render/plane_tests.c",
+      "src/render/plane_tests.h",
+      "src/render/plot.c",
+      "src/render/plot.h",
+      "src/render/polygon_clip.c",
+      "src/render/polygon_clip.h",
+      "src/render/presentation.c",
+      "src/render/presentation.h",
+      "src/render/projection.c",
+      "src/render/projection.h",
+      "src/render/projection_packet.h",
+      "src/render/projection_readouts.c",
+      "src/render/projection_readouts.h",
+      "src/render/raster.c",
+      "src/render/raster.h",
+      "src/render/render_buffers.c",
+      "src/render/render_buffers.h",
+      "src/render/render_layouts.h",
+      "src/render/render_line.c",
+      "src/render/render_line.h",
+      "src/render/render_page.c",
+      "src/render/render_page.h",
+      "src/render/render_polygon.c",
+      "src/render/render_polygon.h",
+      "src/render/render_span.c",
+      "src/render/render_span.h",
+      "src/render/render_state.h",
+      "src/render/renderer_workspace.c",
+      "src/render/storage_view.h",
+      "src/render/terrain.c",
+      "src/render/terrain.h",
+      "src/render/vertex_tail.c",
+      "src/render/vertex_tail.h",
+      "src/render/view.c",
+      "src/render/view.h",
+      "src/render/view_transform.c",
+      "src/render/view_transform.h",
+      "src/render/viewport.c",
+      "src/render/viewport.h",
+      "src/render/widescreen.c",
+      "src/render/widescreen.h",
+      "src/world/followup_placements.c",
+      "src/world/followup_placements.h",
+      "src/world/grid_projection_packet.c",
+      "src/world/grid_projection_packet.h",
+      "src/world/map_detail_component_route.c",
+      "src/world/map_detail_component_route.h",
+      "src/world/map_detail_fields.c",
+      "src/world/map_detail_fields.h",
+      "src/world/map_detail_gate.c",
+      "src/world/map_detail_gate.h",
+      "src/world/map_packet.c",
+      "src/world/map_packet.h",
+      "src/world/map_packet_column_table.c",
+      "src/world/map_packet_column_table.h",
+      "src/world/map_packet_control_stream.c",
+      "src/world/map_packet_control_stream.h",
+      "src/world/map_packet_control_walker.c",
+      "src/world/map_packet_control_walker.h",
+      "src/world/map_packet_coordinate_setup.c",
+      "src/world/map_packet_coordinate_setup.h",
+      "src/world/map_packet_depth_stage.c",
+      "src/world/map_packet_depth_stage.h",
+      "src/world/map_packet_directory.c",
+      "src/world/map_packet_directory.h",
+      "src/world/map_packet_low_filter.c",
+      "src/world/map_packet_low_filter.h",
+      "src/world/map_packet_original_pass.c",
+      "src/world/map_packet_original_pass.h",
+      "src/world/map_packet_pass_runner.c",
+      "src/world/map_packet_pass_runner.h",
+      "src/world/map_packet_pass_selector.c",
+      "src/world/map_packet_pass_selector.h",
+      "src/world/map_packet_record_stage.c",
+      "src/world/map_packet_record_stage.h",
+      "src/world/map_packet_relative_offset.c",
+      "src/world/map_packet_relative_offset.h",
+      "src/world/map_packet_selector.c",
+      "src/world/map_packet_selector.h",
+      "src/world/map_packet_stage.c",
+      "src/world/map_packet_stage.h",
+      "src/world/map_packet_static_data.c",
+      "src/world/map_packet_static_data.h",
+      "src/world/map_packet_transform.c",
+      "src/world/map_packet_transform.h",
+      "src/world/map_packet_wide_control_stream.c",
+      "src/world/map_packet_wide_control_stream.h",
+      "src/world/placement_order.c",
+      "src/world/placement_order.h",
+      "src/world/placement_records.h",
+      "src/world/placement_routines.h",
+      "src/world/placement_visibility.h",
+      "src/world/scene.c",
+      "src/world/scene.h",
+      "src/world/scene_bootstrap.c",
+      "src/world/scene_bootstrap.h",
+      "src/world/scene_dispatch.c",
+      "src/world/scene_dispatch.h",
+      "src/world/scene_placements.c",
+      "src/world/scene_placements.h",
+      "src/world/scene_setup.c",
+      "src/world/scene_setup.h",
+      "src/world/template_cells.h",
+      "src/world/template_gates.c",
+      "src/world/template_gates.h",
+      "src/world/template_placements.c",
+      "src/world/template_placements.h",
+      "tools/native/analyze_records_error.py",
+      "tools/native/apply_typed_ranges.py",
+      "tools/native/audio_clock32_test_adapter.c",
+      "tools/native/capture_workspace.py",
+      "tools/native/check_amiga_demo.py",
+      "tools/native/check_assisted_demo.py",
+      "tools/native/check_cli_modes.py",
+      "tools/native/check_demo_gameplay.py",
+      "tools/native/check_demo_start.py",
+      "tools/native/check_desktop_mission_regression.py",
+      "tools/native/check_enhanced_missions.py",
+      "tools/native/check_enhanced_render_rates.py",
+      "tools/native/check_fixed_timing.py",
+      "tools/native/check_flight_cadence.py",
+      "tools/native/check_flight_start.py",
+      "tools/native/check_frame_times.py",
+      "tools/native/check_frontend.py",
+      "tools/native/check_full_missions.py",
+      "tools/native/check_host_clock.py",
+      "tools/native/check_menu.py",
+      "tools/native/check_missile_slew.py",
+      "tools/native/check_mission_callbacks.py",
+      "tools/native/check_mission_progression.py",
+      "tools/native/check_native_audio_rate.py",
+      "tools/native/check_native_audio_trace.py",
+      "tools/native/check_natural_missile.py",
+      "tools/native/check_new_pilot_tour.py",
+      "tools/native/check_preallocation.py",
+      "tools/native/check_replay.py",
+      "tools/native/check_web.py",
+      "tools/native/check_web_audio_latency.py",
+      "tools/native/check_web_auto_aspect.py",
+      "tools/native/check_web_browser_compat.py",
+      "tools/native/check_web_controller_overlay.py",
+      "tools/native/check_web_demo_entry.py",
+      "tools/native/check_web_enhanced_missions.py",
+      "tools/native/check_web_flightstick.py",
+      "tools/native/check_web_gamepad.py",
+      "tools/native/check_web_gamepad_buttons.py",
+      "tools/native/check_web_mission_regression.py",
+      "tools/native/check_web_profiles.py",
+      "tools/native/check_web_views.py",
+      "tools/native/check_web_visibility.py",
+      "tools/native/clock32_test_adapter.c",
+      "tools/native/code_coverage.py",
+      "tools/native/compare_demo_telemetry.py",
+      "tools/native/control_record_trace.h",
+      "tools/native/data_original_addresses.txt",
+      "tools/native/data_unused.txt",
+      "tools/native/dump_models.py",
+      "tools/native/emit_game_data.py",
+      "tools/native/expand_macros.py",
+      "tools/native/extract_model_data.py",
+      "tools/native/extract_template_cells.py",
+      "tools/native/field_code.py",
+      "tools/native/field_xrefs.py",
+      "tools/native/fixtures/browser-auto-aspect-2026-10-24.json",
+      "tools/native/fixtures/browser-missions-60-2026-10-22/browser-qualification.json",
+      "tools/native/fixtures/browser-missions-60-2026-10-22/qualification.json",
+      "tools/native/fixtures/browser-missions-60-2026-10-22/stall-regression.json",
+      "tools/native/fixtures/browser-ui-2026-10-24.json",
+      "tools/native/fixtures/cruise-mission-pilot.json",
+      "tools/native/fixtures/desktop-gun-escort-60/qualification.json",
+      "tools/native/fixtures/desktop-missions-50-missile-damping/qualification.json",
+      "tools/native/fixtures/desktop-missions-60-gun-timing/qualification.json",
+      "tools/native/fixtures/desktop-missions-60-hud-tracking/qualification.json",
+      "tools/native/fixtures/desktop-missions-60-missile-damping/qualification.json",
+      "tools/native/fixtures/desktop-missions-60-missile-slew/qualification.json",
+      "tools/native/fixtures/desktop-missions-60/qualification.json",
+      "tools/native/fixtures/escort-landing-2026-10-22/qualification.json",
+      "tools/native/fixtures/escort-two-migs-2026-10-22/current-release-recheck.json",
+      "tools/native/fixtures/escort-two-migs-2026-10-22/qualification.json",
+      "tools/native/fixtures/final-mission-earned-pilot.json",
+      "tools/native/fixtures/final-mission-eligible-pilot.json",
+      "tools/native/fixtures/native-output-baseline.json",
+      "tools/native/fixtures/new-pilot-tour-availability.json",
+      "tools/native/fixtures/new-pilot-tour-result.json",
+      "tools/native/fixtures/opera-browser-2026-10-24.json",
+      "tools/native/fixtures/radar_control_observability.json",
+      "tools/native/fixtures/radar_prefix_selection.json",
+      "tools/native/fixtures/region-flight-pilot.json",
+      "tools/native/fixtures/stolen-mission-pilot.json",
+      "tools/native/flatten_members.py",
+      "tools/native/frame_layouts.h",
+      "tools/native/gap_report.py",
+      "tools/native/gap_writes.py",
+      "tools/native/gen_atmosphere.c",
+      "tools/native/gen_demo_checkpoints.py",
+      "tools/native/gen_game_image.c",
+      "tools/native/gen_rotation_response.py",
+      "tools/native/gen_simulation_scale.py",
+      "tools/native/lockstep_record_pack.py",
+      "tools/native/lockstep_replay.py",
+      "tools/native/mission_observation.c",
+      "tools/native/mission_observation.h",
+      "tools/native/mission_pilot.c",
+      "tools/native/mission_pilot.h",
+      "tools/native/model_bytes.txt",
+      "tools/native/model_cache/audio_guard.c",
+      "tools/native/model_cache/audio_guard.h",
+      "tools/native/model_cache/cache.c",
+      "tools/native/model_cache/cache.h",
+      "tools/native/model_cache/check_counter_masks.py",
+      "tools/native/model_cache/check_entry_calls.py",
+      "tools/native/model_cache/entry_capture.py",
+      "tools/native/model_cache/entry_capture_access.h",
+      "tools/native/model_cache/instrument.py",
+      "tools/native/model_cache/test_limits.c",
+      "tools/native/native_amiga_aga_test.c",
+      "tools/native/native_amiga_audio_buffers_test.c",
+      "tools/native/native_amiga_clock_test.c",
+      "tools/native/native_amiga_compare_test.c",
+      "tools/native/native_amiga_demo_test.c",
+      "tools/native/native_amiga_layers.c",
+      "tools/native/native_amiga_memory_test.c",
+      "tools/native/native_amiga_render_test.c",
+      "tools/native/native_amiga_rtg_copy_test.c",
+      "tools/native/native_amiga_rtg_display_test.c",
+      "tools/native/native_amiga_sort_test.c",
+      "tools/native/native_atmosphere32_test.c",
+      "tools/native/native_atmosphere_test.c",
+      "tools/native/native_audio_advance_test.c",
+      "tools/native/native_canvas_span_test.c",
+      "tools/native/native_clock32_test.c",
+      "tools/native/native_clock_test.c",
+      "tools/native/native_context_sort_test.c",
+      "tools/native/native_demo_trace.c",
+      "tools/native/native_diagnostic_image_test.c",
+      "tools/native/native_division_test.c",
+      "tools/native/native_enhanced_state_test.c",
+      "tools/native/native_fixed_step_test.c",
+      "tools/native/native_flight_cadence_test.c",
+      "tools/native/native_fullscreen_test.c",
+      "tools/native/native_gamepad_test.c",
+      "tools/native/native_host_keys_test.c",
+      "tools/native/native_integer_test.c",
+      "tools/native/native_mission_callbacks_test.c",
+      "tools/native/native_mission_flight_check_test.c",
+      "tools/native/native_panel_copy_test.c",
+      "tools/native/native_pcm_filter_test.c",
+      "tools/native/native_pixel_scale_test.c",
+      "tools/native/native_postflight_header_test.c",
+      "tools/native/native_practice_reposition_test.c",
+      "tools/native/native_preallocation_test.c",
+      "tools/native/native_record_expiry_test.c",
+      "tools/native/native_record_view_reset_test.c",
+      "tools/native/native_records_error.c",
+      "tools/native/native_rtg_benchmark.c",
+      "tools/native/native_scene_exit_test.c",
+      "tools/native/native_sdl_gamepad_test.c",
+      "tools/native/native_simulation_time_test.c",
+      "tools/native/native_stall_rate_test.c",
+      "tools/native/native_storage_range_test.c",
+      "tools/native/native_storage_test.c",
+      "tools/native/practice_bot.py",
+      "tools/native/preview_atmosphere.c",
+      "tools/native/private_scratch_prefix/entry.c",
+      "tools/native/private_scratch_prefix/frame_layouts.h",
+      "tools/native/private_scratch_prefix/instrument_canvas.py",
+      "tools/native/private_scratch_prefix/model_entry.c",
+      "tools/native/private_scratch_prefix/model_worker.c",
+      "tools/native/private_scratch_prefix/worker.c",
+      "tools/native/qualify_demo_reference.py",
+      "tools/native/raster_span_recorder/entry.c",
+      "tools/native/raster_span_recorder/learner.c",
+      "tools/native/raster_span_recorder/learner.h",
+      "tools/native/raster_span_recorder/test.c",
+      "tools/native/raster_span_recorder/worker.c",
+      "tools/native/region_pilot_fixture.py",
+      "tools/native/report_frame_times.py",
+      "tools/native/run_component.py",
+      "tools/native/stolen_pilot_fixture.py",
+      "tools/native/test_native_replay_anchors.py",
+      "tools/native/tour_pilot_fixture.py"
+    ],
+    "sha256": "e7c92de26edb5684686111b44bf228beb3e1abcd17ca4bb0df8d964e0e4df92f"
+  },
+  "evidence_root": "build/amiga-qualification-20261028",
+  "builds": [
+    {
+      "variant": "rtg020",
+      "compiler": "vbcc",
+      "target": "m68k-amigaos-68020-softfloat-rtg",
+      "executable": "FA18-RTG-0.9.2",
+      "executable_sha256": "9a63bdd70ad19d65164e90973879e096e4bf6f774c0cfc079407da18c5f327fe",
+      "bytes": 1519016,
+      "report": {
+        "path": "build/amiga-qualification-20261028/rtg020-obj/build-report.json",
+        "sha256": "8365101856c3aacea5c481d6bfff343ebf1e00901784dcc816ed8b81d318bb42"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 959512,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524612,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 477704,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 1961920
+      },
+      "arithmetic": {
+        "objects_checked": 193,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": "target compile-time size/offset assertions",
+      "flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68020",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE"
+      ],
+      "lto_flags": [],
+      "data_initializer_optimization": "vbcc O1; other code O3/speed",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "rtg040",
+      "compiler": "vbcc",
+      "target": "m68k-amigaos-68040-softfloat-rtg",
+      "executable": "FA18-RTG-040-0.9.2",
+      "executable_sha256": "01750b58e0c9b84c7bcbf760114024fc8c47ac249e0a4f0d01642abd23616fca",
+      "bytes": 1548976,
+      "report": {
+        "path": "build/amiga-qualification-20261028/rtg040-obj/build-report.json",
+        "sha256": "ee1701e2e47bbe4b8e3c61420b9ee566d68edea27a3455599a8362ad2cbd4725"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 972388,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524612,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 477704,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 1974796
+      },
+      "arithmetic": {
+        "objects_checked": 193,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": "target compile-time size/offset assertions",
+      "flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68040",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_RTG040"
+      ],
+      "lto_flags": [],
+      "data_initializer_optimization": "vbcc O1; other code O3/speed",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "rtg060",
+      "compiler": "vbcc",
+      "target": "m68k-amigaos-68060-softfloat-rtg",
+      "executable": "FA18-RTG-060-0.9.2",
+      "executable_sha256": "b5f40a8fc3be1cb5034ec9cea12e3b996ff88cfe6023bf5d19c40f498c5b592b",
+      "bytes": 1522092,
+      "report": {
+        "path": "build/amiga-qualification-20261028/rtg060-obj/build-report.json",
+        "sha256": "db99823bdf0fab10d4bf558c14f56b15bb937ed65be92237cd43760e0ba6f979"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 962568,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524612,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 477704,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 1964976
+      },
+      "arithmetic": {
+        "objects_checked": 193,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": "target compile-time size/offset assertions",
+      "flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68060",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_RTG060"
+      ],
+      "lto_flags": [],
+      "data_initializer_optimization": "vbcc O1; other code O3/speed",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "aga040",
+      "compiler": "vbcc",
+      "target": "m68k-amigaos-68040-softfloat-aga040",
+      "executable": "FA18-AGA-040-0.9.2",
+      "executable_sha256": "8d1d1780b73576b949d9bda6178af205dc947104a1c89d5b5c6429671b3ae9bc",
+      "bytes": 1551240,
+      "report": {
+        "path": "build/amiga-qualification-20261028/aga040-obj/build-report.json",
+        "sha256": "8eb9d24502993a4a4719a653cbf6cd1f2a3a9f1878c7a431999fccc9225dd7e2"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 974528,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524612,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 477700,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 8,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 1976940
+      },
+      "arithmetic": {
+        "objects_checked": 197,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": "target compile-time size/offset assertions",
+      "flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68040",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_AGA040"
+      ],
+      "lto_flags": [],
+      "data_initializer_optimization": "vbcc O1; other code O3/speed",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "aga060",
+      "compiler": "vbcc",
+      "target": "m68k-amigaos-68060-softfloat-aga060",
+      "executable": "FA18-AGA-060-0.9.2",
+      "executable_sha256": "2e9835645d5e3f7433c670ff386189a7dba3c699b94a853db12373010cae83af",
+      "bytes": 1524172,
+      "report": {
+        "path": "build/amiga-qualification-20261028/aga060-obj/build-report.json",
+        "sha256": "0e467127829e6ec346a5271058a5e360c9906e9146be3561748b41fea1c6d4bd"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 964616,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524612,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 477700,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 16,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 1967036
+      },
+      "arithmetic": {
+        "objects_checked": 196,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": "target compile-time size/offset assertions",
+      "flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68060",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_AGA060"
+      ],
+      "lto_flags": [],
+      "data_initializer_optimization": "vbcc O1; other code O3/speed",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "gcc-rtg020",
+      "compiler": "GCC 15.2.0/LTO core + vbcc platform",
+      "target": "m68k-amigaos-68020-softfloat-rtg",
+      "executable": "FA18-RTG-0.9.2",
+      "executable_sha256": "d32544eadb5ec6abe41c0e0b8f4114e0e4ef9ae51733117f4eb910a2ff95ad0e",
+      "bytes": 1627240,
+      "report": {
+        "path": "build/amiga-qualification-20261028/gcc-rtg020-obj/build-report.json",
+        "sha256": "591eb8b15d527858410e17a995911c36715020b3f50bf86aa8a258363e67a610"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 1030436,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 284,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 188196,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 200460,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 758620,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 2702376
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": {
+        "gcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ],
+        "vbcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ]
+      },
+      "flags": [
+        "-std=c11",
+        "-O3",
+        "-m68020",
+        "-msoft-float",
+        "-fleading-underscore",
+        "-freg-struct-return",
+        "-fno-strict-aliasing",
+        "-fwrapv",
+        "-fno-auto-inc-dec",
+        "-mno-strict-align",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-unwind-tables",
+        "-fno-ident",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_FAST_CORE",
+        "-D__NOINLINE__",
+        "-D__offsetof=__builtin_offsetof",
+        "-fno-builtin-vprintf",
+        "-fno-builtin-vfprintf",
+        "-fno-builtin-vsprintf",
+        "-fno-builtin-vsnprintf",
+        "-fno-builtin-vscanf",
+        "-fno-builtin-vfscanf",
+        "-fno-builtin-vsscanf"
+      ],
+      "lto_flags": [
+        "-flto=4",
+        "-flto-partition=one",
+        "-fno-use-linker-plugin",
+        "-Werror=lto-type-mismatch"
+      ],
+      "data_initializer_optimization": "GCC O3",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "gcc040",
+      "compiler": "GCC 15.2.0/LTO core + vbcc platform",
+      "target": "m68k-amigaos-68040-softfloat-rtg",
+      "executable": "FA18-RTG-040-0.9.2",
+      "executable_sha256": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0",
+      "bytes": 1630248,
+      "report": {
+        "path": "build/amiga-qualification-20261028/gcc040-obj/build-report.json",
+        "sha256": "1740646f60f76e63b6a02f60dbfa33f392a72e3756b4345fb8448b5e85c53d81"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 1032692,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 284,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 188196,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 200460,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 758620,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 2704632
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": {
+        "gcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ],
+        "vbcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ]
+      },
+      "flags": [
+        "-std=c11",
+        "-O3",
+        "-m68040",
+        "-msoft-float",
+        "-fleading-underscore",
+        "-freg-struct-return",
+        "-fno-strict-aliasing",
+        "-fwrapv",
+        "-fno-auto-inc-dec",
+        "-mno-strict-align",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-unwind-tables",
+        "-fno-ident",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_FAST_CORE",
+        "-D__NOINLINE__",
+        "-D__offsetof=__builtin_offsetof",
+        "-DFA18_AMIGA_RTG040",
+        "-fno-builtin-vprintf",
+        "-fno-builtin-vfprintf",
+        "-fno-builtin-vsprintf",
+        "-fno-builtin-vsnprintf",
+        "-fno-builtin-vscanf",
+        "-fno-builtin-vfscanf",
+        "-fno-builtin-vsscanf"
+      ],
+      "lto_flags": [
+        "-flto=4",
+        "-flto-partition=one",
+        "-fno-use-linker-plugin",
+        "-Werror=lto-type-mismatch"
+      ],
+      "data_initializer_optimization": "GCC O3",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "gcc-rtg060",
+      "compiler": "GCC 15.2.0/LTO core + vbcc platform",
+      "target": "m68k-amigaos-68060-softfloat-rtg",
+      "executable": "FA18-RTG-060-0.9.2",
+      "executable_sha256": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+      "bytes": 1621188,
+      "report": {
+        "path": "build/amiga-qualification-20261028/gcc-rtg060-obj/build-report.json",
+        "sha256": "33f07f5bd1c875fb635addf5247ffb70c3292fead0c6b4ca88dda8e4786fc92d"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 1023976,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 284,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 188196,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 200460,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 758620,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 2695916
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": {
+        "gcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ],
+        "vbcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ]
+      },
+      "flags": [
+        "-std=c11",
+        "-O3",
+        "-m68060",
+        "-msoft-float",
+        "-fleading-underscore",
+        "-freg-struct-return",
+        "-fno-strict-aliasing",
+        "-fwrapv",
+        "-fno-auto-inc-dec",
+        "-mno-strict-align",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-unwind-tables",
+        "-fno-ident",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_FAST_CORE",
+        "-D__NOINLINE__",
+        "-D__offsetof=__builtin_offsetof",
+        "-DFA18_AMIGA_RTG060",
+        "-fno-builtin-vprintf",
+        "-fno-builtin-vfprintf",
+        "-fno-builtin-vsprintf",
+        "-fno-builtin-vsnprintf",
+        "-fno-builtin-vscanf",
+        "-fno-builtin-vfscanf",
+        "-fno-builtin-vsscanf"
+      ],
+      "lto_flags": [
+        "-flto=4",
+        "-flto-partition=one",
+        "-fno-use-linker-plugin",
+        "-Werror=lto-type-mismatch"
+      ],
+      "data_initializer_optimization": "GCC O3",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "gcc-aga040",
+      "compiler": "GCC 15.2.0/LTO core + vbcc platform",
+      "target": "m68k-amigaos-68040-softfloat-aga040",
+      "executable": "FA18-AGA-040-0.9.2",
+      "executable_sha256": "e81b00feedb00801ce7cfc764655d961fd62a0455482c095f385576862a58faf",
+      "bytes": 1627836,
+      "report": {
+        "path": "build/amiga-qualification-20261028/gcc-aga040-obj/build-report.json",
+        "sha256": "ca7885f0a4dacd34bed053aad4d0d0c683daeb78620ab7c24255b1e23bcf329b"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 1030288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 284,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 188196,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 200456,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 758620,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 8,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 2702232
+      },
+      "arithmetic": {
+        "objects_checked": 17,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": {
+        "gcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ],
+        "vbcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ]
+      },
+      "flags": [
+        "-std=c11",
+        "-O3",
+        "-m68040",
+        "-msoft-float",
+        "-fleading-underscore",
+        "-freg-struct-return",
+        "-fno-strict-aliasing",
+        "-fwrapv",
+        "-fno-auto-inc-dec",
+        "-mno-strict-align",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-unwind-tables",
+        "-fno-ident",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_FAST_CORE",
+        "-D__NOINLINE__",
+        "-D__offsetof=__builtin_offsetof",
+        "-DFA18_AMIGA_AGA040",
+        "-fno-builtin-vprintf",
+        "-fno-builtin-vfprintf",
+        "-fno-builtin-vsprintf",
+        "-fno-builtin-vsnprintf",
+        "-fno-builtin-vscanf",
+        "-fno-builtin-vfscanf",
+        "-fno-builtin-vsscanf"
+      ],
+      "lto_flags": [
+        "-flto=4",
+        "-flto-partition=one",
+        "-fno-use-linker-plugin",
+        "-Werror=lto-type-mismatch"
+      ],
+      "data_initializer_optimization": "GCC O3",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    {
+      "variant": "gcc-aga060",
+      "compiler": "GCC 15.2.0/LTO core + vbcc platform",
+      "target": "m68k-amigaos-68060-softfloat-aga060",
+      "executable": "FA18-AGA-060-0.9.2",
+      "executable_sha256": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4",
+      "bytes": 1623276,
+      "report": {
+        "path": "build/amiga-qualification-20261028/gcc-aga060-obj/build-report.json",
+        "sha256": "96af538d93f94d0dda5269da57037906101489bb81adc0ead0b9e9c5002b91dd"
+      },
+      "fast_ram": {
+        "segments": [
+          {
+            "bytes": 1026024,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 60,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 284,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 188196,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 524288,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 12,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 20,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 200456,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 758620,
+            "memory": "Fast"
+          },
+          {
+            "bytes": 16,
+            "memory": "Fast"
+          }
+        ],
+        "bytes": 2697976
+      },
+      "arithmetic": {
+        "objects_checked": 16,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "abi_layout": {
+        "gcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ],
+        "vbcc": [
+          778478,
+          256106,
+          533806,
+          256040,
+          256064,
+          256090,
+          384064,
+          437906,
+          533790,
+          654206,
+          736814,
+          654014
+        ]
+      },
+      "flags": [
+        "-std=c11",
+        "-O3",
+        "-m68060",
+        "-msoft-float",
+        "-fleading-underscore",
+        "-freg-struct-return",
+        "-fno-strict-aliasing",
+        "-fwrapv",
+        "-fno-auto-inc-dec",
+        "-mno-strict-align",
+        "-fno-asynchronous-unwind-tables",
+        "-fno-unwind-tables",
+        "-fno-ident",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-DFA18_AMIGA_FAST_CORE",
+        "-D__NOINLINE__",
+        "-D__offsetof=__builtin_offsetof",
+        "-DFA18_AMIGA_AGA060",
+        "-fno-builtin-vprintf",
+        "-fno-builtin-vfprintf",
+        "-fno-builtin-vsprintf",
+        "-fno-builtin-vsnprintf",
+        "-fno-builtin-vscanf",
+        "-fno-builtin-vfscanf",
+        "-fno-builtin-vsscanf"
+      ],
+      "lto_flags": [
+        "-flto=4",
+        "-flto-partition=one",
+        "-fno-use-linker-plugin",
+        "-Werror=lto-type-mismatch"
+      ],
+      "data_initializer_optimization": "GCC O3",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    }
+  ],
+  "runtime_cases": [
+    {
+      "case": "final-gcc-aga040",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-aga040/identity.json",
+        "sha256": "ab6f968f127f15833b840faf52d789f84a500cd06f1e692c46f7f854955ce07b"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "fdb62a0c08934663e384767ca746c268db0893a56fcf50599c6b31f3971ed753",
+      "programs": {
+        "QUAL:gcc-aga040-package/FA18-AGA-040-0.9.2": "e81b00feedb00801ce7cfc764655d961fd62a0455482c095f385576862a58faf",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-ClockCheck-0.9.2": "e43557c320c45c63bc2fe258e89b21a9ffeb8f5c1ce59c616e13da41542c9edd",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-SortCheck-0.9.2": "a1b6d5107893334c0c0292dc44bb57bbaf8806d97d8824c4d949f4e6d60caa39",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-VideoCheck-0.9.2": "7f4af782aac419aab456c9e6b15b6860d09c2287f63d18a91d78a09803d9a4e2",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-DivisionCheck-0.9.2": "31a01007f1ed1a61bbdce31c5584db5e8f7f69bd447ad1af24a1fd104daf7f58",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-MemoryCheck-0.9.2": "6263ee1052cd7664db429e5519e0c775ad569c002fc989d0bfe8c80e04409431",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-StorageCheck-0.9.2": "28bf2f21d2da24c2bf28877fa42f5384bc9bac5e69877f5ebbe36f7477d6d41e"
+      },
+      "return_codes": {
+        "title.rc": "0",
+        "base.rc": "0",
+        "fog.rc": "0",
+        "clock.rc": "0",
+        "sort.rc": "0",
+        "video.rc": "0",
+        "div.rc": "0",
+        "memory.rc": "0",
+        "storage.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/base.log",
+          "sha256": "e4eb66a4459dc1bd859d3ef516a24174827862af95b9c74bce08e6a2a2c82852"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/clock.log",
+          "sha256": "cecf19ea2fc4f9a798831df1672c2f96e375b93274f7dc7e5da9d3398ef17229"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/div.log",
+          "sha256": "4396d455bbc8bd640eb09741bc1fb6ba2b8385e767974d517648c5858a85d8b7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/fog.log",
+          "sha256": "51647f6da8e57109008f5dba31be43a2f632cc46f340d788f9bab5b8dbdc024d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/memory.log",
+          "sha256": "fc3b90a8328ef801c10523095711063943159460237938760b540afe25ba86f0"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/sort.log",
+          "sha256": "a307c5da44f9f80710da2de49efa36ee70f0954361fc71961e0bd3ed8f70a1f3"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/storage.log",
+          "sha256": "70acce4631782ed9ca44fe87091e52518405658114ff2a0974cc4bd0166ebbce"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/title.log",
+          "sha256": "9b1c63a3311bc62cee95116fedb83794a6860ab8867de7fbe17c585052781b1a"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-aga040/video.log",
+          "sha256": "2e24f8a3acca70c387fb2f72c835b7c305ef4bea6bc7292c2aec2f142a209bf0"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-aga040/startup-sequence",
+        "sha256": "b410adc970ba4e392ce40c43079d55da80be4504fd5b12154f78143248e3c98e"
+      }
+    },
+    {
+      "case": "final-gcc-060-pal",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-pal/identity.json",
+        "sha256": "bc2d27ade29d927f46ac4d77f4a7b711101d06bdd39140cd88669d66362433da"
+      },
+      "settings": {
+        "cpu_model": "68060",
+        "cpu_type": "68060",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "50000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "5f7a15ca4e049db8e305655915771e94b4b2c59afcb3cce8581befb926e9449a",
+      "programs": {
+        "QUAL:gcc-rtg060-package/FA18-RTG-060-0.9.2": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-0.9.2": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-ClockCheck-0.9.2": "36789d227a96fb6a65ffa2e513a3836d7a749bac600eb86dfad36a6a50c62839",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-SortCheck-0.9.2": "eb209986012530a70bf1fc8490be5b06ba4c5fecc5cb720525d56df960c0482a",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-VideoCheck-0.9.2": "8e546742ec325bbb0109e27c962cc947159b547df11c170c8946ba457efe5a6b",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-DivisionCheck-0.9.2": "b9263ed074c7a2879668d7740f483a32bcaf06a9532e43b00ad05c3d8bd25713",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-MemoryCheck-0.9.2": "c1c4e516ae6a6eeea8b0f3435a6e12fbb48e06274f1c97ab66cc3d73f6932765",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-StorageCheck-0.9.2": "190ce83628ec6feee9ff0e498d01c4e07025968b3141149e047ee4a27d692cb3"
+      },
+      "return_codes": {
+        "rtg.rc": "0",
+        "aga.rc": "0",
+        "clock.rc": "0",
+        "sort.rc": "0",
+        "video.rc": "0",
+        "div.rc": "0",
+        "memory.rc": "0",
+        "storage.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/aga.log",
+          "sha256": "1621dc2393b7569e6311c75d4549628d1e6ec7d3af059228a869d695278be0a6"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/clock.log",
+          "sha256": "cecf19ea2fc4f9a798831df1672c2f96e375b93274f7dc7e5da9d3398ef17229"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/div.log",
+          "sha256": "4396d455bbc8bd640eb09741bc1fb6ba2b8385e767974d517648c5858a85d8b7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/memory.log",
+          "sha256": "fc3b90a8328ef801c10523095711063943159460237938760b540afe25ba86f0"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/rtg.log",
+          "sha256": "cd2fc04619c3e1625063952d14394202ecb55580588a6b0b81c0685e4de4a84f"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/sort.log",
+          "sha256": "a307c5da44f9f80710da2de49efa36ee70f0954361fc71961e0bd3ed8f70a1f3"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/storage.log",
+          "sha256": "70acce4631782ed9ca44fe87091e52518405658114ff2a0974cc4bd0166ebbce"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-pal/video.log",
+          "sha256": "2e24f8a3acca70c387fb2f72c835b7c305ef4bea6bc7292c2aec2f142a209bf0"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-pal/startup-sequence",
+        "sha256": "d7d4c05dd9bc43fd63d7e4b50def801cee4e438b6e7c26125ec3625f851432b4"
+      }
+    },
+    {
+      "case": "final-gcc-060-ntsc",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/identity.json",
+        "sha256": "44935238dbf5cb90eba5ae5de2a03f9a6361dedab81c766b753ab358b3f3bfab"
+      },
+      "settings": {
+        "cpu_model": "68060",
+        "cpu_type": "68060",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "50000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "true",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "59.940060"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "ce1375c1566d6512ffa597b15fb33f832a617cf34f4aeeb281546877428d6c8d",
+      "programs": {
+        "QUAL:gcc-rtg060-package/FA18-RTG-060-0.9.2": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-0.9.2": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4"
+      },
+      "return_codes": {
+        "rtg.rc": "0",
+        "aga.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/aga.log",
+          "sha256": "e7a4c5bd07600c462d77552965e260dff2ea92589082e3ba6c5991d8ce18b00d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/rtg.log",
+          "sha256": "e11573baf7c124ac475cf5f8d2462cc1e19fdd22bdc4c054f40cdc04987fb76d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/startup-sequence",
+        "sha256": "d8eadf225186cdb756f902a8515f37d4fa5a84e5ba9ce3910017321e2823c4d8"
+      }
+    },
+    {
+      "case": "final-gcc-040-ntsc",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/identity.json",
+        "sha256": "8d9c92bf6ef39695447b80b109d78e5eec9a827b6b862c31e5a6497619b92bc3"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "true",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "59.940060"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "da2b39aeb6a68b0aae4f58cdc7d501a63752927b657af53e99d8cf308e30bba4",
+      "programs": {
+        "QUAL:gcc-package/FA18-RTG-040-0.9.2": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-0.9.2": "e81b00feedb00801ce7cfc764655d961fd62a0455482c095f385576862a58faf"
+      },
+      "return_codes": {
+        "rtg.rc": "0",
+        "aga.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/aga.log",
+          "sha256": "58cd073138bcdbe50b2dca7ed9862c1567935f7d53eafe0a73a3f0c7bb0631b8"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/rtg.log",
+          "sha256": "261ac3b52e60338958a7d715d60df1dd2a238240b95ca63108fb6e74eb74e3d7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/startup-sequence",
+        "sha256": "4f58bf55f11112c2f8c2405c646ed7b1d7fda21ec9c92f93c83684ecc417e5fd"
+      }
+    },
+    {
+      "case": "final-gcc-020",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-020/identity.json",
+        "sha256": "9638f7634c07972991ef405afb44e7652fab7dc012189e2dd915ff634234ae0c"
+      },
+      "settings": {
+        "cpu_model": "68020",
+        "cpu_type": "68020",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "max",
+        "cpu_frequency": "50000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "false",
+        "cpu_cycle_exact": "false",
+        "cpu_memory_cycle_exact": "false",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "8",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100"
+      },
+      "source_config_sha256": "2d8310f6a80a81e9308c6dd56abf934f193236a3c8882e754d18b636a3ab9697",
+      "derived_config_sha256": "7d88432911c5dd0f6ab19ce015251ba60bb13afc80589c3614a8ab5467dee348",
+      "programs": {
+        "QUAL:gcc-rtg020-package/FA18-RTG-0.9.2": "d32544eadb5ec6abe41c0e0b8f4114e0e4ef9ae51733117f4eb910a2ff95ad0e",
+        "QUAL:gcc-rtg020-package/FA18-RTG-DivisionCheck-0.9.2": "171a77765b209b55d9ca33a095aa5a60208e62cabd2449a81e02520aad167fc0",
+        "QUAL:gcc-rtg020-package/FA18-RTG-MemoryCheck-0.9.2": "01a802b462fde0ed8a9f6d5d359c0389204d6c88e8f6ee3d8604f31f15222fa2",
+        "QUAL:gcc-rtg020-package/FA18-RTG-StorageCheck-0.9.2": "2b46ce5888a20bda4ddb08fccabdafe29c0bce4bdcb04d75b907c47600581910"
+      },
+      "return_codes": {
+        "title.rc": "0",
+        "base.rc": "0",
+        "div.rc": "0",
+        "memory.rc": "0",
+        "storage.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/base.log",
+          "sha256": "b9071ff6f12d32dbea92c1c1d392af56b917f99fc2c908dac9cd882cdeb73bf6"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/div.log",
+          "sha256": "4396d455bbc8bd640eb09741bc1fb6ba2b8385e767974d517648c5858a85d8b7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/memory.log",
+          "sha256": "fc3b90a8328ef801c10523095711063943159460237938760b540afe25ba86f0"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/storage.log",
+          "sha256": "70acce4631782ed9ca44fe87091e52518405658114ff2a0974cc4bd0166ebbce"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-020/title.log",
+          "sha256": "28a67f30c13fa1f5145c12953d85289c7463102f855ed9ce5bc9046793295cf3"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-020/startup-sequence",
+        "sha256": "d9dfedfc178bd6130b6459a35a282c4a9b2ec74886b35adb27ee8fc6c40795f0"
+      }
+    },
+    {
+      "case": "final-gcc-fog",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-fog/identity.json",
+        "sha256": "59ef59cbf91a1c5599b606ddc4dadc5d97106d00c168ec351fb4ac6327aff421"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "dabeea7d09526eaf9b7465f31bbee0765bf2a06bc247319c0face0b6656a4a5c",
+      "programs": {
+        "QUAL:gcc-package/FA18-RTG-040-0.9.2": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0"
+      },
+      "return_codes": {
+        "fog.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-fog/fog.log",
+          "sha256": "0b89a926c29adc7f13eaf686ad99125035b2a3edc93ff644a0722d95ac06b301"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-fog/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-fog/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-fog/startup-sequence",
+        "sha256": "53b83310f340ff874ebb3d0f0539b3214609e039b1b86180397da21ff01875bc"
+      }
+    },
+    {
+      "case": "final-gcc-demo-matrix",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/identity.json",
+        "sha256": "0c5a594a98792b54bc85bc0829c95ad9aaf47441efaac3ca53aad4ed5b9128f5"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "max",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "false",
+        "cpu_cycle_exact": "false",
+        "cpu_memory_cycle_exact": "false",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "16",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100"
+      },
+      "source_config_sha256": "2d8310f6a80a81e9308c6dd56abf934f193236a3c8882e754d18b636a3ab9697",
+      "derived_config_sha256": "9e5dec8d088dc82f8dfbfe20aebbb8cefe44882145955a3a0ce67bf7e472422c",
+      "programs": {
+        "QUAL:gcc-package/FA18-RTG-040-ClockCheck-0.9.2": "7f45ba67ba5de2c84b33f9ee73dc188b697126a91f70ab2e481154da0e4e9c67",
+        "QUAL:gcc-package/FA18-RTG-040-VideoCheck-0.9.2": "5f21a83bd83106c4899026565a127f817fea9b1ccd44fafa9a612fc73819257b",
+        "QUAL:gcc-aga040-package/FA18-AGA-040-VideoCheck-0.9.2": "7f4af782aac419aab456c9e6b15b6860d09c2287f63d18a91d78a09803d9a4e2",
+        "QUAL:gcc-package/FA18-RTG-040-DemoCheck-0.9.2": "47550e80016594c6487ebe72fa2281be49a3127f74c65c04a2cbdddb6328e696"
+      },
+      "return_codes": {
+        "clock.rc": "0",
+        "rtg.rc": "0",
+        "aga040.rc": "0",
+        "p25full.rc": "0",
+        "p25catch.rc": "0",
+        "p30full.rc": "0",
+        "p30catch.rc": "0",
+        "p50full.rc": "0",
+        "p50catch.rc": "0",
+        "p60full.rc": "0",
+        "p60catch.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/aga040.log",
+          "sha256": "65183bdd97bc902f4f74ba8891942ac65168148f04e3515701a4f8a179e99d56"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/clock.log",
+          "sha256": "cecf19ea2fc4f9a798831df1672c2f96e375b93274f7dc7e5da9d3398ef17229"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p25catch.log",
+          "sha256": "9fc73eeb5ec8d8c7de24c703a067d9545c77fbc00b36fec45237e75208309f55"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p25full.log",
+          "sha256": "7a5a5e8762148b3d30c699d0db2003f0fb1b545619f6811fc818c90164cee4f8"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p30catch.log",
+          "sha256": "28048be65f7d5062e4e0bb413fd64c066d16ff14bd5f44c27d688e7bb6b9dd66"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p30full.log",
+          "sha256": "903f64cfee4c1b4839d22097625b6cdaa6e5f918db29a8e5925c4a842410dff5"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p50catch.log",
+          "sha256": "c3fa1fd47eb9435df33d58b31adfdbf3bd48d71573bda92f93912aed20772a90"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p50full.log",
+          "sha256": "4ecc407a7f49875a1fce6325643eb827b1164b74a4d68a3739085f61a8b22921"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p60catch.log",
+          "sha256": "96269cd4fa31b9d1dd8a3bfe6069ae158e89c6cceeb9450d4cc8282c8409b7ff"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p60full.log",
+          "sha256": "b3f6e36ba923d3bcf8fe62ec789db25ac9fa103bc9c2a60ec10af0ef25ff3d40"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/rtg.log",
+          "sha256": "da19fac4f89240448e10c090345c1d84b396d33a7e49a5d2fed93f0937b518f8"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/startup-sequence",
+        "sha256": "4a7042241db7f1ca9751cc3c5e5108a14bec62776f23d539c8870c65b23e4bba"
+      }
+    },
+    {
+      "case": "final-callbacks-indexed",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-callbacks-indexed/identity.json",
+        "sha256": "7ad2e16d1edd8b142137565ba732b04b4e084497e4baaca199f4c2e66734d642"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "max",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "false",
+        "cpu_cycle_exact": "false",
+        "cpu_memory_cycle_exact": "false",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "16",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100"
+      },
+      "source_config_sha256": "2d8310f6a80a81e9308c6dd56abf934f193236a3c8882e754d18b636a3ab9697",
+      "derived_config_sha256": "921211c8da2a0a6e8f930c563f3318f148ced77e65acaf07cb8b6523efdc2216",
+      "programs": {
+        "QUAL:gcc-package/FA18-RTG-040-ClockCheck-0.9.2": "7f45ba67ba5de2c84b33f9ee73dc188b697126a91f70ab2e481154da0e4e9c67",
+        "QUAL:gcc-package/FA18-RTG-040-VideoCheck-0.9.2": "5f21a83bd83106c4899026565a127f817fea9b1ccd44fafa9a612fc73819257b",
+        "QUAL:gcc-package/FA18-RTG-040-RouteCheck-0.9.2": "a978e481db41eec3b3fb4dd9b67d5e4546e9aa4fd24433fdca8a3cc970754ad3"
+      },
+      "return_codes": {
+        "clock.rc": "0",
+        "video.rc": "0",
+        "50-mode3-next0.rc": "0",
+        "50-mode3-next1.rc": "0",
+        "50-mode4-next0.rc": "0",
+        "50-mode4-next1.rc": "0",
+        "50-mode5-next0.rc": "0",
+        "50-mode5-next1.rc": "0",
+        "50-mode6-next0.rc": "0",
+        "50-mode6-next1.rc": "0",
+        "50-mode7-next0.rc": "0",
+        "50-mode7-next1.rc": "0",
+        "50-mode8-next0.rc": "0",
+        "50-mode8-next1.rc": "0",
+        "60-mode3-next0.rc": "0",
+        "60-mode3-next1.rc": "0",
+        "60-mode4-next0.rc": "0",
+        "60-mode4-next1.rc": "0",
+        "60-mode5-next0.rc": "0",
+        "60-mode5-next1.rc": "0",
+        "60-mode6-next0.rc": "0",
+        "60-mode6-next1.rc": "0",
+        "60-mode7-next0.rc": "0",
+        "60-mode7-next1.rc": "0",
+        "60-mode8-next0.rc": "0",
+        "60-mode8-next1.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode3-next0.log",
+          "sha256": "65a866c2ef7c910848c41295f54d96f6abfc33c6f231f8013b96cd1010f58e56"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode3-next1.log",
+          "sha256": "1c9952b6e4f317bd70f83b735603b66af329d130be9a3eac41a8b5888f6adf61"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode4-next0.log",
+          "sha256": "644e1ade430298bd8bc11b8cf059fb4d603f97466b4c66032685d5f34c57572f"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode4-next1.log",
+          "sha256": "b882aa15cfb37f82ac45998cf5772064bd46e8d688ab820835c900e4510c9bc0"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode5-next0.log",
+          "sha256": "36cf4723639e0b9525ac886dc23759c6838c4d06f4fdb7c6eb68398e5886d2c7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode5-next1.log",
+          "sha256": "80c8d5cee695d6fa319f42f189c8dc478f53cfef237cf5793ff494ce65f39581"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode6-next0.log",
+          "sha256": "2e81b2ee282313ea46530a9ba493c0c1fc142ddcd9722886021949dcebb827ac"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode6-next1.log",
+          "sha256": "e547075ab74e88e5e79ba8ca39ca9ade1a95732be57e5e58d40e14dac6f9e87e"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode7-next0.log",
+          "sha256": "910a8457b3a6128f62f96f0823a4701c7aeef9dc5039318f80fb678fc64340a1"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode7-next1.log",
+          "sha256": "3b4d9898ada0ee817240cd470ed9b6a050e64c9961c4fa03d21b0bac682807c3"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode8-next0.log",
+          "sha256": "f975bec9e68bd9e08b5f26d0abe21ece8a0a7f3c14150c90b1d03341b4acb5b2"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/50-mode8-next1.log",
+          "sha256": "43871aa5b14241b64130df8f27049b8ea7d19e467b4895bc84355b6f4513c69a"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode3-next0.log",
+          "sha256": "ce04699f232ac3a5da12c850bb36454ab1561ff0fc931d664c78d4a09eafeea6"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode3-next1.log",
+          "sha256": "88e44d88b14c75f90ef3f06af8e9ac9101ffd6cde8a2b9697b547419bb6abdbf"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode4-next0.log",
+          "sha256": "8493b4f20662f120a1d25ea5341a652183ed74ab12bca67786de83cfea69385d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode4-next1.log",
+          "sha256": "75992fb1aee788c7d66a2aa4d0792b83915b0c18b19958e47330e1b1eaf6bd8f"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode5-next0.log",
+          "sha256": "3faf99e44d08253695dc6f5f9431a37c85ee491372a450af8f49573b68eac2ea"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode5-next1.log",
+          "sha256": "4d98b4c49507c17f055c84167b7e396aac0aad101398e6cf2a817e3708956c24"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode6-next0.log",
+          "sha256": "7a71b71ad98fd26fc145c95724f6dfbb1cd0fc2dc652c42407869343153eeffc"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode6-next1.log",
+          "sha256": "e3fe4d891d934dc562eac83b488eea016071c6569093ac76e5dec297ba6968e8"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode7-next0.log",
+          "sha256": "1fb15f4b74a6dd9ba4105605ce9679d24f27c06e599d63d828033a40ee3820ff"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode7-next1.log",
+          "sha256": "04b6a3ed1f394e3f5955f8a61e23297076a82e7fea702b4e2a4834e66e27a83c"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode8-next0.log",
+          "sha256": "5498c09fa55938f60508c11b362e3f539477e23e0ea4216ae779ed336d61d62d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/60-mode8-next1.log",
+          "sha256": "42aeef27fbf995c6d0bfe60c04651d61b29c41fb54630236fb0485b631ee184d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/clock.log",
+          "sha256": "cecf19ea2fc4f9a798831df1672c2f96e375b93274f7dc7e5da9d3398ef17229"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-callbacks-indexed/video.log",
+          "sha256": "3457038983fdbcc35039110fcab67fe29e172be87104154bf1d3a387c3f57f7b"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-callbacks-indexed/startup-sequence",
+        "sha256": "08bb410a408d2cc6926e29e835da5aebc03d20e22d3dcdc9d52d92ba55cb82f2"
+      }
+    },
+    {
+      "case": "final-live-shot",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/final-live-shot/identity.json",
+        "sha256": "39086081b8d37cffccf0f29b93fce4df66e1f357512d1e002898794a8891012b"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "098544adc989e6a0dca460b7d903f07c3fbb26dc1ec0d245856561503e17b5b2",
+      "programs": {
+        "QUAL:gcc-package/FA18-RTG-040-0.9.2": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0"
+      },
+      "return_codes": {
+        "game.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/final-live-shot/console.log",
+          "sha256": "bbcee12f94739f47a6c04acd529906cc7a42d0cdf7d38f36756855ba083689ff"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-live-shot/game.log",
+          "sha256": "bbcee12f94739f47a6c04acd529906cc7a42d0cdf7d38f36756855ba083689ff"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-live-shot/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/final-live-shot/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/final-live-shot/startup-sequence",
+        "sha256": "56bb78a6aedf75153b0d8eaa1aeea6d0ba33c10d57c690e197dec56e607d6b71"
+      }
+    },
+    {
+      "case": "reduced-pal",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/reduced-pal/identity.json",
+        "sha256": "749ab910f28f1f8e1ef034f6c654b223d7233d9ade8c64c961c82fbb5966a255"
+      },
+      "settings": {
+        "cpu_model": "68060",
+        "cpu_type": "68060",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "50000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "57b727225726dacd6b8222ff160436ba2ffc87729cb6d93407dc90c0cb52d38d",
+      "programs": {
+        "QUAL:gcc-rtg060-package/FA18-RTG-060-0.9.2": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-0.9.2": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4"
+      },
+      "return_codes": {
+        "rtg-full.rc": "0",
+        "rtg-half.rc": "0",
+        "aga-full.rc": "0",
+        "aga-half.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/aga-full.log",
+          "sha256": "83d6cb71217581780887a9f3645ba0b333ef1b77b232c6a1a2be643948b4e048"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/aga-half.log",
+          "sha256": "7903d00c291416306599c32e309481dcc13d58660531b2a2079f896949b3d20d"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/rtg-full.log",
+          "sha256": "0303c055a4dbc0704f7d23870c1c01f7d669f4f6a77541aa380f1a4ecf51c224"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/rtg-half.log",
+          "sha256": "74bcbe1069751e6e1820e22a22e195107777c309d60328599e22ab0d4545abbc"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-pal/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/reduced-pal/startup-sequence",
+        "sha256": "a44423c2405a5f2882c228a6f1051fef4ac80231d11b72fa6e4f7868afc94545"
+      }
+    },
+    {
+      "case": "reduced-ntsc",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/reduced-ntsc/identity.json",
+        "sha256": "2a99ee1fa830a3bcec8cd4bb173e9b71a0403d3f18f92ba78bb07ae1edbcf8b3"
+      },
+      "settings": {
+        "cpu_model": "68060",
+        "cpu_type": "68060",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "50000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "true",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "59.940060"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "46bc4c887acc80280b2d7d43d70119a43962e5b18918c54d8a496574f90131ea",
+      "programs": {
+        "QUAL:gcc-rtg060-package/FA18-RTG-060-0.9.2": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "QUAL:gcc-aga060-package/FA18-AGA-060-0.9.2": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4"
+      },
+      "return_codes": {
+        "rtg-full.rc": "0",
+        "rtg-half.rc": "0",
+        "aga-full.rc": "0",
+        "aga-half.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/aga-full.log",
+          "sha256": "3eb363ad1c3953f7554d5f8efd43976d4f0113032d6b21f5b5d1a5f4f4ac4a4c"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/aga-half.log",
+          "sha256": "2af76bac3c1155120783fc4633d9953bd23293b7889e0ddac855c32b89b6ccc2"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/rtg-full.log",
+          "sha256": "51a2ed6627f6f6f9d9c5845fd261e9ce50b920e54f849fba3fb428972557dd71"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/rtg-half.log",
+          "sha256": "d50e20b514a6fa61385db91aa0a69a667c43b8f686fa4d6bac06583b257b73af"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/reduced-ntsc/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/reduced-ntsc/startup-sequence",
+        "sha256": "a96ee92997d1fb5a5c0d08244c50b650bf38e6dd3d5c169e874187996e157bbb"
+      }
+    },
+    {
+      "case": "fog-control",
+      "passed": true,
+      "identity": {
+        "path": "build/amiga-qualification-20261028/fog-control/identity.json",
+        "sha256": "4f479543c6c316d17e3a9ee289c8f1ea51a04ab9fbc42e451b8adfea578e7bfb"
+      },
+      "settings": {
+        "cpu_model": "68040",
+        "cpu_type": "68040",
+        "fpu_model": "0",
+        "cachesize": "0",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_multiplier": "0",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "ntsc": "false",
+        "chipset": "aga",
+        "chipmem_size": "4",
+        "z3mem_size": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false",
+        "sound_output": "exact",
+        "sound_stereo_swap_paula": "false",
+        "win32.soundcard": "0",
+        "sound_volume": "100",
+        "sound_volume_paula": "100",
+        "cpu_data_cache": "true",
+        "a3000mem_size": "8",
+        "chipset_refreshrate": "50.000000"
+      },
+      "source_config_sha256": "4e8ebf04e353078a2b9733cca2488abd0d81740c72c220de2d00eb487008931e",
+      "derived_config_sha256": "b8c1a95b1c48d9ef965a251b4a13ab4ecab467caa45bcf25e492a16309babfa8",
+      "programs": {
+        "QUAL:retained-rtg040-control": "4f11ecbb90012b7f5dbd38d014134ba6dab7fe915584dde5e6fdd44ed63228dd",
+        "QUAL:gcc-package/FA18-RTG-040-0.9.2": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0"
+      },
+      "return_codes": {
+        "reference.rc": "0",
+        "current.rc": "0"
+      },
+      "logs": [
+        {
+          "path": "build/amiga-qualification-20261028/fog-control/current.log",
+          "sha256": "477b4e1e08d49fe782c3ff0649112ee99824554ed89723f9a330a97b540d3db7"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/fog-control/monitor.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/fog-control/reference.log",
+          "sha256": "d256782c3a3abfa29179ac46688d978f42916ebf3e917694b1da5c32ef976c58"
+        },
+        {
+          "path": "build/amiga-qualification-20261028/fog-control/setpatch.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "startup": {
+        "path": "build/amiga-qualification-20261028/fog-control/startup-sequence",
+        "sha256": "910e54ed2ffcbbe51bc6634a5a6f4871392722db4b4e9a733c782c458d80a7fc"
+      }
+    }
+  ],
+  "performance": [
+    {
+      "case": "final-gcc-040-ntsc",
+      "log": "rtg.log",
+      "active_us": 16201764,
+      "world_draws": 478,
+      "world_transfers": 478,
+      "fresh_world_fps": 29.5,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/rtg.log",
+        "sha256": "261ac3b52e60338958a7d715d60df1dd2a238240b95ca63108fb6e74eb74e3d7"
+      }
+    },
+    {
+      "case": "final-gcc-aga040",
+      "log": "base.log",
+      "active_us": 6775655,
+      "world_draws": 148,
+      "world_transfers": 148,
+      "fresh_world_fps": 21.84,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-aga040/base.log",
+        "sha256": "e4eb66a4459dc1bd859d3ef516a24174827862af95b9c74bce08e6a2a2c82852"
+      }
+    },
+    {
+      "case": "final-gcc-040-ntsc",
+      "log": "aga.log",
+      "active_us": 8060444,
+      "world_draws": 176,
+      "world_transfers": 176,
+      "fresh_world_fps": 21.83,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-040-ntsc/aga.log",
+        "sha256": "58cd073138bcdbe50b2dca7ed9862c1567935f7d53eafe0a73a3f0c7bb0631b8"
+      }
+    },
+    {
+      "case": "final-gcc-060-pal",
+      "log": "rtg.log",
+      "active_us": 21987903,
+      "world_draws": 796,
+      "world_transfers": 796,
+      "fresh_world_fps": 36.2,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-pal/rtg.log",
+        "sha256": "cd2fc04619c3e1625063952d14394202ecb55580588a6b0b81c0685e4de4a84f"
+      }
+    },
+    {
+      "case": "final-gcc-060-ntsc",
+      "log": "rtg.log",
+      "active_us": 25945832,
+      "world_draws": 955,
+      "world_transfers": 955,
+      "fresh_world_fps": 36.8,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/rtg.log",
+        "sha256": "e11573baf7c124ac475cf5f8d2462cc1e19fdd22bdc4c054f40cdc04987fb76d"
+      }
+    },
+    {
+      "case": "final-gcc-060-pal",
+      "log": "aga.log",
+      "active_us": 12837717,
+      "world_draws": 296,
+      "world_transfers": 296,
+      "fresh_world_fps": 23.05,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-pal/aga.log",
+        "sha256": "1621dc2393b7569e6311c75d4549628d1e6ec7d3af059228a869d695278be0a6"
+      }
+    },
+    {
+      "case": "final-gcc-060-ntsc",
+      "log": "aga.log",
+      "active_us": 15345546,
+      "world_draws": 355,
+      "world_transfers": 355,
+      "fresh_world_fps": 23.13,
+      "measurement": {
+        "path": "build/amiga-qualification-20261028/final-gcc-060-ntsc/aga.log",
+        "sha256": "e7a4c5bd07600c462d77552965e260dff2ea92589082e3ba6c5991d8ce18b00d"
+      }
+    }
+  ],
+  "performance_scope": "WinUAE 5.3.1; no physical board qualification; 020 max-speed functional only",
+  "demos": [
+    {
+      "service_hz": 50,
+      "flight_hz": 25,
+      "catchup": true,
+      "corrections": 578,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p25catch.log",
+        "sha256": "9fc73eeb5ec8d8c7de24c703a067d9545c77fbc00b36fec45237e75208309f55"
+      }
+    },
+    {
+      "service_hz": 50,
+      "flight_hz": 25,
+      "catchup": false,
+      "corrections": 578,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p25full.log",
+        "sha256": "7a5a5e8762148b3d30c699d0db2003f0fb1b545619f6811fc818c90164cee4f8"
+      }
+    },
+    {
+      "service_hz": 60,
+      "flight_hz": 30,
+      "catchup": true,
+      "corrections": 692,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p30catch.log",
+        "sha256": "28048be65f7d5062e4e0bb413fd64c066d16ff14bd5f44c27d688e7bb6b9dd66"
+      }
+    },
+    {
+      "service_hz": 60,
+      "flight_hz": 30,
+      "catchup": false,
+      "corrections": 692,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p30full.log",
+        "sha256": "903f64cfee4c1b4839d22097625b6cdaa6e5f918db29a8e5925c4a842410dff5"
+      }
+    },
+    {
+      "service_hz": 50,
+      "flight_hz": 50,
+      "catchup": true,
+      "corrections": 1152,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p50catch.log",
+        "sha256": "c3fa1fd47eb9435df33d58b31adfdbf3bd48d71573bda92f93912aed20772a90"
+      }
+    },
+    {
+      "service_hz": 50,
+      "flight_hz": 50,
+      "catchup": false,
+      "corrections": 1152,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p50full.log",
+        "sha256": "4ecc407a7f49875a1fce6325643eb827b1164b74a4d68a3739085f61a8b22921"
+      }
+    },
+    {
+      "service_hz": 60,
+      "flight_hz": 60,
+      "catchup": true,
+      "corrections": 1382,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p60catch.log",
+        "sha256": "96269cd4fa31b9d1dd8a3bfe6069ae158e89c6cceeb9450d4cc8282c8409b7ff"
+      }
+    },
+    {
+      "service_hz": 60,
+      "flight_hz": 60,
+      "catchup": false,
+      "corrections": 1382,
+      "passed": true,
+      "log": {
+        "path": "build/amiga-qualification-20261028/final-gcc-demo-matrix/p60full.log",
+        "sha256": "b3f6e36ba923d3bcf8fe62ec789db25ac9fa103bc9c2a60ec10af0ef25ff3d40"
+      }
+    }
+  ],
+  "amiga_mission_entry_routes": [
+    {
+      "passed": true,
+      "mode": 3,
+      "rate": 50,
+      "next": 0,
+      "prompts": 2,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 3,
+      "rate": 50,
+      "next": 1,
+      "prompts": 2,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 4,
+      "rate": 50,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 4,
+      "rate": 50,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 5,
+      "rate": 50,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 5,
+      "rate": 50,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 6,
+      "rate": 50,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 6,
+      "rate": 50,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 7,
+      "rate": 50,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 7,
+      "rate": 50,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 8,
+      "rate": 50,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 8,
+      "rate": 50,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 3,
+      "rate": 60,
+      "next": 0,
+      "prompts": 2,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 3,
+      "rate": 60,
+      "next": 1,
+      "prompts": 2,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 4,
+      "rate": 60,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 4,
+      "rate": 60,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 5,
+      "rate": 60,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 5,
+      "rate": 60,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 6,
+      "rate": 60,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 6,
+      "rate": 60,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 7,
+      "rate": 60,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 7,
+      "rate": 60,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 8,
+      "rate": 60,
+      "next": 0,
+      "prompts": 1,
+      "callbacks": 0
+    },
+    {
+      "passed": true,
+      "mode": 8,
+      "rate": 60,
+      "next": 1,
+      "prompts": 1,
+      "callbacks": 0
+    }
+  ],
+  "host_mission_entry": {
+    "report": {
+      "path": "build/amiga-qualification-20261028/host-mission-callbacks-attempt-2/report.json",
+      "sha256": "33b922276c0aeccec16cdc05d2e0e0731b37e41a8d64dc18e4d719bf9d4a3a4e"
+    },
+    "passed": true,
+    "cases": 24,
+    "flight_state_seeded": false,
+    "probe_sha256": "cba5975c133405524d86e2665670b8706cf63cb42b3f145a0aeb800cac103286"
+  },
+  "host_render": {
+    "report": {
+      "path": "build/amiga-qualification-20261028/host-final-render-rates/report.json",
+      "sha256": "cca01cb76da3b74d104b2595e1c1714aad0dbf91f509f24ffe892e7d7c5190c7"
+    },
+    "passed": true,
+    "cases": [
+      {
+        "physics": 50,
+        "display": 60,
+        "aspect": "16:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+          "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+          "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+          "final.dat": "5eb8ab89a3176e862d1580d77284a6fb2aa09091152b143abf5bcf6c8672d025"
+        },
+        "raw_ram_equal": true
+      },
+      {
+        "physics": 50,
+        "display": 30,
+        "aspect": "16:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+          "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+          "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+          "final.dat": "658e9b0670f2c273b307cd8f55fd59a0c0c64125e21629dba9cc9cda4091e9ba"
+        },
+        "raw_ram_equal": false
+      },
+      {
+        "physics": 50,
+        "display": 144,
+        "aspect": "21:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+          "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+          "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+          "final.dat": "3729ab876c53de062fb964e77e6d5a3cc5a943ebeda07698633dd076d344d452"
+        },
+        "raw_ram_equal": false
+      },
+      {
+        "physics": 50,
+        "display": 144,
+        "aspect": "21:9",
+        "interpolation": "off",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "bfb55a3453fc5202b5ecf3c74a4212dfe0cbfa6053af2088806e895d18c99fa6",
+          "sound.wav": "b242d16bda43709b7b0588fffa1e2f05a213208108bc75f223fdb9cbf6c6c771",
+          "flight.jsonl": "3a3ac7bc21fea7be43f9a2b09bc67add23f4eaef197d23232e20e65bad3c53a6",
+          "final.dat": "b22ef3e94a0954834ffbd18dc04944dad25afb9bc164a63151dbcd90d816d86d"
+        },
+        "raw_ram_equal": false
+      },
+      {
+        "physics": 60,
+        "display": 60,
+        "aspect": "16:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+          "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+          "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+          "final.dat": "017432cdf06f0c636479b5f7f29727a89d22bec3eed7d1a401f6e098039f0351"
+        },
+        "raw_ram_equal": true
+      },
+      {
+        "physics": 60,
+        "display": 30,
+        "aspect": "16:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+          "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+          "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+          "final.dat": "9739cbb47182fbe17195d35e52799b22a93aaa6125e6f39d42e81487a856a6d5"
+        },
+        "raw_ram_equal": false
+      },
+      {
+        "physics": 60,
+        "display": 144,
+        "aspect": "21:9",
+        "interpolation": "on",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+          "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+          "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+          "final.dat": "53cb240cadbcd087cfe7b29c4e86f1d100679c4a5ad9425f3c05b1d8fba160f1"
+        },
+        "raw_ram_equal": false
+      },
+      {
+        "physics": 60,
+        "display": 144,
+        "aspect": "21:9",
+        "interpolation": "off",
+        "passed": true,
+        "sha256": {
+          "original.ppm": "38adbafdb6c3527b915133c55826ffd37f55ae2734941b9332d529a56c08d8ed",
+          "sound.wav": "51830e57df879acb31bdab2636b97a85afe4aa88cfc6071b497e2c6b06eac010",
+          "flight.jsonl": "4599690ed61e790cb19cf55b561ecf0e8758d0b111da5d909f4816a3b1b9ecc8",
+          "final.dat": "c15e77dbd7fcecffe823f18bd50ddfeb517d98a73f181ba7ba79d00c26620295"
+        },
+        "raw_ram_equal": false
+      }
+    ]
+  },
+  "presentation_record_core_comparisons": {
+    "reduced-pal": {
+      "rtg": {
+        "equal_record_cores": true,
+        "full_sha256": "ede484ff62c73590b9df452b50a2296fe78c0ee6849a23c7a7449c6ed3fa9154",
+        "half_sha256": "ede484ff62c73590b9df452b50a2296fe78c0ee6849a23c7a7449c6ed3fa9154",
+        "differences": []
+      },
+      "aga": {
+        "equal_record_cores": true,
+        "full_sha256": "ede484ff62c73590b9df452b50a2296fe78c0ee6849a23c7a7449c6ed3fa9154",
+        "half_sha256": "ede484ff62c73590b9df452b50a2296fe78c0ee6849a23c7a7449c6ed3fa9154",
+        "differences": []
+      }
+    },
+    "reduced-ntsc": {
+      "rtg": {
+        "equal_record_cores": true,
+        "full_sha256": "23716cd420ef4d1ba0eb15f377420658cf79c4f365c1222a39e9e5887ea1f22f",
+        "half_sha256": "23716cd420ef4d1ba0eb15f377420658cf79c4f365c1222a39e9e5887ea1f22f",
+        "differences": []
+      },
+      "aga": {
+        "equal_record_cores": true,
+        "full_sha256": "23716cd420ef4d1ba0eb15f377420658cf79c4f365c1222a39e9e5887ea1f22f",
+        "half_sha256": "23716cd420ef4d1ba0eb15f377420658cf79c4f365c1222a39e9e5887ea1f22f",
+        "differences": []
+      }
+    }
+  },
+  "live_demo_outcome": {
+    "player": {
+      "head": 4552,
+      "f02": 8200,
+      "status": 0
+    },
+    "enemy": {
+      "head": 145,
+      "f02": 4224,
+      "status": 66
+    },
+    "passed": true,
+    "state_sha256": "b8e1b448350e8ba3f163d0153ba2d1c755fb668bfc8636ca72ecf4ab69607528"
+  },
+  "fog_control": {
+    "reference_fps": 1.66,
+    "current_fps": 1.67,
+    "final_bitmap_sha256": "8decade53227706f75787e64481aa6022241af8aed913ee338f1fa0031bbabe4",
+    "equal_final_pixels_and_update_counts": true
+  },
+  "checks": {
+    "amiga_clock_cases": 14,
+    "flagged_descriptor_roundtrips": 536,
+    "complete_sort_vectors": 42,
+    "rtg_pixel_readbacks": 192000,
+    "aga_c2p_comparisons_per_backend": 12,
+    "aga_flips_per_backend": 360,
+    "aga_open_close_cycles_per_backend": 3,
+    "lockstep_counter": {
+      "cases": 100030,
+      "seed": "0x18",
+      "wide_integer_oracle": true,
+      "passed": true
+    },
+    "host_regression_log": {
+      "path": "build/amiga-qualification-20261028/host-rebased-regression.log",
+      "sha256": "55b4cee428440de3c846937b0b60e1fd497524411726ef39575684065533724c"
+    }
+  },
+  "gcc_negative_sort_control": {
+    "log": {
+      "path": "build/amiga-qualification-20261028/sort-negative/sort.log",
+      "sha256": "7ea22ebe12382d334d6937449c0109c5b348e057cb8d5514bfc230dbfd8bf55b"
+    },
+    "disassembly": {
+      "path": "build/amiga-qualification-20261028/gcc-sort-disassembly.txt",
+      "sha256": "1f1041984663660809eb3d45daf5505248a8ce6384919b0362aac979df9baee0"
+    },
+    "failure": "alignment=0 count=2; move.b (a0)+,(a0,d0) uses incremented destination base",
+    "workaround": "-fno-auto-inc-dec"
+  },
+  "original_os_source": {
+    "sha256_before": "38c264898ba2e637c5db9f1caf7e178594d8f765ce7d3b9a749d5f7d4c8d7fa3",
+    "sha256_after": "38c264898ba2e637c5db9f1caf7e178594d8f765ce7d3b9a749d5f7d4c8d7fa3",
+    "source_mounted": false
+  },
+  "limits": [
+    "Physical boards and banked RTG not benchmarked",
+    "060 50/60 FPS targets not attained",
+    "AGA about 22-23 FPS; fog about 1.6 FPS",
+    "020 nominal accelerator speed not measured",
+    "Complete stolen-aircraft/final-mission flights remain unqualified",
+    "No whole-game original parity or portable native RAM seal",
+    "No new PGO training or unfiltered test suite"
+  ],
+  "local_delivery": {
+    "installed": [
+      {
+        "from": "build/amiga-qualification-20261028/gcc-rtg020-package/FA18-RTG-0.9.2",
+        "canonical": "build/amiga-rtg/FA18-RTG-0.9.2",
+        "sha256": "d32544eadb5ec6abe41c0e0b8f4114e0e4ef9ae51733117f4eb910a2ff95ad0e",
+        "bytes": 1627240
+      },
+      {
+        "from": "build/amiga-qualification-20261028/gcc-package/FA18-RTG-040-0.9.2",
+        "canonical": "build/amiga-rtg/FA18-RTG-040-0.9.2",
+        "sha256": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0",
+        "bytes": 1630248
+      },
+      {
+        "from": "build/amiga-qualification-20261028/gcc-rtg060-package/FA18-RTG-060-0.9.2",
+        "canonical": "build/amiga-rtg/FA18-RTG-060-0.9.2",
+        "sha256": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "bytes": 1621188
+      },
+      {
+        "from": "build/amiga-qualification-20261028/gcc-aga040-package/FA18-AGA-040-0.9.2",
+        "canonical": "build/amiga-rtg/FA18-AGA-040-0.9.2",
+        "sha256": "e81b00feedb00801ce7cfc764655d961fd62a0455482c095f385576862a58faf",
+        "bytes": 1627836
+      },
+      {
+        "from": "build/amiga-qualification-20261028/gcc-aga060-package/FA18-AGA-060-0.9.2",
+        "canonical": "build/amiga-rtg/FA18-AGA-060-0.9.2",
+        "sha256": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4",
+        "bytes": 1623276
+      }
+    ],
+    "package": {
+      "archive": "build/amiga-qualification-20261028/FA18-0.9.2-Amiga-typed.zip",
+      "sha256": "42577dd4ea46c85ba13db152cdea7e3bfb025b2532ead176f6cfc42714ea9a18",
+      "bytes": 3977935,
+      "executables": 5,
+      "entries": 21
+    },
+    "checksums_verified": true
+  },
+  "later_integration": {
+    "upstream": "92d4f3f",
+    "runtime_build_inputs_unchanged": true,
+    "scope": "model-viewer script/patch and documentation only; diagnostic patch not applied"
+  }
+}

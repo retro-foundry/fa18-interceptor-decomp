@@ -1,10 +1,15 @@
 # RTG performance checks
 
-Performance tuning is **paused at the user's direction on 2026-10-18**.
-Current work targets correct 30 Hz simulation/presentation on 040 builds and
-50/60 Hz on 060 builds; see [Amiga timing](amiga-timing.md). The 50 FPS
-measurements and experimental results below describe their recorded earlier
-source/builds, rather than a performance claim for the new timing policy.
+The [2026-10-28 typed-core qualification](amiga-qualification.md) is the current
+build/runtime/performance record. It recommends unprofiled GCC/LTO across all
+five Amiga targets. The 040 RTG build measures 29.50 fresh frames/s; the 060
+RTG build measures 36.20/36.80 and AGA about 22–23, under the recorded WinUAE
+configurations. The 060's 50/60 Hz targets remain unmet. See
+[Amiga timing](amiga-timing.md) for the selected scheduling policies.
+
+The remainder is historical work, including the 2026-10-18 pause and earlier
+50 FPS goal. Its profiles, workloads and results apply to their recorded
+source/builds and do not qualify the typed binaries.
 
 The paused performance target was **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
