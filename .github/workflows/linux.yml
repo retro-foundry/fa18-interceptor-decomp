@@ -34,6 +34,7 @@ jobs:
         run: >-
           cmake -S . -B build/linux-cmake -G Ninja
           -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -DBUILD_TESTING=ON
+          -DCMAKE_C_FLAGS=-m32
       - name: Build
         shell: nix develop --command bash -e {0}
         run: cmake --build build/linux-cmake --parallel 4
