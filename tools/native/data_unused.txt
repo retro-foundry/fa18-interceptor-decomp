@@ -39,7 +39,7 @@ unused_C23164
 unused_C236AE
 unused_C23A80
 unused_CC24E2C
-unused_CC25070
+unused_C2506A
 unused_C25272
 unused_C25274
 unused_CC2559A
@@ -61,9 +61,10 @@ unused_CC30D32
 unused_C3129E
 unused_CC31A64
 unused_CC31E6C
-unused_CC328A8
+unused_C3271A
 unused_C332B6
-unused_C33650
+unused_C3341A
+unused_C33644
 unused_C33AD8
 unused_C345A0
 unused_C3D688

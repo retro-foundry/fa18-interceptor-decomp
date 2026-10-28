@@ -131,7 +131,7 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     if(delta/divisor<=65535) delta=delta/divisor;
      index=native_game_image.visit_clock_01;
 
-    partial=native_game_image.month_names_226[(int8_t)index];
+    partial=native_game_image.reciprocal_1000[(int8_t)index];
     return (int16_t)delta>=(int16_t)partial;
 }
 void sample_main_loop_readout(const MainTimerHooks *h) {

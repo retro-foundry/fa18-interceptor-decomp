@@ -160,8 +160,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_C23A80[5000]; /* +23A80: code and pointer-bearing bytes of the original that the native does not use */
     uint8_t month_names[36]; /* $C24E08 */
     uint8_t unused_CC24E2C[514]; /* original code after month_names */
-    uint16_t month_names_226[33]; /* +502E */
-    uint8_t unused_CC25070[514]; /* original code after month_names_226 */
+    uint16_t reciprocal_1000[30]; /* +502E: 1000 / n for n = 1 to 29 (65535 for n = 0); sample_main_loop_readout compares the elapsed time against the entry for the visit clock */
+    uint8_t unused_C2506A[520]; /* original code after reciprocal_1000 */
     uint8_t unused_C25272[1];
     uint8_t protection_check_off; /* +5273 */
     uint8_t unused_C25274[730];
@@ -276,8 +276,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t text_cruise[7]; /* $C326FE */
     uint8_t text_no_sig[7]; /* $C32705 */
     uint8_t text_707[7]; /* $C3270C */
-    uint8_t text_767[405]; /* $C32713 */
-    uint8_t unused_CC328A8[2342]; /* original code after text_767 */
+    uint8_t text_767[7]; /* $C32713: " 767  " */
+    uint8_t unused_C3271A[2740]; /* original code after text_767 */
     uint8_t key_table[138]; /* $C331CE */
     uint8_t layout_altitude_tick[12]; /* $C33258 */
     uint8_t layout_speed_tick[12]; /* $C33264 */
@@ -286,9 +286,10 @@ typedef struct GAME_PACKED GameData {
     int16_t layout_speed_value[10]; /* $C33294 */
     int16_t layout_speed_label[7]; /* $C332A8 */
     uint8_t unused_C332B6[354]; /* +332B6: code and pointer-bearing bytes of the original that the native does not use */
-    uint8_t altitude_label[554]; /* $C33418 */
-    uint8_t speed_label[14]; /* $C33642 */
-    uint8_t unused_C33650[776]; /* +33650: code and pointer-bearing bytes of the original that the native does not use */
+    uint8_t altitude_label[2]; /* $C33418: "FT" */
+    uint8_t unused_C3341A[552]; /* original code after altitude_label */
+    uint8_t speed_label[2]; /* $C33642: "KT" */
+    uint8_t unused_C33644[788]; /* original code after speed_label */
     int16_t heading_tape_layout[95]; /* $C33958: layout words (per character, a byte column and a mode word) that the heading tape reaches by negative offsets from layout_heading_tick */
     int16_t layout_heading_tick[97]; /* $C33A16 */
     uint8_t unused_C33AD8[2664]; /* +33AD8: code and pointer-bearing bytes of the original that the native does not use */
@@ -1134,7 +1135,7 @@ GAME_FIELD_AT(GameData, mode_file_read_result, mode_file_read_result, 0x1AB78);
 GAME_FIELD_AT(GameData, menu_time_request, menu_time_request, 0x1AB84);
 GAME_FIELD_AT(GameData, action_table, action_table, 0x2BAF8);
 GAME_FIELD_AT(GameData, turn_rate_tables, turn_rate_tables, 0x2CC2A);
-GAME_FIELD_AT(GameData, month_names_226, month_names_226, 0x2502E);
+GAME_FIELD_AT(GameData, reciprocal_1000, reciprocal_1000, 0x2502E);
 GAME_FIELD_AT(GameData, shape_point_lists, shape_point_lists, 0x2CEBE);
 GAME_FIELD_AT(GameData, shape_point_sets, shape_point_sets, 0x2D03E);
 GAME_FIELD_AT(GameData, matrix_depth_scale_table, matrix_depth_scale_table, 0x2DEC2);
