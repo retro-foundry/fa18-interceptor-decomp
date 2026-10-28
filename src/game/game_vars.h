@@ -71,8 +71,8 @@ typedef struct GAME_PACKED GameData {
     /* $C1000E */
     uint8_t unused_C1000E[2];
     uint8_t unused_C10010[2072]; /* +10010: code and pointer-bearing bytes of the original that the native does not use */
-    uint32_t menu_outcome_case_table[698]; /* +828: four original long keys followed by branch instructions */
-    uint8_t unused_CC11310[2336]; /* original code after menu_outcome_case_table */
+    uint32_t menu_outcome_case_table[8]; /* +828: four original long keys followed by branch instructions */
+    uint8_t unused_C10848[5096]; /* original code after menu_outcome_case_table */
     uint8_t unused_C11C30[2];
     uint16_t wheel_a; /* +1C32 */
     uint16_t wheel_b; /* +1C34 */
@@ -126,18 +126,18 @@ typedef struct GAME_PACKED GameData {
     uint16_t counter_x; /* +AC06 */
     uint16_t counter_y; /* +AC08 */
     uint8_t unused_C1AC0A[3786];
-    int8_t view_span_offsets[1044]; /* $C1BAD4 */
-    uint8_t unused_CC1BEE8[6268]; /* original code after view_span_offsets */
+    int8_t view_span_offsets[14]; /* $C1BAD4 */
+    uint8_t unused_C1BAE2[7298]; /* original code after view_span_offsets */
     uint8_t control_deltas[42]; /* $C1D764 */
     uint16_t origin_pairs_a[42]; /* $C1D78E */
     int16_t grid_adjust_words[32]; /* $C1D7E2 */
     uint16_t origin_pairs_b[42]; /* $C1D822 */
     uint16_t translation_pairs_b[32]; /* $C1D876 */
     uint8_t template_pairs[32]; /* $C1D8B6 */
-    uint8_t grid_adjust_bytes[68]; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
-    uint8_t unused_CC1D91A[190]; /* original code after grid_adjust_bytes */
-    uint16_t magnitude_table[280]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
-    uint8_t unused_CC1DC08[830]; /* original code after magnitude_table */
+    uint8_t grid_adjust_bytes[32]; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
+    uint8_t unused_C1D8F6[226]; /* original code after grid_adjust_bytes */
+    uint16_t magnitude_table[257]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
+    uint8_t unused_C1DBDA[876]; /* original code after magnitude_table */
     int8_t shift_table[472]; /* +DF46 */
     int16_t cache_thresholds[8]; /* +E11E */
     uint8_t unused_C1E12E[7890]; /* original code and data the native does not read */
@@ -147,8 +147,8 @@ typedef struct GAME_PACKED GameData {
     int16_t alignment_near[12]; /* +8D4 */
     int16_t alignment_far[20]; /* +8EC */
     uint8_t unused_C20914[5940]; /* +20914: code and pointer-bearing bytes of the original that the native does not use */
-    ModelDescriptor model_descriptors[156]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
-    uint8_t unused_CC22C78[1260]; /* original code after model_descriptors */
+    ModelDescriptor model_descriptors[134]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
+    uint8_t unused_C22AC0[1700]; /* original code after model_descriptors */
     uint8_t unused_C23164[16];
     int16_t programmed_sound_words[599]; /* $C23174 */
     int16_t maneuver_messages[36]; /* $C23622 */
@@ -202,8 +202,8 @@ typedef struct GAME_PACKED GameData {
         uint8_t unused_code_2158[462]; /* +2158: original code up to the end of the scene tables */
     } scene_data; /* +97D2: scene tables and the mode/variant stream-offset table ($C28760), as the pieces the code addresses */
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
-    int16_t route_table[1021]; /* +BB98 */
-    uint8_t unused_CC2C392[2200]; /* original code after route_table */
+    int16_t route_table[152]; /* +BB98 */
+    uint8_t unused_C2BCC8[3938]; /* original code after route_table */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unused_C2CC98[454];
     int16_t record_pair_template[18]; /* +CE5E */
