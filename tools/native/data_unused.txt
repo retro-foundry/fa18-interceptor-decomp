@@ -8,6 +8,8 @@ unused_C08160
 unused_C08184
 unused_C081B8
 unused_C08710
+unused_C089F0
+unused_C08A2C
 unused_C09DD4
 unused_C0A4CC
 unused_C0D730
@@ -43,6 +45,7 @@ unused_C25274
 unused_CC2559A
 unused_C2642A
 unused_CC28722
+unused_C29040
 unused_CC2C392
 unused_C2CC98
 unused_CC2CE82

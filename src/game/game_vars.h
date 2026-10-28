@@ -51,7 +51,9 @@ typedef struct GAME_PACKED GameData {
     uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
     uint8_t unused_C08710[8]; /* $C08710 */
     ModelData8 model_data_8; /* $C08718: models in a code gap */
-    uint8_t at_C089F0[4440]; /* $C089F0 */
+    uint8_t unused_C089F0[56]; /* original code: a small string-length routine at $C089F8 */
+    uint32_t runtime_file_count; /* $C08A28: 20, the C runtime's number of file slots ($C50E24 and $C522D8 loop over them; the native uses host files) */
+    uint8_t unused_C08A2C[4380]; /* original code and zeros */
     uint8_t conditions_a[560]; /* $C09B48 */
     uint8_t conditions_b[92]; /* $C09D78 */
     uint8_t unused_C09DD4[1636]; /* +9DD4: code and pointer-bearing bytes of the original that the native does not use */
@@ -180,7 +182,7 @@ typedef struct GAME_PACKED GameData {
     int16_t origin_matrix_class_11[30]; /* +8F8C */
     int16_t origin_matrix_class_14[30]; /* +8FC8 */
     int16_t origin_matrix_class_30[30]; /* +9004 */
-    uint8_t at_C29040[1440]; /* +9040 */
+    uint8_t unused_C29040[1440]; /* +9040: original code */
     int16_t view_parameter_table[160]; /* +95E0: word offsets to five-word view parameter sets ($C28800) */
     uint8_t *zone_areas[4]; /* +9720: the zone area table, four pointers (+9720 .. +972C) */
     int16_t zone_boxes[81]; /* the zone boxes and exits, words */
@@ -905,7 +907,7 @@ GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
 GAME_FIELD_AT(GameData, static_palette, static_palette, 0x84D0);
 GAME_FIELD_AT(GameData, fade_palettes, fade_palettes, 0x8510);
 GAME_FIELD_AT(GameData, model_data_8, model_data_8, 0x8718);
-GAME_FIELD_AT(GameData, at_C089F0, at_C089F0, 0x89F0);
+GAME_FIELD_AT(GameData, runtime_file_count, runtime_file_count, 0x8A28);
 GAME_FIELD_AT(GameData, model_data_b, model_data_b, 0xDB50);
 GAME_FIELD_AT(GameData, runtime_heap, runtime_heap, 0xDDB8);
 GAME_FIELD_AT(GameData, conditions_a, conditions_a, 0x9B48);
@@ -1086,7 +1088,6 @@ GAME_FIELD_AT(GameData, origin_matrix_table, origin_matrix_table, 0x28F50);
 GAME_FIELD_AT(GameData, origin_matrix_class_11, origin_matrix_class_11, 0x28F8C);
 GAME_FIELD_AT(GameData, origin_matrix_class_14, origin_matrix_class_14, 0x28FC8);
 GAME_FIELD_AT(GameData, origin_matrix_class_30, origin_matrix_class_30, 0x29004);
-GAME_FIELD_AT(GameData, at_C29040, at_C29040, 0x29040);
 GAME_FIELD_AT(GameData, record_pair_template, record_pair_template, 0x2CE5E);
 GAME_FIELD_AT(GameData, frame_plane_images, frame_plane_images, 0x30752);
 GAME_FIELD_AT(GameData, panel_image, panel_image, 0x309A2);
