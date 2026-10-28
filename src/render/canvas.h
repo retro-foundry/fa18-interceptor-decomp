@@ -26,7 +26,7 @@ struct NativeWidescreen *native_canvas_current(void);
 int native_canvas_input(struct NativeWidescreen *wide,uint8_t *pixels);
 /* Map packets retain fractional projection until pixel-centre coverage. */
 int native_canvas_terrain_input(struct NativeWidescreen *wide,uint8_t *pixels);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Scene map pass: material rows were initialized by native_terrain_background;
  * every intervening map operation preserves four-bit material values. */
 int native_canvas_terrain_input_prepared(struct NativeWidescreen *wide,uint8_t *pixels);

@@ -13,7 +13,8 @@
 #include "flight/record_layouts.h"
 
 /* The game's variables and tables, in address order from $C00000 to $C7FFFF. */
-typedef struct GAME_PACKED GameData {
+GAME_PACK_BEGIN
+typedef struct GAME_PACKED GameImage {
     /* $C00000 */
     uint8_t image_start[27632]; /* +0: the start of the game image ($C00000); zeros (the original's code is not kept here), and the base that raster.c compares CPU addresses against */
     uint8_t unused_C06BF0[200]; /* +6BF0: the original's runtime stubs ($C06BF0 a jmp target, $C06C02 called from about 45 places) */
@@ -1218,7 +1219,7 @@ GAME_FIELD_AT(GameData, work_z, work_z, 0x456F6);
 GAME_FIELD_AT(GameData, reference_18, reference_18, 0x456FA);
 GAME_FIELD_AT(GameData, post_input_record_list, post_input_record_list, 0x4573A);
 GAME_FIELD_AT(GameData, message_queue, message_queue, 0x4574A);
-GAME_FIELD_AT(GameData, message_queue_28, message_queue[20], 0x45772);
+GAME_ELEMENT_AT(GameData, message_queue_28, message_queue, 20, 0x45772);
 GAME_FIELD_AT(GameData, input_ticks, input_ticks, 0x45774);
 GAME_FIELD_AT(GameData, control_accumulator_companion, control_accumulator_companion, 0x4577C);
 GAME_FIELD_AT(GameData, input_state_word, input_state_word, 0x4577E);
@@ -1707,4 +1708,5 @@ GAME_FIELD_AT(GameData, primary_list, primary_list, 0x4E9AA);
 GAME_FIELD_AT(GameData, alternate_list_at, alternate_list_at, 0x4F03A);
 GAME_FIELD_AT(GameData, history_slots, history_slots, 0x4FDD4);
 
+GAME_PACK_END
 #endif

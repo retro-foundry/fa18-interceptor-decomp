@@ -32,7 +32,7 @@ NativeChunky *native_chunky_current(void);
 void native_chunky_copy(NativeChunky *destination,const NativeChunky *source);
 int native_chunky_screen_range(const void *address,size_t bytes);
 int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned bytes);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Complete three-pixel cells without bound text coverage. Zero retains the
  * scalar owner for component-layout, source or destination exceptions. */
 int native_chunky_glyph3(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int clear,int inverse);

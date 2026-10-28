@@ -38,7 +38,11 @@ uint32_t native_amiga_clock_lockstep_grants(void) {return lockstep.grants;}
 uint32_t native_amiga_clock_lockstep_stage(void) {return lockstep.stage;}
 static uint32_t lockstep_counter(uint32_t steps) {
     /* a few ticks past the exact tick, so every deadline the pacers derived for it has been reached */
-    return (uint32_t)(((uint64_t)steps*lockstep.frequency)/50u)+16u;
+    /* Exact floor(steps*frequency/50), modulo the 32-bit EClock counter.
+     * Split both operands so even UINT32_MAX needs no 64-bit runtime helper. */
+    const uint32_t fraction=steps%50u;
+    return (steps/50u)*lockstep.frequency + fraction*(lockstep.frequency/50u)
+        + fraction*(lockstep.frequency%50u)/50u + 16u;
 }
 /* dos.library directly: the main loop runs under the gameplay allocation lock, and C stdio allocates. */
 static int lockstep_read(const char *path,uint32_t *value,uint32_t *grants,uint32_t *stage,uint32_t *offset,uint32_t *length) {

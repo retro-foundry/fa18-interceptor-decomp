@@ -16,7 +16,11 @@ typedef struct {
     NativeCounter last_microseconds;
 } NativeClockStats;
 void native_clock_set_source(NativeClockRead read,void *context);
+#ifdef FA18_AMIGA
+void native_clock_set_base(uint32_t seconds,uint32_t microseconds);
+#else
 void native_clock_set_base(uint64_t microseconds);
+#endif
 void native_clock_set_now(uint32_t seconds,uint32_t fraction);
 void native_clock_set_begin(uint32_t seconds,uint32_t fraction);
 void native_clock_sample_begin(void);

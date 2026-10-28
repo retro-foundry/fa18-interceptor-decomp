@@ -9,6 +9,7 @@
 /* The locals of collide_scene_motion (C266AE), which scene_reference_distance (its child) shares: the structure starts at
  * the original's A6 minus 60 and ends with the record index it was handed, so the base address a pointer to it
  * carries is 60 bytes in. Several fields overlap as they do in the 68000 code (a long cleared over two words). */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED SceneMotionLocals {
     int32_t shift_z;                    /* -3C: the cell offset in z, scaled to the position's fraction */
     int32_t shift_x;                    /* -38 */
@@ -86,4 +87,5 @@ GAME_RECORD_SIZE(StartControlRecordAlertFrame, 0x10);
 GAME_FIELD_AT(StartControlRecordAlertFrame, loop_count, loop_count, 0x08);
 GAME_FIELD_AT(StartControlRecordAlertFrame, volume, volume, 0x0C);
 
+GAME_PACK_END
 #endif

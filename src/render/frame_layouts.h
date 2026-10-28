@@ -10,6 +10,7 @@
  * (from $C1FB8C on) share one link a6 frame. This is the frame seen from 0x96 bytes below the frame pointer (locals
  * below it, the caller's frame pointer at +0x96). Locals the handlers use but the native does not name are local_XX after
  * their distance below a6; the rest is filler. model.c addresses it as frame + DRAW_FRAME_AT(field). */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED DrawFrame {
     uint16_t magnitude; /* +00: set from the global magnitude when the model starts */
     int32_t scaled_point[3]; /* +02: the shadow's point (x, y, z), shifted down by extra when the shadow is far */
@@ -95,4 +96,5 @@ GAME_FIELD_AT(DrawFrame, saved_frame, saved_frame, 0x96);
 /* The byte offset of a DrawFrame field from the frame pointer. */
 #define DRAW_FRAME_AT(field) ((int)offsetof(DrawFrame, field) - 0x96)
 
+GAME_PACK_END
 #endif

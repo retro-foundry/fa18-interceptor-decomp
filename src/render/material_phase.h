@@ -5,7 +5,7 @@ struct NativeWidescreen;
 /* Private scene phase: ordered complete background, then prepared OR-bit-1
  * map spans. Synchronize before another operation or any material observation.
  * Unknown services and storage aliases keep the ordinary eager renderer. */
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 extern struct NativeWidescreen *native_material_owner;
 int native_material_begin(struct NativeWidescreen *wide);
 int native_material_background(uint8_t *pixels,unsigned count,unsigned colour);

@@ -1,7 +1,7 @@
 /* C0EFD4 scene material stage: the background and prepared bit-1 map coverage
  * used by terrain.c/canvas.c, painted once before UPDATE_MATRIX_MARK. */
 #include "render/material_phase.h"
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 #include "render/widescreen.h"
 #include "platform/cooperative.h"
 #include "game/storage.h"

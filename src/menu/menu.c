@@ -285,7 +285,7 @@ static NativeInputReturn context_return(ContextActionOutput output) {
 }
 static void dispatch(NativeFrontend *game,uint8_t raw,int pending) {
     NativeCommand command={.game=game};
-    const CommandPublicationHooks publication={};
+    const CommandPublicationHooks publication={0};
     const FlightCommandHooks flight={.consume=flight_key_child};
     const ViewCommandHooks view={view_child,&command};
     const IndexedCommandHooks indexed={mode_changed,game};

@@ -15,7 +15,8 @@ LTO_FLAGS = ['-flto=4', '-flto-partition=one', '-fno-use-linker-plugin',
 
 
 class GccCoreCompiler:
-    def __init__(self, root, vbcc, project, sources, profile=None, lto=False):
+    def __init__(self, root, vbcc, project, sources, profile=None, lto=False,
+                 cpu='68040', platform_define='FA18_AMIGA_RTG040'):
         self.root = root.resolve()
         self.project = project
         suffix = '.exe' if os.name == 'nt' else ''
@@ -35,6 +36,7 @@ class GccCoreCompiler:
         self.source_order = list(sources)
         self.sources = set(self.source_order)
         self.lto = lto
+        self.cpu = cpu
         self.compiler_tools = [self.gcc, self.cc1, self.assembler, self.vlink]
         if lto:
             self.compiler_tools += [libexec / (name + suffix) for name in
@@ -43,14 +45,19 @@ class GccCoreCompiler:
                 if not tool.is_file():
                     raise SystemExit(f'Missing GCC LTO tool: {tool}')
         self.flags = [
-            '-B' + str(libexec) + '/', '-std=c11', '-O3', '-m68040', '-msoft-float',
+            '-B' + str(libexec) + '/', '-std=c11', '-O3', '-m' + cpu, '-msoft-float',
             '-fleading-underscore', '-freg-struct-return', '-fno-strict-aliasing', '-fwrapv',
+            # GCC 15.2's m68k auto-inc pass can emit MOVE.B (a0)+,(a0,d0),
+            # shifting byte copies by one. Keep independent effective addresses.
+            '-fno-auto-inc-dec',
             '-mno-strict-align', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-fno-ident',
             '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO', '-DFA18_AMIGA_PACKED_STORAGE',
-            '-DFA18_AMIGA_RTG040', '-D__NOINLINE__', '-D__offsetof=__builtin_offsetof',
+            '-DFA18_AMIGA_FAST_CORE',
+            '-D__NOINLINE__', '-D__offsetof=__builtin_offsetof',
             '-I' + str(self.root / 'lib/gcc/m68k-amiga-elf' / self.version / 'include'),
             '-I' + str(vbcc / 'targets/m68k-amigaos/include'), '-I' + str(project / 'src'),
         ]
+        if platform_define:self.flags.append('-D' + platform_define)
         # The legacy CRT declares these with its own va_list. The core has no
         # v* calls; its scalar CRT calls retain the existing stack ABI.
         self.flags += ['-fno-builtin-' + name for name in (
@@ -102,7 +109,7 @@ class GccCoreCompiler:
             flags = [*flags, *LTO_FLAGS]
         commands = [
             [str(self.gcc), *flags, '-S', str(wrapper), '-o', str(assembly)],
-            [str(self.assembler), '-m68040', str(assembly), '-o', str(target if core_lto else elf)],
+            [str(self.assembler), '-m' + self.cpu, str(assembly), '-o', str(target if core_lto else elf)],
         ]
         if not core_lto:
             commands.append([str(self.vlink), '-r', '-bamigahunk', str(elf), '-o', str(target)])
@@ -111,6 +118,9 @@ class GccCoreCompiler:
             diagnostics += [result.stdout, result.stderr]
             if result.returncode:
                 raise RuntimeError('GCC core compilation failed:\n' + ''.join(diagnostics))
+        # LTO consumes the assembled IR, never its much larger ASCII spelling.
+        # The trainer keeps ordinary assembly for counter metadata (lto=False).
+        if core_lto:assembly.unlink()
         return ''.join(diagnostics)
 
     def combine(self, objects, target, env):

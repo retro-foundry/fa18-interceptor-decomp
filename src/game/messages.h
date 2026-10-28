@@ -11,8 +11,8 @@
  * otherwise crash imminent, a posted timed message, then the threats and
  * warnings in priority order, and no message once they clear. A flashing
  * message alternates with the next entry, or with none when it also times
- * out, on the NOTIFY_CODE ticks; a timed one runs down MESSAGE_COUNTDOWN.
- * NOTIFY_CODE is consumed. */
+ * out, on the NOTIFICATION_STEP_CODE ticks; a timed one runs down MESSAGE_COUNTDOWN.
+ * NOTIFICATION_STEP_CODE is consumed. */
 void update_message(void);
 
 /* Post `code` as the message, held until cleared; codes with bit 13 start

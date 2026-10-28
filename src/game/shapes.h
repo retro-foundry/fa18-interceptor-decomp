@@ -5,6 +5,7 @@
 
 #include "game/record.h"
 
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED LineSegment {
     int16_t x0; /* +00 */
     int16_t y0; /* +02 */
@@ -132,4 +133,5 @@ GAME_FIELD_AT(ImageObject, flags, flags, 0x04);
 GAME_FIELD_AT(ImageObject, depth, depth, 0x05);
 GAME_FIELD_AT(ImageObject, plane, plane, 0x08);
 
+GAME_PACK_END
 #endif

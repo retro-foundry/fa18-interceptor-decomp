@@ -166,13 +166,6 @@ consume(h,MC_POSITION_TRANSFORM);
     if(!h || !h->position_result) abort(); h->position_result(h->context,result);
     for(i=0;i<3;++i) native_game_image.origin_candidate_triple[i] = result[i];
 }
-void read_menu_time_sample(const MenuContextHooks *h) {
-    byte(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 8)),5); byte(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 9)),0);
-longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 10)),0);
-    longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 14)),0); word(h,((uint16_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 28)),10);
-    consume(h,MC_TIMER_REQUEST); native_game_image.readout_sample = (uint32_t)(native_game_image.menu_time_request_20);
-    longword(h,(uint32_t *)&native_game_image.sample_fraction,native_game_image.menu_time_request_24);
-}
 void update_menu_context(const MenuContextHooks *h) {
     uint8_t phase=native_game_image.player_phase,value,selected; uint16_t status,offset;
     uint8_t saved=phase;

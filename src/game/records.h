@@ -6,6 +6,7 @@
 #include "game/record.h"
 
 /* A signed 16-bit point; vertex tables are arrays of these. */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED Point3 {
     int16_t x; /* +00 */
     int16_t y; /* +02 */
@@ -395,4 +396,5 @@ typedef struct GAME_PACKED IlbmHeader {
 } IlbmHeader;
 GAME_RECORD_SIZE(IlbmHeader, 20);
 
+GAME_PACK_END
 #endif

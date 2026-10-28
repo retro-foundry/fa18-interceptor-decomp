@@ -373,7 +373,7 @@ with open(out_path, 'w') as f:
     f.write('/* The game\'s initial data, extracted by tools/native/emit_game_data.py. Values are in the target\'s byte order;\n'
             ' * words holding addresses are expressed as addresses of members. */\n')
     f.write('#include "game/game_image.h"\n#include <stdint.h>\n\n')
-    f.write('GameImage native_game_image __attribute__((aligned(4))) = {\n')
+    f.write('GameImage native_game_image GAME_ALIGNED(4) = {\n')
     f.write('\n'.join(compact_lines(lines)))
     f.write('\n};\n\n')
     f.write('/* Every word of the image that holds an address of the image. Those with a typed member are initialised\n'

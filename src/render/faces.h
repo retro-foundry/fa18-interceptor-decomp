@@ -11,6 +11,7 @@
 #include "game/record.h"
 
 /* Two points (x, y, z words) and, further on, the halfway and quarter-way points between them. */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED {
     int16_t from[3];       /* +00 */
     int16_t to[3];         /* +06 */
@@ -42,4 +43,5 @@ void split_record_and_stream_edges(StreamPtr *stream);
  * +$1E and the quarter point to +$24 ($C21C4C). */
 void split_edge(EdgePoints *edge);
 
+GAME_PACK_END
 #endif

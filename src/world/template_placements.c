@@ -255,7 +255,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->head = (uint16_t)((index << 8) | flags);
         if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word((native_game_image.workspace_bytes), index * 32) + 2);
         descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.model_descriptors[16]), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
-        output_ref->descriptor = (uint32_t)(uintptr_t)(descriptor);
+        output_ref->descriptor = placement_model_address(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.cell_checks) payload_x = (uint16_t)(payload_x << 2);
         x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words, native_game_image.condition_byte_a * 4) * 4);
@@ -410,7 +410,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
     native_game_image.last_placement = (uint8_t *)entry; native_game_image.reverse_count = 0;
     for (;;) {
         uint16_t header = entry->head;
-        ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->descriptor);
+        ModelDescriptor *descriptor = placement_model_descriptor(entry->descriptor);
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
             const uint8_t *flags = descriptor->data;

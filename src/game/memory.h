@@ -15,9 +15,16 @@
 typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */
 typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
 /* Native values in views that can start at an odd byte or a 2-byte step. */
-typedef int16_t GameWord __attribute__((aligned(1)));
-typedef uint32_t GameLong __attribute__((aligned(1)));
+#if defined(__GNUC__) || defined(__clang__)
+#define GAME_ALIGNED(bytes) __attribute__((aligned(bytes)))
+#else
+/* The Amiga Hunk loader aligns globals; 020+ word/long accesses permit odd
+ * addresses. vbcc has no GNU typedef-alignment attribute. */
+#define GAME_ALIGNED(bytes)
+#endif
+typedef int16_t GameWord GAME_ALIGNED(1);
+typedef uint32_t GameLong GAME_ALIGNED(1);
 /* A pointer stored in the image's data (command streams and tables), at any 2-byte step. */
-typedef uint8_t *GamePointer __attribute__((aligned(1)));
+typedef uint8_t *GamePointer GAME_ALIGNED(1);
 
 #endif

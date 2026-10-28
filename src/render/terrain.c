@@ -67,7 +67,7 @@ void native_terrain_background(NativeWidescreen *w) {
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();
         const NativeAtmosphereValue height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
-#if defined(FA18_AMIGA) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_AMIGA) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         /* Normal components are bounded by 16384. At the compact centre,
          * all four corner heights fit int32_t, so their signs bound the
          * complete affine rectangle. Stop at the next original audio poll. */
@@ -143,7 +143,7 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     }
 }
 
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* The scene's background precedes every map pass; its covered material rows
  * remain four-bit throughout mapping. General canvas callers keep their API. */
 void native_terrain_polygon_prepared(NativeWidescreen *w) {

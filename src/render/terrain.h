@@ -5,7 +5,7 @@ struct NativeWidescreen;
  * CLIP_INPUT map packet; destination storage is reserved at startup. */
 void native_terrain_background(struct NativeWidescreen *wide);
 void native_terrain_polygon(struct NativeWidescreen *wide);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Scene map pass after background initialization of its material rows. */
 void native_terrain_polygon_prepared(struct NativeWidescreen *wide);
 #endif

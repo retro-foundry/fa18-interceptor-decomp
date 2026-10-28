@@ -8,6 +8,7 @@
 /* A waypoint: five words as stored in VIEW_PARAMETER_TABLE and the zone view tables. A record that takes one starts
  * (create_record) or is held (set_record_view copies it into +$2C..+$37) at that cell, fraction and height; a table of
  * them is a route, ended by a negative cell. */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED Waypoint {
     int16_t cell_x; /* +00 */
     int16_t cell_z; /* +02 */
@@ -126,4 +127,5 @@ GAME_FIELD_AT(RecordSlot, record, record, 0x2E);
 GAME_FIELD_AT(RecordSlot, cell_x, cell_x, 0x30);
 GAME_FIELD_AT(RecordSlot, cell_z, cell_z, 0x32);
 
+GAME_PACK_END
 #endif

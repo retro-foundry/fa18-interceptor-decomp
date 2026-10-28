@@ -71,7 +71,9 @@ def core_sources():
 def hardware_core_sources():
     omitted = {
                'diagnostics/replay.c', 'diagnostics/frame_capture.c',
-               'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c'}
+               'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c',
+               'diagnostics/lockstep_dump.c', 'diagnostics/game_data_layout.c',
+               'diagnostics/practice_bot.c'}
     return [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted]
 
 
@@ -121,15 +123,17 @@ def main(backend="rtg"):
                         help='Also build the target integer division check')
     parser.add_argument('--demo-check', action='store_true',
                         help='Also build the full recorded-demo outcome check using the linked game core')
+    parser.add_argument('--platform-check', action='store_true',
+                        help='Also build target clock/record ABI, mission callbacks and RTG or AGA pixel checks')
     parser.add_argument('--display-benchmark', action='store_true',
                         help='Also build empty-screen, cockpit and full-frame platform measurements')
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
     parser.add_argument('--gcc-root', type=Path,
-                        help='Optional m68k-amiga-elf GCC prefix for the RTG-040 game core; OS/CRT boundaries use vbcc')
+                        help='Optional m68k-amiga-elf GCC prefix for the game core; OS/CRT boundaries use vbcc')
     parser.add_argument('--gcc-profile', type=Path,
                         help='Optional checked target arc dataset for the GCC RTG-040 core')
     parser.add_argument('--gcc-lto', action='store_true',
-                        help='Optimize the GCC RTG-040 core together before conversion to Amiga Hunk')
+                        help='Optimize the GCC core together before conversion to Amiga Hunk')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
@@ -152,8 +156,8 @@ def main(backend="rtg"):
             label = 'RTG-' + cpu[-3:]
     if args.jobs < 1:
         parser.error('--jobs must be positive')
-    if args.gcc_root and (aga or cpu != '68040'):
-        parser.error('--gcc-root currently requires RTG --cpu 68040')
+    if args.gcc_profile and (aga or cpu != '68040'):
+        parser.error('--gcc-profile currently requires RTG --cpu 68040')
     if args.gcc_profile and not args.gcc_root:
         parser.error('--gcc-profile requires --gcc-root')
     if args.gcc_lto and not args.gcc_root:
@@ -229,7 +233,8 @@ def main(backend="rtg"):
                        if source.relative_to(ROOT / 'src').as_posix() not in VBCC_BOUNDARIES]
         gcc_sources.append(ROOT / 'src/render/atmosphere.c')
         gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources,
-                              profile=args.gcc_profile, lto=args.gcc_lto)
+                              profile=args.gcc_profile, lto=args.gcc_lto, cpu=cpu,
+                              platform_define=spec['define'] if aga else ('FA18_AMIGA_RTG'+cpu[-3:] if cpu!='68020' else None))
         gcc_layout = gcc.verify_layout(obj, vc, flags, env)
     settings = hashlib.sha256(json.dumps(flags).encode())
     if gcc:
@@ -249,7 +254,12 @@ def main(backend="rtg"):
             target = gcc.output_path(source, target)
         wrapper = obj / 'wrappers' / relative
         stamp = target.with_suffix('.sha256')
-        digest = hashlib.sha256(common_digest + source.read_bytes()).hexdigest()
+        unit_flags = list(flags)
+        # vbcc's interprocedural optimizer crashes on the large typed static
+        # initializer. This unit contains data only; hot game code keeps -O3.
+        if source == ROOT / 'src/data/game_data.c' and not (gcc and gcc.uses(source)):
+            unit_flags[unit_flags.index('-O3')] = '-O1'
+        digest = hashlib.sha256(common_digest + json.dumps(unit_flags).encode() + source.read_bytes()).hexdigest()
         if not args.rebuild and target.is_file() and stamp.is_file() and stamp.read_text() == digest:
             return target, ''
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -257,7 +267,7 @@ def main(backend="rtg"):
         # vbcc lacks GCC's forced-include option. Generated wrappers apply the
         # same runtime allocation guard as the desktop CMake target.
         wrapper.write_text(f'#include "{(ROOT / "src/platform/runtime_memory.h").as_posix()}"\n#include "{source.as_posix()}"\n')
-        command = [str(vc), *flags, '-c', str(wrapper.relative_to(ROOT)), '-o=' + str(target.relative_to(ROOT))]
+        command = [str(vc), *unit_flags, '-c', str(wrapper.relative_to(ROOT)), '-o=' + str(target.relative_to(ROOT))]
         # The Windows vc driver reuses one assembler filename. Each compiler
         # needs its own TEMP/TMP directory when building in parallel.
         temporary = obj / 'temp' / relative.with_suffix('')
@@ -399,16 +409,35 @@ def main(backend="rtg"):
             (obj / 'storage-compile.log').write_text(diagnostics)
             storage_audit = audit_math([storage_object])
             storage_check = output / f'FA18-{label}-StorageCheck-{AMIGA_RTG_VERSION}'
-            checked = subprocess.run([str(vc), fast_config, '-cpu=' + cpu, str(storage_object),
-                                      *(str(path) for path in link_objects
-                                        if path != results[ROOT / 'src/platform/amiga_main.c'][0]),
-                                      '-lamiga', '-o=' + str(storage_check)],
+            entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
+            storage_link = [str(storage_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
+            checked = subprocess.run(storage_link + ['-o=' + str(storage_check)],
                                      cwd=ROOT, env=env, capture_output=True, text=True)
             (obj / 'storage-link.log').write_text(checked.stdout + checked.stderr)
             if checked.returncode or not storage_check.is_file():
                 raise SystemExit('Cannot link GCC storage check:\n' + checked.stdout + checked.stderr)
+    platform_checks = {}
+    platform_audits = {}
+    if args.platform_check:
+        for name, source in (('Clock', 'native_amiga_clock_test.c'),
+                             ('Sort', 'native_amiga_sort_test.c'),
+                             ('Route', 'native_mission_callbacks_test.c'),
+                             ('Video', 'native_amiga_aga_test.c' if aga else 'native_amiga_rtg_display_test.c')):
+            check_object, diagnostics = compile_source(ROOT / 'tools/native' / source)
+            (obj / f'{name.lower()}-compile.log').write_text(diagnostics)
+            platform_audits[name] = audit_math([check_object])
+            binary = output / f'FA18-{label}-{name}Check-{AMIGA_RTG_VERSION}'
+            entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
+            check_link = [str(check_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
+            tested = subprocess.run(check_link + ['-o=' + str(binary)],
+                                    cwd=ROOT, env=env, capture_output=True, text=True)
+            (obj / f'{name.lower()}-link.log').write_text(tested.stdout + tested.stderr)
+            if tested.returncode or not binary.is_file() or binary.read_bytes()[:4] != bytes.fromhex('000003f3'):
+                raise SystemExit(f'Cannot link Amiga {name} check:\n' + tested.stdout + tested.stderr)
+            platform_checks[name] = binary
     memory_layout = {path.name: audit_fast_ram(path) for path in
-                     (executable, demo_check, benchmark, display_benchmark, division_check, memory_check, storage_check)
+                     (executable, demo_check, benchmark, display_benchmark, division_check, memory_check, storage_check,
+                      *platform_checks.values())
                      if path is not None}
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
@@ -420,6 +449,7 @@ def main(backend="rtg"):
     shutil.copy2(ROOT / 'src/platform/kalms_c2p/upstream-readme.txt', output / 'Kalms-C2P-ReadMe.txt')
     report = {'version': AMIGA_RTG_VERSION, 'target': f'm68k-amigaos-{cpu}-softfloat-{backend}',
               'compiler_flags': flags,
+              'compiler_overrides': {} if gcc else {'src/data/game_data.c': '-O1; static data only, vbcc IPA workaround'},
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
@@ -445,6 +475,11 @@ def main(backend="rtg"):
     if demo_check:
         report['demo_check'] = {'executable': demo_check.name,
                                 'sha256': hashlib.sha256(demo_check.read_bytes()).hexdigest()}
+    if platform_checks:
+        report['platform_checks'] = {name: {'executable': binary.name,
+                                          'sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
+                                          'arithmetic': platform_audits[name]}
+                                     for name, binary in platform_checks.items()}
     if gcc:
         report['gcc_core'] = {**gcc.identity(), 'layout': gcc_layout,
                               'sources': sum(gcc.uses(source) for source in sources),

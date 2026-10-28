@@ -27,7 +27,7 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
 }
 
 static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
-    ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(record->descriptor);
+    ModelDescriptor *descriptor = placement_model_descriptor(record->descriptor);
     enum PlacementRoutine routine;
     int16_t point[3];
     unsigned i;

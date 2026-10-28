@@ -15,8 +15,7 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "This build needs 32-bit pointers. On Linux configure with -DCMAKE_C_FLAGS=-m32 "
         "(scripts/build_native.py does this); on Windows use a Win32 generator (-A Win32).")
 endif()
-# The placement ordering pass keeps flags in the top bits of a descriptor address (the 68000's were 24-bit), so the
-# image must load low: a position-independent executable (Nix's default) puts it at 0x56000000 and corrupts them.
+# Keep the Linux executable layout stable for retained diagnostic recordings.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_compile_options(-fno-pie)
     add_link_options(-no-pie)

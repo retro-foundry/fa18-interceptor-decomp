@@ -22,7 +22,6 @@
 #include <intuition/intuition.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
-#undef NOTIFY_CODE /* NDK dos/notify.h uses this name for a different ABI. */
 #include "game/globals.h"
 #include <stdarg.h>
 #include <stdio.h>

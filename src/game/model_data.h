@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include "render/render_layouts.h"
 
-typedef struct __attribute__((packed)) ModelData {
+GAME_PACK_BEGIN
+typedef struct GAME_PACKED ModelData {
     int16_t w_C34A50[712];
     uint8_t *p_C34FE0;
     int16_t w_C34FE4[167];
@@ -537,7 +538,7 @@ typedef struct __attribute__((packed)) ModelData {
     int16_t w_C3CEC2[239];
 } ModelData;
 
-typedef struct __attribute__((packed)) ModelData8 {
+typedef struct GAME_PACKED ModelData8 {
     int16_t w_C08718[10];
     ModelBound bound_C0872C;
     int16_t w_C0873C[5];
@@ -571,7 +572,7 @@ typedef struct __attribute__((packed)) ModelData8 {
     int16_t w_C0897E[57];
 } ModelData8;
 
-typedef struct __attribute__((packed)) ModelDataB {
+typedef struct GAME_PACKED ModelDataB {
     int16_t w_C0DB50[10];
     uint8_t *p_C0DB64;
     int16_t w_C0DB68[20];
@@ -607,7 +608,7 @@ typedef struct __attribute__((packed)) ModelDataB {
     int16_t w_C0DD7A[26];
 } ModelDataB;
 
-typedef struct __attribute__((packed)) ModelDataC {
+typedef struct GAME_PACKED ModelDataC {
     int16_t w_C44500[28];
     ModelBound bound_C44538;
     int16_t w_C44548[31];
@@ -774,4 +775,5 @@ typedef struct __attribute__((packed)) ModelDataC {
 /* The first byte of the main model data region, and a game address within it. */
 #define MODEL_DATA_BASE 0xC34A50U
 #define MODEL_AT(address) ((uint8_t *)&native_game_image.model_data + ((address) - MODEL_DATA_BASE))
+GAME_PACK_END
 #endif

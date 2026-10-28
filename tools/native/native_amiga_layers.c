@@ -83,7 +83,7 @@ static int layer(const char *name,unsigned frames,const uint8_t *pixels,int pace
                 if(work==3) {request_cockpit_redraw();draw_panel_frame();draw_panel_image();}
                 else {
                     if(work==4) request_cockpit_redraw();
-                    (void)native_hud_draw((uint16_t)(native_game_image.u58DA.stream_skip+frame));
+                    (void)native_hud_draw((uint16_t)(native_game_image.stream_skip+frame));
                 }
                 native_simulation_time_bind(previous);
             } else if(work==2) step_game();
@@ -171,7 +171,7 @@ static int benchmark_main(int argc,char **argv) {
     /* Both live pages begin empty; only source cockpit/HUD owners paint them. */
     memset(output->pages,0,sizeof output->pages);memset(output->materials,0,sizeof output->materials);
     cockpit_page=native_game_image.draw_page;
-    request_cockpit_redraw();(void)native_hud_draw(native_game_image.u58DA.stream_skip);
+    request_cockpit_redraw();(void)native_hud_draw(native_game_image.stream_skip);
     if(!layer("cockpit-cached-paced",frames,output->pages[cockpit_page],1,0) ||
        !layer("cockpit-art-raw",frames,NULL,0,3) ||
        !layer("cockpit-hud-raw",frames,NULL,0,1) ||

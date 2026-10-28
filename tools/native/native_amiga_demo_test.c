@@ -37,28 +37,28 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
     if(assisted) g->demo_corrections=&corrections;
     native_frontend_start_demo(g);now_us=0;native_clock_set_source(clock_read,NULL);
     unsigned phase=0,pal_phase=0,last_cursor=0,maximum=0,launched=0,hit=0,removed=0,landed=0,stopped=0,ended=0;
-    const gaddr player=CONTROL_RECORDS,missile=CONTROL_RECORDS+512,enemy=CONTROL_RECORDS+512*10;
+    const ControlRecord *player=&native_game_image.control[0],*missile=&native_game_image.control[1],*enemy=&native_game_image.control[10];
     amiga_runtime_memory_lock(1);
     for(unsigned step=1;step<=305*services;++step) {
         now_us=(step/services)*1000000u+(step%services)*1000000u/services;
         phase+=hz;const int due=phase>=services;if(due)phase-=services;
         pal_phase+=50;const int pal=pal_phase>=services;if(pal)pal_phase-=services;
         g->simulation_draw=!catchup || (g->simulation_time.steps+1)%8==0;
-        const unsigned old_enemy=((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w0),old_ground=GAME_REF(Shape_w0_b3_b20_w6E, player)->b3&128;
+        const unsigned old_enemy=((uint16_t)enemy->head),old_ground=player->f02w&128;
         native_frontend_service(g,pal,due,now_us);
         if(pal)native_audio_advance(&g->audio,960,48000);
         const unsigned cursor=native_game_image.playback_bytes-native_game_image.recorder_start;
         if(cursor<=2045 && cursor>maximum)maximum=cursor;
-        if(GAME_REF(Shape_w0, missile)->w0&0x40)launched=1;
-        if(((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w2)&0x1000)hit=1;
-        if(hit && (old_enemy&0x40) && !(((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w0)&0x40))removed=1;
+        if(missile->head&0x40)launched=1;
+        if(((uint16_t)enemy->f02w)&0x1000)hit=1;
+        if(hit && (old_enemy&0x40) && !(((uint16_t)enemy->head)&0x40))removed=1;
         if(cursor>1500 && cursor<=2045) {
-            if(!old_ground && (GAME_REF(Shape_w0_b3_b20_w6E, player)->b3&128)) {
-                assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
+            if(!old_ground && (player->f02w&128)) {
+                assert((player->head&0x40) && !(player->head&0x200) && !(player->status&2));
                 landed=1;
             }
-            if(landed && !GAME_REF(Shape_w0_b3_b20_w6E, player)->w6E) {
-                assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
+            if(landed && !player->speed) {
+                assert((player->head&0x40) && !(player->head&0x200) && !(player->status&2));
                 stopped=1;
             }
         }
@@ -69,7 +69,7 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
         services,hz,catchup,assisted,maximum,launched,hit,removed,landed,stopped,ended,corrections.corrections,
         g->ticks,g->audio.ticks,(unsigned)amiga_runtime_memory_violations());fflush(stdout);
     assert(maximum==2045 && launched && hit && removed && landed && stopped && ended);
-    assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
+    assert((player->head&0x40) && !(player->head&0x200) && !(player->status&2));
     assert(g->ticks==305*50 && g->audio.ticks==305*50);
     assert(!amiga_runtime_memory_violations() && !o->plane_accesses);
     /* The ordinary demo stage can already have begun its next recording. */
@@ -78,12 +78,10 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
     native_frontend_close(g);native_chunky_detach(o);free(w);free(o);free(g);
 }
 int main(int argc,char **argv) {
-    assert((argc==3 || argc==6) && native_file_mkdir(argv[2]));
-    if(argc==6)run(argv[1],argv[2],(unsigned)atoi(argv[3]),(unsigned)atoi(argv[4]),0,atoi(argv[5]));
-    else {
-        const unsigned rates[][2]={{50,25},{60,30},{50,50},{60,60}};
-        for(unsigned i=0;i<4;++i)for(int catchup=0;catchup<2;++catchup)
-            run(argv[1],argv[2],rates[i][0],rates[i][1],catchup,1);
+    if(argc!=6 && argc!=7) {
+        puts("DemoCheck ADF SAVES SERVICE_HZ FLIGHT_HZ ASSISTED [CATCHUP]");return 20;
     }
+    assert(native_file_mkdir(argv[2]));
+    run(argv[1],argv[2],(unsigned)atoi(argv[3]),(unsigned)atoi(argv[4]),argc==7?atoi(argv[6]):0,atoi(argv[5]));
     return 0;
 }

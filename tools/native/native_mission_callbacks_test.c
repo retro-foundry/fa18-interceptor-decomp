@@ -5,12 +5,23 @@
 #include "game/game_image.h"
 #include "game/clock.h"
 #include "platform/runtime_memory.h"
+#ifdef FA18_AMIGA
+#include "render/chunky.h"
+#include "render/widescreen.h"
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef FA18_AMIGA
+static uint32_t now;
+static NativeTimeSample clock_read(void *context) {
+    (void)context;return (NativeTimeSample){now/1000000u,now%1000000u};
+}
+#else
 static uint64_t now;
 static uint64_t clock_read(void *context) {(void)context;return now;}
+#endif
 static unsigned rate,steps,phase,last_stage=~0u,prompts;
 static int held_key;
 static unsigned release_at;
@@ -23,7 +34,12 @@ static void press(NativeFrontend *game,int key) {
     assert(!held_key);held_key=key;release_at=steps+3;event(game,key,1);
 }
 static void tick(NativeFrontend *game,int navigate) {
-    ++steps;now=(uint64_t)steps*1000000/rate;
+    ++steps;
+#ifdef FA18_AMIGA
+    now=(steps/rate)*1000000u+(steps%rate)*1000000u/rate;
+#else
+    now=(uint64_t)steps*1000000/rate;
+#endif
     if(held_key && steps>=release_at) {event(game,held_key,0);held_key=0;}
     phase+=50;const int pal=phase>=rate;if(pal) phase-=rate;
     native_frontend_service(game,pal,1,now);
@@ -49,6 +65,11 @@ int main(int argc,char **argv) {
     keys=fopen(argv[6],"w");assert(keys);fputs("E9K_INPUT_V1\n",keys);
     NativeFrontend *game=calloc(1,sizeof *game);assert(game);char error[256];
     assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
+#ifdef FA18_AMIGA
+    NativeChunky *indexed=calloc(1,sizeof *indexed);
+    NativeWidescreen *canvas=calloc(1,sizeof *canvas);assert(indexed && canvas);
+    native_chunky_attach(game,indexed,canvas,game);indexed->defer_publication=1;
+#endif
     assert(native_game_image.player_log->started);
     native_simulation_time_init(&game->simulation_time,rate);
     game->flight_cadence.enabled=1;game->simulation_draw=1;
@@ -74,5 +95,12 @@ int main(int argc,char **argv) {
     assert(!amiga_runtime_memory_violations());amiga_runtime_memory_lock(0);
     printf("{\"passed\":true,\"mode\":%u,\"rate\":%u,\"next\":%d,\"prompts\":%u,\"callbacks\":%u}\n",
            mode,rate,next,prompts,game->postflight_callbacks);
-    native_frontend_close(game);free(game);assert(!fclose(keys));return 0;
+#ifdef FA18_AMIGA
+    assert(!indexed->plane_accesses);
+#endif
+    native_frontend_close(game);
+#ifdef FA18_AMIGA
+    native_chunky_detach(indexed);free(canvas);free(indexed);
+#endif
+    free(game);assert(!fclose(keys));return 0;
 }

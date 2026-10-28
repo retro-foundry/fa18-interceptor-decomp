@@ -39,7 +39,7 @@
 #include "game/stream.h"
 
 #define MODEL_FRAME (((uint8_t *)(native_storage_buffers + NATIVE_SCENE_MODEL_FRAME)))
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* C1F000's remaining hull rotations have no callbacks after the first
  * vertex/marker gate. Retain that first vertex and all source writes, then
  * reuse only exact remaining inputs, matrices, shift and placement values.
@@ -253,7 +253,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
 static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     RecordTransformCache *prepared=NULL;
 #endif
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
@@ -329,13 +329,13 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
                 native_game_image.target_mark.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
             }
             if(first && (int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(reject_first))>1 && !first_visible((Point3 *)output)) return 0;
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
             if(first && record_transform_begin(input,output+6,cache_words+6*cached,record,frame_bytes,
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
 #endif
             output+=6;
         } else if(--extra<=0) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
             record_transform_finish(prepared,record);
 #endif
             return 1;

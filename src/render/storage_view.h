@@ -2,7 +2,7 @@
 #define FA18_RENDER_STORAGE_VIEW_H
 #include "game/storage.h"
 
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 extern uint8_t *native_storage_source;
 /* Keep live byte views of complete source or ordinary CPU ranges in the
  * caller. Empty, invalid and indexed-owner ranges retain the checked owner. */

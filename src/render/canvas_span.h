@@ -151,7 +151,7 @@ static inline void native_canvas_map_blocks(uint8_t *p,unsigned blocks,uint32_t 
         :"+a"(p),"+&d"(blocks),"=&d"(word):"d"(keep),"d"(flip):"cc","memory");
 }
 #endif
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Ordinary CPU memory, p aligned to four bytes and words>0. Enter the
  * unrolled body at its remaining-longword offset, then draw complete groups.
  * The end pointer avoids a second live data counter in the row kernels. */
@@ -183,11 +183,11 @@ static inline uint16_t native_canvas_span_pair(uint16_t word,uint32_t keep,uint3
         (uint16_t)((word&(k|(k<<8)))^(f|(f<<8)));
 }
 #endif
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
 static inline __attribute__((always_inline)) void native_canvas_fill_span(uint8_t *,unsigned,uint32_t);
 #endif
 static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
     ink=native_canvas_byte_lanes(ink&255u);
     if(count && ((uintptr_t)p&1u)) {*p++=(uint8_t)ink;--count;}
     if(count>=2 && ((uintptr_t)p&2u)) {native_storage_store16(p,(uint16_t)ink);p+=2;count-=2;}
@@ -209,7 +209,7 @@ static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
 #endif
 }
 static void native_canvas_map_span(uint8_t *p,unsigned count,uint32_t keep,uint32_t flip,int cross) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(cross) {
         while(count && ((uintptr_t)p&3u)) {*p=native_canvas_span_byte(*p,0,0,1);++p;--count;}
         while(count>=4) {

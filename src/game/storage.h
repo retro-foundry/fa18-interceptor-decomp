@@ -52,7 +52,7 @@ static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes
  * Compiler-specific views retain odd-address access and byte-storage aliasing.
  * Indexed components and invalid addresses still use the checked owner. */
 extern uint8_t *native_storage_source;
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Keep the complete source-bank check in callers. The general buffer/owner
  * path stays outside their hot code and retains its original range checks. */
 extern const void *native_data_site;   /* the caller of the last slow-path lookup: reported when a range is invalid */

@@ -57,7 +57,7 @@ static int16_t rounded(int32_t dividend, int16_t divisor, int16_t half) {
     return (int16_t)(q < 0 ? q - 1 : q + 1);
 }
 
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 extern inline __attribute__((always_inline)) ClipPoint clip_crossing(int,ClipPoint,ClipPoint);
 #endif
 ClipPoint clip_crossing(int stage, ClipPoint prev, ClipPoint cur) {
@@ -86,11 +86,11 @@ ClipPoint clip_crossing(int stage, ClipPoint prev, ClipPoint cur) {
  * These views share the original live state bytes for this invocation. */
 typedef struct {
     uint8_t *flags,*states,*scratch;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     unsigned writes;
 #endif
 } ClipAccess;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 #define CLIP_NOTE(view,bits) ((view)->writes|=(bits))
 #else
 #define CLIP_NOTE(view,bits) ((void)0)
@@ -123,7 +123,7 @@ static ClipAccess clip_access(void) {
     next(view,p,out); \
     ++view->flags[4+(stage)]; \
 } while(0)
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 static inline __attribute__((always_inline)) void clip_x_negative(ClipAccess *,ClipPoint,ClipOutput *);
 static inline __attribute__((always_inline)) void clip_x_positive(ClipAccess *,ClipPoint,ClipOutput *);
 static inline __attribute__((always_inline)) void clip_y_negative(ClipAccess *,ClipPoint,ClipOutput *);
@@ -215,7 +215,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
     return 1;
 }
 
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* The canvas has already shifted/projected these exact input vertices.
  * No source stage crosses when all coordinates are inside the four planes.
  * Preserve each stage's final tuples, flags, output and retained high word. */
@@ -335,7 +335,7 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     return 1;
 }
 
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Reuse C2469E's pure geometry preparation, never its drawing. The complete
  * raw input header/tuple key retains signed shifts and word overflow. Four
  * streaming planes emit at most 16*n+15 vertices: n<=15 keeps every possible
@@ -415,7 +415,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         NativeChunky *chunky=native_chunky_current();
         if(chunky) ++chunky->semantic_only;
         native_canvas_bind(NULL);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         const int canonical=reuse_projection(canvas,model_carry)?1:clip_and_draw_polygon_retained(model_carry);
 #else
         const int canonical=clip_and_draw_polygon_retained(model_carry);
@@ -430,7 +430,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     }
     ClipAccess access=clip_access();
     int prepared;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     ClipPreparation *entry=clip_preparation((unsigned)count,model_carry);
     if(entry && clip_prepared_matches(entry,(unsigned)count,model_carry)) {
         clip_prepared_restore(entry,&access,model_carry);prepared=entry->draw;
@@ -439,7 +439,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     {
         ClipOutput out={.model_carry=model_carry,.first_stage=CLIP_Y_NEG};
         prepared=prepare_clipped_polygon(shift,count,&access,&out);
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         if(entry)clip_prepared_save(entry,(unsigned)count,&access,&out,prepared);
 #endif
     }

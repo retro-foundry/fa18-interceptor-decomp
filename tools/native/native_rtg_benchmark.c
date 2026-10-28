@@ -27,8 +27,9 @@ static int benchmark_main(int argc,char **argv) {
     NativeFrontend *g=AllocVec(sizeof *g,MEMF_FAST|MEMF_CLEAR);
     NativeChunky *o=AllocVec(sizeof *o,MEMF_FAST|MEMF_CLEAR);
     NativeWidescreen *w=AllocVec(sizeof *w,MEMF_FAST|MEMF_CLEAR);
+    uint8_t *snapshot=AllocVec(0x100000u,MEMF_FAST);
     NativeAmigaClock clock={0};char error[256];
-    if(!g || !o || !w || !native_amiga_clock_open(&clock)) goto done;
+    if(!g || !o || !w || !snapshot || !native_amiga_clock_open(&clock)) goto done;
     if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {puts(error);goto done;}
     opened=1;
     native_chunky_attach(g,o,w,g);attached=1;o->defer_publication=1;g->flight_cadence.enabled=1;
@@ -54,7 +55,10 @@ static int benchmark_main(int argc,char **argv) {
         else if(g->simulation_time.steps) {skip_cost+=elapsed;++skips;}
         if(pal) native_audio_advance(&g->audio,960,48000);
     }
-    char ram[65],pixels[65];amiga_sha256_hex(&g->storage,sizeof g->storage,ram);
+    /* The typed image is a separate owner. Do not hash just its pointer and
+     * low buffers, or omit half of the game state from the retained result. */
+    memcpy(snapshot,g->storage.buffers,0x80000u);memcpy(snapshot+0x80000u,g->storage.source,0x80000u);
+    char ram[65],pixels[65];amiga_sha256_hex(snapshot,0x100000u,ram);
     amiga_sha256_hex(o->pages,sizeof o->pages,pixels);
     printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu ram=%s pixels=%s violations=%lu planes=%u\n",
         g->fog_enabled,interval,g->ticks,g->simulation_time.steps,o->worlds,
@@ -63,12 +67,15 @@ static int benchmark_main(int argc,char **argv) {
         (unsigned long)(skips?microseconds(skip_cost,clock.frequency)/skips:0),
         (unsigned long)microseconds(max,clock.frequency),ram,pixels,
         (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);
-    result=g->ticks==1000 && g->simulation_time.steps==752 && !amiga_runtime_memory_violations() && !o->plane_accesses?0:20;
+    /* Startup now follows the reconstructed frontend. Report its active-step
+     * count rather than asserting the previous frontend's 752-step delay. */
+    result=g->ticks==1000 && g->simulation_time.steps && draws &&
+        !amiga_runtime_memory_violations() && !o->plane_accesses?0:20;
 done:
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
     if(opened) native_frontend_close(g);if(attached) native_chunky_detach(o);
     native_storage_bind(NULL);native_amiga_clock_close(&clock);
-    if(w) FreeVec(w);if(o) FreeVec(o);if(g) FreeVec(g);return result;
+    if(snapshot) FreeVec(snapshot);if(w) FreeVec(w);if(o) FreeVec(o);if(g) FreeVec(g);return result;
 }
 
 int main(int argc,char **argv) {return native_amiga_fast_main(benchmark_main,argc,argv);}

@@ -64,7 +64,7 @@ for i in range(219):
 
 out = open(sys.argv[3], 'w')
 out.write('/* The model data, extracted by tools/native/extract_model_data.py: words, address cells and ModelBound bytes. */\n')
-out.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n#include "render/render_layouts.h"\n\n')
+out.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n#include "render/render_layouts.h"\n\nGAME_PACK_BEGIN\n')
 for suffix, FIRST, END in REGIONS:
     segments = []   # (offset, kind, size)
     o = FIRST
@@ -100,7 +100,7 @@ for suffix, FIRST, END in REGIONS:
             continue
         merged.append(segments[k]); k += 1
     segments = merged
-    out.write('typedef struct __attribute__((packed)) ModelData%s {\n' % suffix)
+    out.write('typedef struct GAME_PACKED ModelData%s {\n' % suffix)
     for off, kind, size in segments:
         name = '%s_%05X' % (kind, BASE + off)
         if kind == 'w':
@@ -116,4 +116,4 @@ for suffix, FIRST, END in REGIONS:
 out.write('/* The first byte of the main model data region, and a game address within it. */\n')
 out.write('#define MODEL_DATA_BASE 0x%06XU\n' % (BASE + REGIONS[0][1]))
 out.write('#define MODEL_AT(address) ((uint8_t *)&native_game_image.model_data + ((address) - MODEL_DATA_BASE))\n')
-out.write('#endif\n')
+out.write('GAME_PACK_END\n#endif\n')

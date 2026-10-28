@@ -23,10 +23,19 @@
 typedef struct { int16_t x, y, z; } Vertex;
 
 /* The model frame is native scratch handed in by the caller; `frame` is its base and the offsets below are signed. */
+#if defined(FA18_AMIGA)
+/* Native scratch values on 020+: use the existing unaligned word/long views.
+ * Fixed-size memcpy calls otherwise enter Exec CopyMem for every frame field. */
+static int16_t frame_w(const uint8_t *frame, int off) { return (int16_t)native_storage_load16(frame+off); }
+static int32_t frame_l(const uint8_t *frame, int off) { return (int32_t)native_storage_load32(frame+off); }
+static void frame_store_w(uint8_t *frame, int off, uint16_t v) { native_storage_store16(frame+off,v); }
+static void frame_store_l(uint8_t *frame, int off, uint32_t v) { native_storage_store32(frame+off,v); }
+#else
 static int16_t frame_w(const uint8_t *frame, int off) { int16_t v; memcpy(&v, frame + off, sizeof v); return v; }
 static int32_t frame_l(const uint8_t *frame, int off) { int32_t v; memcpy(&v, frame + off, sizeof v); return v; }
 static void frame_store_w(uint8_t *frame, int off, uint16_t v) { memcpy(frame + off, &v, sizeof v); }
 static void frame_store_l(uint8_t *frame, int off, uint32_t v) { memcpy(frame + off, &v, sizeof v); }
+#endif
 
 
 /* C203D0/C20592 reject their whole command from the second workspace

@@ -172,6 +172,22 @@ With `--gcc-root`, the arithmetic check also builds
 `FA18-RTG-040-StorageCheck-0.9.2` to exercise the GCC scalar-access instructions,
 including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
+Add `--platform-check` to build `ClockCheck`, `VideoCheck` and `RouteCheck`
+for the selected target, for example `FA18-RTG-040-ClockCheck-0.9.2`.
+ClockCheck checks timer carry/wrap, the actual callback ABI, packed record
+layouts and placement descriptors with sorting flags. VideoCheck compares
+RTG pixel readback or AGA C2P output, palette transitions and repeated
+open/close cycles. RouteCheck accepts `ADF SAVES SERVICE_HZ MODE NEXT KEYS`,
+using an existing earned pilot log to check mission selection, briefing,
+flight entry and Shift+Escape return. Use a separate save directory per case.
+Build `--demo-check` for the complete recording check; its arguments are
+`ADF SAVES SERVICE_HZ FLIGHT_HZ ASSISTED [CATCHUP]`.
+
+The typed image uses standard tagged structs and scoped vbcc record packing;
+compile-time size/offset assertions also run on the actual target compiler.
+Only its static data initializer uses `-O1` to avoid a vbcc optimizer crash.
+Game code retains `-O3 -speed`; each build report records that exception.
+
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
 `vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.2`, `StartAGA060` and
 `StartDemoAGA060` to the same directory without replacing the RTG executable

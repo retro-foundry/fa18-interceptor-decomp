@@ -8,6 +8,7 @@
 /* A 64-byte voice: a sample, its length, 16.16 period and volume, repeat
  * counts, slides and the voice program that steps it (audio/sound.h names
  * the offsets). */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED Voice {
     uint32_t sample; /* +00 */
     uint32_t length; /* +04 */
@@ -62,4 +63,5 @@ GAME_FIELD_AT(ChannelRecord, registers, registers, 0x00);
 GAME_FIELD_AT(ChannelRecord, slot, slot, 0x04);
 GAME_FIELD_AT(ChannelRecord, interrupt_set, interrupt_set, 0x14);
 
+GAME_PACK_END
 #endif

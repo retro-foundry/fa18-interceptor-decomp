@@ -115,7 +115,7 @@ fill:
         native_game_image.poly_max_y = maxy;
         native_game_image.poly_plane_bits = native_game_image.current_colour;
         native_game_image.poly_edges_left = (int16_t)(count - 1);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         NativeChunky *chunky=native_chunky_current();
         if(count>=3 && chunky && chunky->semantic_only) {
             /* Suppressed raster edges only prepare a local LineSetup. The
@@ -158,7 +158,7 @@ void draw_polygon(void) {
     uint8_t planes;
 
     if (prepare_polygon()) return;
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) {
         extern uint8_t *native_storage_source;

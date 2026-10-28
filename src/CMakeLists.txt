@@ -44,6 +44,14 @@ if(NOT MSVC)
 endif()
 set_property(TARGET fa18_preview_atmosphere PROPERTY FOLDER "Tools")
 if(BUILD_TESTING)
+    add_executable(fa18_native_amiga_clock_test ../tools/native/native_amiga_clock_test.c
+        game/clock.c menu/menu_time_sample.c data/game_data.c)
+    target_include_directories(fa18_native_amiga_clock_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(fa18_native_amiga_clock_test PRIVATE FA18_AMIGA FA18_NATIVE _CRT_SECURE_NO_WARNINGS)
+    add_test(NAME fa18_native_amiga_clock COMMAND fa18_native_amiga_clock_test)
+    add_executable(fa18_native_amiga_sort_test ../tools/native/native_amiga_sort_test.c)
+    target_link_libraries(fa18_native_amiga_sort_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_amiga_sort COMMAND fa18_native_amiga_sort_test)
     add_executable(fa18_native_record_view_reset_test ../tools/native/native_record_view_reset_test.c)
     target_link_libraries(fa18_native_record_view_reset_test PRIVATE fa18_native_runtime)
     if(EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
@@ -253,8 +261,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     if(FA18_COMPACT_VIDEO)
         add_executable(fa18_native_amiga_demo_test ../tools/native/native_amiga_demo_test.c)
         target_link_libraries(fa18_native_amiga_demo_test PRIVATE fa18_native_runtime)
-        add_test(NAME fa18_native_amiga_demo COMMAND fa18_native_amiga_demo_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/amiga-demo)
+        add_test(NAME fa18_native_amiga_demo COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/check_amiga_demo.py
+            --runner $<TARGET_FILE:fa18_native_amiga_demo_test>
+            --adf ${game_disk} --output ${CMAKE_CURRENT_BINARY_DIR}/amiga-demo)
     endif()
     add_test(NAME fa18_native_gun_escort COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/check_desktop_mission_regression.py

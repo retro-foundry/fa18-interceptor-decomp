@@ -7,6 +7,7 @@
  * host's order while the game runs; the swap is its own inverse, applied when
  * the record is read from and written to a file. Bytes are unaffected. */
 /* The 78-byte pilot log, as the game works on it (word and long fields in host order; see below). */
+GAME_PACK_BEGIN
 typedef struct GAME_PACKED PlayerLog {
     uint16_t started;                 /* +00: set to 1 when a flight is recorded; zero for a fresh log */
     uint16_t grade;                   /* +02: the grade of the last flight (refresh_postflight_grade) */
@@ -56,4 +57,5 @@ static inline void native_player_log_swap(uint8_t *log) {
     (void)log;
 #endif
 }
+GAME_PACK_END
 #endif

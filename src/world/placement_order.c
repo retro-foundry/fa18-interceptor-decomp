@@ -87,7 +87,7 @@ static int outside(OrderPoint value, OrderPoint origin, int32_t limit) {
 }
 
 static int eligible_reference(PlacementEntry *entry) {
-    ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->descriptor);
+    ModelDescriptor *descriptor = placement_model_descriptor(entry->descriptor);
     int32_t flags = (int32_t)(uintptr_t)descriptor->data;
     int16_t at;
     uint8_t attribute;
@@ -238,7 +238,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         /* These special paths retain only the adjusted words. */
         candidate.x = add16(candidate.x, cell_step(sub16(record->cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(record->cell_z & 255u, row)));
-        descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->descriptor);
+        descriptor = placement_model_descriptor(reference_entry->descriptor);
         faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
         height = (int32_t)long_at(faces + 2);
         if ((head & 0x40u) || (record->state & 0xC0u)) {
@@ -252,7 +252,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
             if (!(head & 0x40u)) { native_game_image.error_code = 0x22; fault_hook(); return FRONT; }
         }
     } else candidate = position(entry, column, row, 1);
-    descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->descriptor);
+    descriptor = placement_model_descriptor(reference_entry->descriptor);
     faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
     header = (uint16_t)*(const GameWord *)faces; faces += 2;
     if ((int16_t)header >= 0) {

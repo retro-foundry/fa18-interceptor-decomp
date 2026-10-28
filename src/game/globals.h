@@ -94,7 +94,7 @@
 
 /* ---- notifications ($C11B44) ----------------------------------------------- */
 #define NOTIFY_COUNTDOWN   0xC45890u /* byte: 8..1 cadence counter */
-#define NOTIFY_CODE        0xC4588Eu /* byte: code for this step ($86, $06, $04 or 0) */
+#define NOTIFICATION_STEP_CODE 0xC4588Eu /* byte: code for this step ($86, $06, $04 or 0); NOTIFY_CODE belongs to the AmigaOS NDK */
 
 /* ---- renderer spans ($C310E2) ----------------------------------------------- */
 #define SPAN_ORIGIN        0xC45986u /* word: added to a span position (default $32) */

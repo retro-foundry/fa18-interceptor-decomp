@@ -6,8 +6,21 @@
 #include "game/game_image.h"
 
 static unsigned clock_ticks;
+#ifdef FA18_AMIGA
+static NativeTimeSample clock_base;
+void native_clock_set_base(uint32_t seconds,uint32_t microseconds) {
+    clock_base=(NativeTimeSample){seconds+microseconds/1000000u,microseconds%1000000u};
+}
+static NativeTimeSample pal_time(void) {
+    NativeTimeSample sample={clock_base.seconds+clock_ticks/50u,
+                            clock_base.microseconds+(clock_ticks%50u)*20000u};
+    if(sample.microseconds>=1000000u) {++sample.seconds;sample.microseconds-=1000000u;}
+    return sample;
+}
+#else
 static uint64_t clock_base;   /* lockstep: the original's time at tick 0, in microseconds */
 void native_clock_set_base(uint64_t microseconds) { clock_base=microseconds; }
+#endif
 static uint32_t clock_now_seconds,clock_now_fraction;static int clock_now_valid;   /* lockstep: the original's own reading (its raw fields), until the next one */
 void native_clock_set_now(uint32_t seconds,uint32_t fraction) { clock_now_seconds=seconds;clock_now_fraction=fraction;clock_now_valid=1; }
 /* The reading the original's timer pass began with (the main-loop timers sample once before waiting and again while waiting). */
@@ -24,7 +37,7 @@ void native_clock_set(unsigned pal_ticks) { clock_ticks=pal_ticks; }
 void native_clock_request(void) {
 #ifdef FA18_AMIGA
     const NativeTimeSample sample=(clock_in_begin&&clock_begin_valid)?(NativeTimeSample){clock_begin_seconds,clock_begin_fraction}:clock_now_valid?(NativeTimeSample){clock_now_seconds,clock_now_fraction}:clock_read?clock_read(clock_context):
-        (NativeTimeSample){(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)/1000000u),(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)%1000000u)};
+        pal_time();
     native_game_image.menu_time_request_20 = sample.seconds;
     native_game_image.menu_time_request_24 = sample.microseconds;
     const uint32_t micros=sample.seconds*1000000u+sample.microseconds;

@@ -3,7 +3,7 @@
 #include "game/game_image.h"
 #include <stdint.h>
 
-GameImage native_game_image __attribute__((aligned(4))) = {
+GameImage native_game_image GAME_ALIGNED(4) = {
     .audio_allocation_map = {15},
     .audio_port_name = "abcdefg",
     .audio_device_name = "audio.device",

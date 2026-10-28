@@ -21,9 +21,8 @@
     struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
 
 
-struct GameImage {
-    GameData;   /* anonymous: the game's variables and tables are members of the image itself */
-};
+/* game_vars.h defines this tag directly; GameData remains its layout alias.
+ * No anonymous typedef-member extension is required by the target compiler. */
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(struct GameImage) == 0x80000);
 
 /* A control record's game address (CONTROL_RECORDS + n * 0x200); a null pointer is address 0. */

@@ -1,5 +1,5 @@
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-/* The 040 canvas uses its measured native divide path. Other modules keep
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+/* The GCC canvas uses its native divide path. Other modules keep
  * their reciprocal arithmetic. */
 #define FA18_CANVAS_NATIVE_DIVIDE 1
 #endif
@@ -36,7 +36,7 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
 }
 
 /* Only RTG-040 adds a prepared-material parameter to these private calls. */
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 #define CANVAS_PREPARED_PARAMETER ,int prepared_materials
 #define CANVAS_PREPARED_ARG(value) ,value
 #else
@@ -48,7 +48,7 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
  * the complete shifted CLIP_INPUT tuple sequence used by crossing/project_ratio.
  * Replaying only the written scratch prefixes preserves later source owners
  * (including reuse_projection), and leaves old suffix/intersection bytes alone. */
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 enum { CANVAS_GEOMETRY_ENTRIES=128,CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
 typedef struct {uint16_t first,count;} CanvasGeometrySpan;
 typedef struct {
@@ -129,7 +129,7 @@ static int polygon_colours(uint8_t colours[16]) {
         colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
     return 0;
 }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* The unfogged span kernels need only this affine colour operation. Build
  * the sixteen-entry map only if a general per-pixel walk is required. */
 static inline __attribute__((always_inline)) int polygon_masks(uint32_t *keep,uint32_t *flip) {
@@ -197,7 +197,7 @@ static int paired_rows(NativeCanvasScratch *s,unsigned edge_count,int first_y,in
     }
     return 1;
 }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* paired_rows has already proved at most two crossings on each row.
  * Keep unfogged spans independent of the atmosphere/per-pixel branches. */
 static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
@@ -228,7 +228,7 @@ static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
 #endif
 
 
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 typedef struct {int last;uint32_t x,step,error,part,limit,direction;} CanvasScanEdge;
 static inline __attribute__((always_inline)) void scan_edge_start(CanvasScanEdge *to,const NativeCanvasEdge *edge) {
     const int negative=edge->negative^edge->descending;
@@ -416,7 +416,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     int cross=0,solid=!w->atmosphere.active;
     uint32_t keep=0,flip=0;
     const int deferred_colours=!w->raster_suppressed && !w->atmosphere.active;
@@ -493,7 +493,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     }
     /* Three scratch words per row fit the compact RTG canvas. Larger or
      * multi-crossing polygons retain the original general scan. */
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
        scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
            solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn,geometry,(unsigned)height,count))return drawn;
@@ -502,12 +502,12 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(paired && !w->atmosphere.active)
         return paired_spans(pixels,w->width,s->intersections,first_y,last_y,subpixel,
             solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross);
 #endif
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(deferred_colours) for(unsigned i=0;i<16;++i)
         colours[i]=native_canvas_span_byte((uint8_t)i,keep,flip,cross);
 #endif
@@ -592,7 +592,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
     const unsigned count=native_game_image.clip_input.count,shift=native_game_image.clip_input.shift&63u;
     if(count<3) return 0;
     if(count>NATIVE_CANVAS_VERTICES) abort();
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(native_material_owner) {
         uint32_t keep,flip;
         if(w!=native_material_owner || !prepared_materials || !subpixel ||
@@ -607,7 +607,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
         s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->y<<shift);
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->z<<shift);
     }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     CanvasGeometry *geometry=NULL;
     if(geometry_eligible(w,pixels,count)) {
         geometry=geometry_entry(w,count,subpixel);geometry_busy=1;
@@ -636,7 +636,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
         previous=current;
     }
     if(size<3) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         if(geometry)geometry_busy=0;
 #endif
         return 0;
@@ -655,7 +655,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
     }
     ++w->polygons;
     const int result=fill(w,pixels,size,subpixel CANVAS_PREPARED_ARG(prepared_materials) CANVAS_GEOMETRY_ARG(geometry));
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(geometry)geometry_busy=0;
 #endif
     return result;
@@ -666,7 +666,7 @@ int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
 int native_canvas_terrain_input(NativeWidescreen *w,uint8_t *pixels) {
     return canvas_input(w,pixels,1 CANVAS_PREPARED_ARG(0));
 }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 int native_canvas_terrain_input_prepared(NativeWidescreen *w,uint8_t *pixels) {
     return canvas_input(w,pixels,1,1);
 }
@@ -692,7 +692,7 @@ int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16
     native_atmosphere_primitive(&active->atmosphere,x,y,z);
     *sx=(int16_t)px;*sy=(int16_t)py;return 1;
 }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* The complete adjusted line is inside the image. Retain its exact rational
  * phase while walking its pixels by the two constant byte strides. */
 static inline __attribute__((always_inline)) void visible_line_pixels(uint8_t *p,unsigned dots,
@@ -747,7 +747,7 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     int x=(int)(x0+xstep*(major_x?first:offset));
     int y=(int)(y0+ystep*(major_x?offset:first));
     const unsigned image_height=native_canvas_height(w);
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     const uintptr_t output=(uintptr_t)pixels,owner=(uintptr_t)w;
     const unsigned image_bytes=w->width*image_height;
     const int independent=pixels==w->indices || (output>=owner?

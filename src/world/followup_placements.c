@@ -108,7 +108,7 @@ static void alternate_records(const FollowupPlacementHooks *h) {
         unsigned i;
 if (header==0xffffu) return;
         native_game_image.header_byte = (uint8_t)header; native_game_image.bound_shift = header&15u;
-        e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
+        e.descriptor=(uint8_t *)placement_model_descriptor(((PlacementEntry *)record)->descriptor); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const ModelDescriptor *alternate_ref = (const ModelDescriptor *)e.descriptor;
         if ((int32_t)alternate_ref->routine<0 ||
             (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.l[1])<-0x400000)) goto advance;

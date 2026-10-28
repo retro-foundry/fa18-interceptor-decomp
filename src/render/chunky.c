@@ -193,7 +193,7 @@ int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned 
     if(changed) native_chunky_changed(active,page);
     return 1;
 }
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Resolve the component once for the complete three-pixel glyph. Preserve
  * each original row's changed publication and every covered material byte. */
 int native_chunky_glyph3(const uint8_t *glyph,uint8_t *dest,int shift,int rows,int clear,int inverse) {
