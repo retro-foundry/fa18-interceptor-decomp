@@ -20,7 +20,7 @@ index 0b58dde..91d25bc 100644
          result.value=(uint32_t)prepare_full_display_selection();
          result.owner_finished=1; break; /* C0DA90/C0DA9C: both unlink C0EFD4. */
 diff --git a/src/world/scene_placements.c b/src/world/scene_placements.c
-index aec085b..7b58b26 100644
+index 7b7c7f0..517ef09 100644
 --- a/src/world/scene_placements.c
 +++ b/src/world/scene_placements.c
 @@ -1,5 +1,12 @@
@@ -88,7 +88,7 @@ index aec085b..7b58b26 100644
 +        double m[3][3], v[3]={model_view.x,model_view.y,model_view.z}, w[3], det; int i,j;
 +        if(model_view.index<0) return;
 +        view_here=1; saved_matrix=native_game_image.view_angle_matrix;
-+        record->descriptor=(uint32_t)(uintptr_t)&native_game_image.model_descriptors[model_view.index];
++        record->descriptor=placement_model_address(&native_game_image.model_descriptors[model_view.index]);
 +        {   /* turn the model by yaw about the vertical world axis, then pitch and roll */
 +            const double rad=3.14159265358979/180, cy=cos(model_view.yaw*rad), sy=sin(model_view.yaw*rad), cp=cos(model_view.pitch*rad), sp=sin(model_view.pitch*rad), cr=cos(model_view.roll*rad), sr=sin(model_view.roll*rad);
 +            const double yaw[3][3]={{cy,0,-sy},{0,1,0},{sy,0,cy}}, pitch[3][3]={{1,0,0},{0,cp,-sp},{0,sp,cp}}, roll[3][3]={{cr,-sr,0},{sr,cr,0},{0,0,1}};
@@ -112,7 +112,7 @@ index aec085b..7b58b26 100644
 +        header=(uint16_t)((header&~15u)|((unsigned)model_view.shift&15u));
 +        saved_zoom=native_game_image.zoom_scale; saved_list=*(GameWord *)&native_game_image.alternate_list; native_game_image.zoom_scale=0; *(GameWord *)&native_game_image.alternate_list=-1;
 +    }
-     ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(record->descriptor);
+     ModelDescriptor *descriptor = placement_model_descriptor(record->descriptor);
      enum PlacementRoutine routine;
      int16_t point[3];
 @@ -94,16 +171,18 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
