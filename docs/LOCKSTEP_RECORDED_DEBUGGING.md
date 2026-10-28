@@ -534,3 +534,16 @@ The other recordings (run with `--menu`, zeroed build against the same build wit
 info-page path reading and writing all 594 bytes at $C3FDAE (the date line's ", 1994" tail and the first message strings); that
 blob is now `message_strings_early` and keeps its bytes (2353 and 3652 again). `menu_k3m` (a dump-range recording) does not replay
 with these arguments in either build.
+
+## The message text stream is typed (2026-10-28)
+
+`menu_selector_texts`, `challenge_text` and `challenge_text_218` were three pieces of one stream of message texts
+($C3EE30..$C3F558, with the flight log message continuing in the `log_text_*` fields). The format, read off the sequencer
+(`advance_main_loop_message_sequence`): a message is a row byte and a signed column byte (the origin is row * 40 + column), then
+lines of (flags, colour, characters, NUL, wait), then a byte with bit 7 set ends it. $FF is the usual end; a message followed
+directly by one whose row is >= $80 (the "8 ... FLIGHT LOG STATISTICS" menu entry before "ESC ... RESTARTS") has none. Bit 0 of
+flags selects the typed-code mode, the low nibble of the colour byte is the pace. The stream parses to 35 messages and one stray
+$FF (before the "select your free flight" message, which the directory also addresses at +1), and rebuilding the bytes from the parse
+reproduces them exactly, so the types are `struct { row; column; MSG_LINE(n) line0..; end; } message_<first words>` with the text
+length per line in the type. Callers: `frontend.c` writes the callsign into `message_welcome_continuing.line0.text[8..]`, `countercode.c`
+the four code digits into `message_cracked_by_a_ha.line0.text[29..32]`.

@@ -165,7 +165,7 @@ void native_frontend_enlist(NativeFrontend *game) {
     PlayerLog *const log = native_game_image.player_log;
     select_screen(game,NATIVE_ENLISTMENT,log->enlistments?2:1,0);
     if(log->enlistments) for(unsigned i=0;i<24 && log->callsign[i];++i)
-        ((uint8_t *)native_game_image.challenge_text_218)[i] = log->callsign[i];
+        native_game_image.message_welcome_continuing.line0.text[8+i] = (char)log->callsign[i];   /* after "WELCOME " */
     game->name_finished=0;
     game->enlist_done = 0;
 }

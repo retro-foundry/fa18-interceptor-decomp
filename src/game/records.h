@@ -317,6 +317,9 @@ GAME_FIELD_AT(GroundPoint, z, z, 0x02);
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
 typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
+/* One line of a message text: its flags and colour, the characters with the NUL that ends them, and the wait byte that follows. */
+#define MSG_LINE(chars) struct GAME_PACKED { uint8_t flags; uint8_t colour; char text[(chars) + 1]; uint8_t wait; }
+
 /* A message-table entry (cockpit/message_line.c, game/messages.c): a flag byte (the low six bits are the display time, bit 6 and
  * bit 7 mark how it is shown), the 26 characters of its line and the sound to play. */
 typedef struct GAME_PACKED MessageEntry {

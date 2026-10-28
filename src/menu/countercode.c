@@ -61,7 +61,7 @@ void generate_countercode(void) {
     const uint16_t answer=wheel_answer();
     native_game_image.message_buffer_space = (uint8_t)(native_game_image.wheel_length+3u);
     native_game_image.challenge[1] = (uint8_t)native_game_image.wheel_b; /* the wheel may have changed the second nibble */
-    for(unsigned i=0;i<4;++i) native_game_image.challenge_text[i] = digit(native_game_image.challenge[i]);
+    for(unsigned i=0;i<4;++i) native_game_image.message_cracked_by_a_ha.line0.text[29+i] = (char)digit(native_game_image.challenge[i]);   /* the four digits after "CRACKED BY A-HA" */
     uint8_t *out = native_game_image.expected_code;
     for(int count=(int)native_game_image.wheel_length+2;count>=0;--count)
         (*((uint8_t *)out++)) = digit((uint8_t)((answer>>(3*count))&7u));
