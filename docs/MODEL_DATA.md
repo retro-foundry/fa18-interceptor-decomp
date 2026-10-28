@@ -40,3 +40,17 @@ A model is a self-contained block (the "parameters") that `draw_model` interpret
   so the command streams cannot be walked statically without running them.
 - The lattice-command locals in `DrawFrame` are named from their disassembly only.
 - `visible_count` is read by no routine seen so far.
+
+## Seeing the models
+`tools/native/model_sheet.py` renders every descriptor with the real renderer (the debug-only `FA18_MODEL_VIEW` hook in
+`tools/native/model_view.patch` swaps a descriptor in for the first placement of the demo's carrier scene) and builds contact
+sheets: `docs/images/model_sheet_0.png` (0-54), `_1.png` (55-94), `_2.png` (95-133). Descriptors 0-16 and 26 are aircraft and
+weapons, 8/9/12/30 ships at long range, 48-65 and 89-90 large close-range structures; the rest are mostly ground
+strips that are only slivers from this camera. 17-25, 27-29, 31, 32 and 38 crash or draw nothing in that scene.
+
+`model_sheet.py --turntable` also renders each drawable descriptor at yaw 0-315 in 45 degree steps and pitch +-45
+(`docs/images/model_turntable_0..9.png`, 12 descriptors a sheet, in index order; orange tiles are renders where the demo
+scene crashed at that angle). `FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL` turns the model about the world axes by multiplying the
+scene's view matrix, `FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT` sets zoom (Z, and SHIFT as the scale). Aircraft (draw flag 1)
+take their position from the scene's control record, so only zoom and rotation move them; the viewer is a hook in the
+carrier scene, not a standalone mode, so ground-strip models are still only horizon slivers.

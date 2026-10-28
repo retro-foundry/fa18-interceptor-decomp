@@ -1,0 +1,83 @@
+diff --git a/src/world/scene_placements.c b/src/world/scene_placements.c
+index aec085b..6b3b041 100644
+--- a/src/world/scene_placements.c
++++ b/src/world/scene_placements.c
+@@ -1,5 +1,8 @@
+ /* Complete primary/alternate placement traversal, C1CB14-C1CCBA. */
+ #include "world/scene_placements.h"
++#include <stdlib.h>
++#include <stdio.h>
++#include <math.h>
+ #include "game/globals.h"
+ #include "math/fixed_math.h"
+ #include "game/shapes.h"
+@@ -26,7 +29,53 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
+     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
+ }
+ 
++/* Debug model viewer (tools/native/model_sheet.py, docs/MODEL_DATA.md): FA18_MODEL_VIEW=INDEX[,X,Y,Z[,SHIFT]] draws model descriptor INDEX
++ * in place of the first placement of every frame, Z (and X, Y) view units from the camera, with the bound shift SHIFT;
++ * FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL (degrees) turns the model by replacing the view matrix for that one draw. */
++static struct { int parsed, active, index, x, y, z, shift; double yaw, pitch, roll; unsigned visited; } model_view;
++static void model_view_parse(void) {
++    const char *text;
++    if(model_view.parsed) return;
++    model_view.parsed=1; model_view.z=600;
++    text=getenv("FA18_MODEL_VIEW");
++    if(text && sscanf(text,"%d,%d,%d,%d,%d",&model_view.index,&model_view.x,&model_view.y,&model_view.z,&model_view.shift)>=1) model_view.active=1;
++    text=getenv("FA18_MODEL_VIEW_ROT");
++    if(text) sscanf(text,"%lf,%lf,%lf",&model_view.yaw,&model_view.pitch,&model_view.roll);
++}
++static double det3(double t[3][3]) {
++    return t[0][0]*(t[1][1]*t[2][2]-t[1][2]*t[2][1])-t[0][1]*(t[1][0]*t[2][2]-t[1][2]*t[2][0])+t[0][2]*(t[1][0]*t[2][1]-t[1][1]*t[2][0]);
++}
+ static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
++    int saved_zoom=0, saved_list=0, view_here=0;
++    Matrix3 saved_matrix;
++    if(model_view.active) {
++        double m[3][3], v[3]={model_view.x,model_view.y,model_view.z}, w[3], det; int i,j;
++        if(model_view.visited++) return;
++        view_here=1; saved_matrix=native_game_image.view_angle_matrix;
++        record->descriptor=(uint32_t)(uintptr_t)&native_game_image.model_descriptors[model_view.index];
++        {   /* turn the model by yaw about the vertical world axis, then pitch and roll */
++            const double rad=3.14159265358979/180, cy=cos(model_view.yaw*rad), sy=sin(model_view.yaw*rad), cp=cos(model_view.pitch*rad), sp=sin(model_view.pitch*rad), cr=cos(model_view.roll*rad), sr=sin(model_view.roll*rad);
++            const double yaw[3][3]={{cy,0,-sy},{0,1,0},{sy,0,cy}}, pitch[3][3]={{1,0,0},{0,cp,-sp},{0,sp,cp}}, roll[3][3]={{cr,-sr,0},{sr,cr,0},{0,0,1}};
++            double r[3][3], t[3][3]; int k;
++            for(i=0;i<3;++i) for(j=0;j<3;++j) {t[i][j]=0; for(k=0;k<3;++k) t[i][j]+=pitch[i][k]*yaw[k][j];}
++            for(i=0;i<3;++i) for(j=0;j<3;++j) {r[i][j]=0; for(k=0;k<3;++k) r[i][j]+=roll[i][k]*t[k][j];}
++            for(i=0;i<3;++i) for(j=0;j<3;++j) { /* M * R: turn the model in the world, so everything derived from the scene's own matrix stays valid */
++                double sum=0; for(k=0;k<3;++k) sum+=saved_matrix.m[i][k]*r[k][j];
++                native_game_image.view_angle_matrix.m[i][j]=(int16_t)floor(sum+0.5); m[i][j]=sum/256.0;
++            }
++        }
++        det=det3(m); if(det==0) det=1;
++        for(j=0;j<3;++j) { /* the world offset whose view position is v: Cramer's rule */
++            double t[3][3]; int r,c; for(r=0;r<3;++r) for(c=0;c<3;++c) t[r][c]=(c==j)?v[r]:m[r][c];
++            w[j]=det3(t)/det;
++        }
++        record->x=(int16_t)((int32_t)w[0]-((int32_t)native_game_image.target_point.l[0]>>8));
++        record->y=(int16_t)((int32_t)w[1]-((int32_t)native_game_image.target_point.l[1]>>8));
++        record->z=(int16_t)((int32_t)w[2]-((int32_t)native_game_image.target_point.l[2]>>8));
++        if(getenv("FA18_MODEL_VIEW_TRACE")) fprintf(stderr,"view %d %d %d -> world %d %d %d record %d %d %d target %d %d %d\n",model_view.x,model_view.y,model_view.z,(int)w[0],(int)w[1],(int)w[2],record->x,record->y,record->z,(int)native_game_image.target_point.l[0],(int)native_game_image.target_point.l[1],(int)native_game_image.target_point.l[2]);
++        header=(uint16_t)((header&~15u)|((unsigned)model_view.shift&15u));
++        saved_zoom=native_game_image.zoom_scale; saved_list=*(GameWord *)&native_game_image.alternate_list; native_game_image.zoom_scale=0; *(GameWord *)&native_game_image.alternate_list=-1;
++    }
+     ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(record->descriptor);
+     enum PlacementRoutine routine;
+     int16_t point[3];
+@@ -94,6 +143,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
+ 
+     {
+         int32_t result = hooks->consume(hooks->context, &call);
++        if(view_here) {native_game_image.zoom_scale=saved_zoom; *(GameWord *)&native_game_image.alternate_list=saved_list; native_game_image.view_angle_matrix=saved_matrix;}
+         uint8_t *base = selected_list();
+         int16_t offset = ((int16_t)native_game_image.hud_line_index);
+         if ((int16_t)result <= 0) result = -1;
+@@ -104,6 +154,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
+ 
+ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
+     int32_t negated;
++    model_view_parse(); model_view.visited=0;
+     int16_t comparison;
+     native_game_image.refresh_alternate = alternate ? 1 : 0;
+     native_game_image.hud_line_index = ((alternate) ? native_game_image.alternate_offset : native_game_image.primary_offset);
