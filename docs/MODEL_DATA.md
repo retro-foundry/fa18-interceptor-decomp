@@ -11,9 +11,9 @@ What `model_data` (and `model_data_8`, `_b`, `_c`) is, as read off the renderer 
   (`p_Cxxxxx`). The pointers are the 4-byte "list entries" of the control programs below that name a sequence elsewhere; the rest
   of the references inside a model are 12-bit word offsets from the model's parameter block.
 - 134 `ModelDescriptor`s (20 bytes at `model_descriptors`, $C22048) say how to draw each object kind: `routine` (the placement routine:
-  $C1ED48 plain model, $C1EE14 and $C1ED4C aircraft, $C096BC and $C096CA records), `data` (the parameter block, the base of every
-  offset in the model), `control_stream` (for most models the same address as `data`), `aux` (the cockpit-view stream of an aircraft)
-  and `faces`.
+  $C1ED48 is the model renderer's alias of $C1EE14, $C1ED4C adds the aircraft view gates in front of it, $C096BC and $C096CA are the
+  high and low ground descriptors), `data` (the parameter block, the base of every offset in the model), `control_stream` (for most
+  models the same address as `data`), `aux` (the cockpit-view stream of an aircraft) and `faces`.
 
 ## What a model is
 A model is a self-contained block (the "parameters") that `draw_model` interprets every frame:

@@ -10,7 +10,7 @@ the model's range; the first gate that fails ends the chain and the word after i
 listed as `distance->+offset` and `distance:b14`; the ending code is shown as `end(code)`."""
 import os, struct, sys
 
-ROUTINES = {0xC1ED48: 'model', 0xC1EE14: 'aircraft', 0xC1ED4C: 'aircraft2', 0xC096BC: 'record', 0xC096CA: 'record2', 0xC1ED3C: 'model2'}
+ROUTINES = {0xC1ED48: 'model', 0xC1EE14: 'model', 0xC1ED4C: 'aircraft', 0xC096BC: 'ground_hi', 0xC096CA: 'ground_lo'}   # C1ED48 aliases C1EE14; C1ED4C adds the aircraft gates; the C096xx ones are the ground descriptors
 
 def main():
     args = sys.argv[1:]
