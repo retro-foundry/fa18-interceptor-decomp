@@ -317,8 +317,17 @@ GAME_FIELD_AT(GroundPoint, z, z, 0x02);
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
 typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
-/* A message-table entry (cockpit/message_line.c, game/messages.c). */
-typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
+/* A message-table entry (cockpit/message_line.c, game/messages.c): a flag byte (the low six bits are the display time, bit 6 and
+ * bit 7 mark how it is shown), the 26 characters of its line and the sound to play. */
+typedef struct GAME_PACKED MessageEntry {
+    uint8_t flags; /* +00 */
+    uint8_t text[26]; /* +01 */
+    uint8_t sound; /* +1B */
+} MessageEntry;
+GAME_RECORD_SIZE(MessageEntry, 0x1C);
+GAME_FIELD_AT(MessageEntry, flags, flags, 0x00);
+GAME_FIELD_AT(MessageEntry, text, text, 0x01);
+GAME_FIELD_AT(MessageEntry, sound, sound, 0x1B);
 /* A 256-byte descriptor packet. */
 typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 

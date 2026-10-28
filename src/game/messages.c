@@ -64,14 +64,14 @@ static uint16_t wanted_message(void) {
 
 /* Load a new entry's flags, sound and time. */
 static void load_message(uint16_t code) {
-    uint8_t *entry = native_game_image.message_table[code & ENTRY].bytes;
+    const MessageEntry *entry = &native_game_image.message_table[code & ENTRY];
 
     native_game_image.message_code = code;
     native_game_image.message_loaded = code;
     clear_bits(((uint16_t *)&native_game_image.message_state), TIMING);
     clear_bits(((uint16_t *)COCKPIT_FLAGS), KEEP_MESSAGE);
-    native_game_image.message_flags_5862 = entry[0];
-    native_game_image.message_sound = entry[0x1B];
+    native_game_image.message_flags_5862 = entry->flags;
+    native_game_image.message_sound = entry->sound;
     native_game_image.mission_flags_b[7] = (uint8_t)(native_game_image.message_flags_5862 & 0x3F);
 }
 
