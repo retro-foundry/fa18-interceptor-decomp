@@ -15,18 +15,18 @@
 #define LINE_LAYOUT  0xC31998u /* small text, 4 pixels a character */
 
 /* Strings in the game, each ending in a zero. */
-#define TEXT_BLANK   native_game_image.text_blank /* 26 spaces */
-#define TEXT_ALT     native_game_image.text_alt /* "ALT:" */
-#define TEXT_HDG     native_game_image.text_hdg /* "HDG:" */
-#define TEXT_SPD     native_game_image.text_spd /* "SPD:" */
-#define TEXT_MIG29   native_game_image.text_mig29
-#define TEXT_MIG25   native_game_image.text_mig25
-#define TEXT_AF1     native_game_image.text_af1
-#define TEXT_F16     native_game_image.text_f16
-#define TEXT_CRUISE  native_game_image.text_cruise
-#define TEXT_NO_SIG  native_game_image.text_no_sig
-#define TEXT_707     native_game_image.text_707
-#define TEXT_767     native_game_image.text_767
+#define TEXT_BLANK   ((const uint8_t *)native_game_image.text_blank) /* 26 spaces */
+#define TEXT_ALT     ((const uint8_t *)native_game_image.text_alt) /* "ALT:" */
+#define TEXT_HDG     ((const uint8_t *)native_game_image.text_hdg) /* "HDG:" */
+#define TEXT_SPD     ((const uint8_t *)native_game_image.text_spd) /* "SPD:" */
+#define TEXT_MIG29   ((const uint8_t *)native_game_image.text_mig29)
+#define TEXT_MIG25   ((const uint8_t *)native_game_image.text_mig25)
+#define TEXT_AF1     ((const uint8_t *)native_game_image.text_af1)
+#define TEXT_F16     ((const uint8_t *)native_game_image.text_f16)
+#define TEXT_CRUISE  ((const uint8_t *)native_game_image.text_cruise)
+#define TEXT_NO_SIG  ((const uint8_t *)native_game_image.text_no_sig)
+#define TEXT_707     ((const uint8_t *)native_game_image.text_707)
+#define TEXT_767     ((const uint8_t *)native_game_image.text_767)
 
 #define SMALL_DRAW    0x0FCA
 #define SMALL_INVERSE 0x0F3A

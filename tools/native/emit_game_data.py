@@ -258,8 +258,8 @@ def emit(die, base, path):
         total = 1
         for x in d:
             total *= x
-        if len(d) == 1 and sest.tag == 'DW_TAG_base_type' and es == 1:
-            raw = image[base:base + total]
+        def byte_row(off, count, row_path):
+            raw = image[off:off + count]
             last = max((i for i, b in enumerate(raw) if b), default=-1)
             if last < 0:
                 return
@@ -270,11 +270,16 @@ def emit(die, base, path):
                 if 0x20 <= b < 0x7f: return chr(b)
                 return '\\%03o' % b
             text = ''.join(char(b, raw[i - 1] if i else 0) for i, b in enumerate(raw[:last + 1]))
-            if last + 1 >= total:   # no room for the string's NUL: a brace list says so (a string literal would warn in gcc)
-                lines.append('    %s = {%s},' % (path, ','.join(("'%s'" % ('\\' + chr(b) if b in (0x27, 0x5c) else chr(b))) if 0x20 <= b < 0x7f else str(b) for b in raw)))
+            if last + 1 >= count:   # no room for the string's NUL: a brace list says so (a string literal would warn in gcc)
+                lines.append('    %s = {%s},' % (row_path, ','.join(("'%s'" % ('\\' + chr(b) if b in (0x27, 0x5c) else chr(b))) if 0x20 <= b < 0x7f else str(b) for b in raw)))
             else:
-                lines.append('    %s = "%s",' % (path, text))
+                lines.append('    %s = "%s",' % (row_path, text))
+        byte_elements = sest.tag == 'DW_TAG_base_type' and es == 1
+        if len(d) == 1 and byte_elements:
+            byte_row(base, total, path)
             return
+        # the rows of a two-dimensional array of plain `char` are strings (signed bytes keep their element initialisers)
+        char_rows = byte_elements and sest.attributes.get('DW_AT_name') is not None and sest.attributes['DW_AT_name'].value in (b'char', 'char')
         # general: recurse over every element
         strides = []
         s = es
@@ -286,6 +291,9 @@ def emit(die, base, path):
         def walk(k, off, p):
             if k == len(d):
                 emit(et, off, p)
+                return
+            if k == len(d) - 1 and char_rows:   # the innermost row of a char array is a string
+                byte_row(off, d[k], p)
                 return
             for i in range(d[k]):
                 walk(k + 1, off + i * strides[k], p + '[%d]' % i)

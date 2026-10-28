@@ -19,18 +19,18 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_C06BF0[200]; /* +6BF0: the original's runtime stubs ($C06BF0 a jmp target, $C06C02 called from about 45 places) */
     uint8_t audio_allocation_map[1]; /* +6CB8: $0F, the channel allocation map the audio request points at (IO_DATA, set at $C50304) */
     uint8_t unused_C06CB9[17];
-    uint8_t audio_port_name[8]; /* +6CCA: "abcdefg", passed by address at $C502CE */
-    uint8_t audio_device_name[13]; /* +6CD2: "audio.device", passed to OpenDevice at $C50324 */
+    char audio_port_name[8]; /* +6CCA: "abcdefg", passed by address at $C502CE */
+    char audio_device_name[13]; /* +6CD2: "audio.device", passed to OpenDevice at $C50324 */
     uint8_t unused_C06CDF[1449];
     uint32_t random_seed; /* +7288: long: 31-bit shift register */
     uint8_t unused_C0728C[3416];
-    uint8_t volume_name[8]; /* +7FE4: "df0:" */
-    uint8_t input_device_name[16]; /* +7FEC: "input.device" */
-    uint8_t graphics_library_name[20]; /* +7FFC: "graphics.library" */
+    char volume_name[8]; /* +7FE4: "df0:" */
+    char input_device_name[16]; /* +7FEC: "input.device" */
+    char graphics_library_name[20]; /* +7FFC: "graphics.library" */
     uint16_t menu_file_ready; /* +8010: word gate checked before the source file open */
-    uint8_t config_save_name[11]; /* +8012: "df0:config", opened for writing */
-    uint8_t config_load_name[11]; /* +801D: "df0:config", opened for reading */
-    uint8_t menu_file_name[148]; /* $C08028 */
+    char config_names[3][11]; /* +8012: "df0:config" three times: opened for writing [0] and for reading [1]; [2] is the name passed to the menu's DOS Open (MENU_FILE_NAME) */
+    char text_names[8][17]; /* +8033: "df0:text/textply" and "df0:text/textctl" in the order the original opens them */
+    uint8_t text_names_pad; /* +80BB */
     uint16_t wheel_table_1[16]; /* +80BC */
     uint16_t wheel_table_2[16]; /* +80DC */
     uint16_t wheel_table_3[28]; /* +80FC */
@@ -44,8 +44,23 @@ typedef struct GAME_PACKED GameData {
     int16_t input_min_y[1]; /* +81AE */
     int16_t input_max_x[1]; /* +81B0 */
     int16_t input_max_y[1]; /* +81B2 */
-    uint8_t interrupt_name[4]; /* +81B4: "vb", the name of the vblank server */
-    uint8_t unused_C081B8[728]; /* the file-name strings "df0:text/text201" ... (the native loads its text files by name in audio_assets.c), then original code up to the screen palette */
+    char interrupt_name[4]; /* +81B4: "vb", the name of the vblank server */
+    /* The text file names the original loads by DOS name; the native loads its text files by name in audio_assets.c. */
+    char text_name_201[17]; /* +81B8: "df0:text/text201" */
+    char text_name_i0a[17]; /* +81C9: "df0:text/texti0a" */
+    char text_name_i0b[17]; /* +81DA: "df0:text/texti0b" */
+    char text_name_i1[16]; /* +81EB: "df0:text/texti1" */
+    char text_name_i2[16]; /* +81FB: "df0:text/texti2" */
+    char text_name_i3[16]; /* +820B: "df0:text/texti3" */
+    char text_name_i4[16]; /* +821B: "df0:text/texti4" */
+    char text_name_i5[16]; /* +822B: "df0:text/texti5" */
+    char text_name_egn[17]; /* +823B: "df0:text/textegn" */
+    char text_name_egn2[18]; /* +824C: "df0:text/textegn2" */
+    char text_name_tre[17]; /* +825E: "df0:text/texttre" */
+    char text_name_ger[17]; /* +826F: "df0:text/textger" */
+    char text_name_cpt[17]; /* +8280: "df0:text/textcpt" */
+    char text_name_wnd[17]; /* +8291: "df0:text/textwnd" */
+    uint8_t unused_C082A2[494]; /* zeros, then original code up to the screen palette */
     uint16_t screen_palette[32]; /* $C08490 */
     int16_t static_palette[32]; /* $C084D0 */
     uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
@@ -263,20 +278,20 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_CC31A64[1018]; /* original code after digit_pointers */
     uint8_t text_g[1]; /* $C31E5E */
     uint8_t text_in_range[6]; /* $C31E5F */
-    uint8_t text_shoot[7]; /* $C31E65 */
+    char text_shoot[7]; /* $C31E65 */
     uint8_t unused_CC31E6C[2124]; /* original code after text_shoot */
-    uint8_t text_blank[27]; /* $C326B8 */
-    uint8_t text_alt[5]; /* $C326D3 */
-    uint8_t text_hdg[5]; /* $C326D8 */
-    uint8_t text_spd[5]; /* $C326DD */
-    uint8_t text_mig29[7]; /* $C326E2 */
-    uint8_t text_mig25[7]; /* $C326E9 */
-    uint8_t text_af1[7]; /* $C326F0 */
-    uint8_t text_f16[7]; /* $C326F7 */
-    uint8_t text_cruise[7]; /* $C326FE */
-    uint8_t text_no_sig[7]; /* $C32705 */
-    uint8_t text_707[7]; /* $C3270C */
-    uint8_t text_767[7]; /* $C32713: " 767  " */
+    char text_blank[27]; /* $C326B8 */
+    char text_alt[5]; /* $C326D3 */
+    char text_hdg[5]; /* $C326D8 */
+    char text_spd[5]; /* $C326DD */
+    char text_mig29[7]; /* $C326E2 */
+    char text_mig25[7]; /* $C326E9 */
+    char text_af1[7]; /* $C326F0 */
+    char text_f16[7]; /* $C326F7 */
+    char text_cruise[7]; /* $C326FE */
+    char text_no_sig[7]; /* $C32705 */
+    char text_707[7]; /* $C3270C */
+    char text_767[7]; /* $C32713: " 767  " */
     uint8_t unused_C3271A[2740]; /* original code after text_767 */
     uint8_t key_table[138]; /* $C331CE */
     uint8_t layout_altitude_tick[12]; /* $C33258 */
@@ -985,7 +1000,6 @@ GAME_FIELD_AT(GameData, descriptor_packets, descriptor_packets, 0x4D7BC);
 GAME_FIELD_AT(GameData, sample_bank_a, sample_bank_a, 0x55000);
 GAME_FIELD_AT(GameData, sample_bank_b, sample_bank_b, 0x7E000);
 GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
-GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
 GAME_FIELD_AT(GameData, static_palette, static_palette, 0x84D0);
 GAME_FIELD_AT(GameData, fade_palettes, fade_palettes, 0x8510);
 GAME_FIELD_AT(GameData, model_data_8, model_data_8, 0x8718);
@@ -1078,6 +1092,10 @@ GAME_FIELD_AT(GameData, list_matrix, list_matrix, 0x45BFC);
 GAME_FIELD_AT(GameData, camera_matrix, camera_matrix, 0x45C20);
 GAME_FIELD_AT(GameData, corner_screen, corner_screen, 0x4B990);
 GAME_FIELD_AT(GameData, random_seed, random_seed, 0x7288);
+GAME_FIELD_AT(GameData, config_names, config_names, 0x8012);
+GAME_FIELD_AT(GameData, text_names, text_names, 0x8033);
+GAME_FIELD_AT(GameData, text_name_201, text_name_201, 0x81B8);
+GAME_FIELD_AT(GameData, text_name_wnd, text_name_wnd, 0x8291);
 GAME_FIELD_AT(GameData, menu_file_ready, menu_file_ready, 0x8010);
 GAME_FIELD_AT(GameData, wheel_table_1, wheel_table_1, 0x80BC);
 GAME_FIELD_AT(GameData, wheel_table_2, wheel_table_2, 0x80DC);

@@ -177,7 +177,7 @@
 #define MODE_FILE_INFO_POINTER 0xC4FDC4u /* source C0EF08's allocated volume-info buffer */
 #define MENU_AVAILABLE_CODES native_game_image.menu_available_codes /* word queue codes, advanced only for enabled modes */
 #define MENU_FILE_READY     0xC08010u /* word gate checked before the source file open */
-#define MENU_FILE_NAME      native_game_image.menu_file_name /* original filename passed to DOS Open */
+#define MENU_FILE_NAME      ((uint8_t *)native_game_image.config_names[2]) /* original filename passed to DOS Open */
 #define MENU_TRANSITION_FLAG 0xC45857u /* byte set/cleared by alternate menu callbacks */
 #define MENU_OUTCOME_CASE_TABLE 0xC10828u /* four original long keys followed by branch instructions */
 #define MENU_RETURN_WORD    0xC4FDA2u /* word cleared by C10362's non-125 return path */

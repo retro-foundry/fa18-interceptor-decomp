@@ -59,8 +59,8 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_CHECK_TABLE: return (int32_t)check_postflight_volume(&hooks);
     case PFF_LOAD_TABLE: return (int32_t)load_postflight_mode_file(&hooks);
     case PFF_SAVE_TABLE: return (int32_t)create_postflight_mode_file(&hooks);
-    case PFF_OPEN_SAVE: calls->handle=open_file(calls,((uint8_t *)&native_game_image.config_save_name),1006);return (int32_t)calls->handle;
-    case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)&native_game_image.config_load_name),1005);return (int32_t)calls->handle;
+    case PFF_OPEN_SAVE: calls->handle=open_file(calls,((uint8_t *)native_game_image.config_names[0]),1006);return (int32_t)calls->handle;
+    case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)native_game_image.config_names[1]),1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE: {
         int32_t written;
         native_player_log_swap((uint8_t *)native_game_image.player_log);
