@@ -42,15 +42,20 @@ A model is a self-contained block (the "parameters") that `draw_model` interpret
 - `visible_count` is read by no routine seen so far.
 
 ## Seeing the models
-`tools/native/model_sheet.py` renders descriptors with the real renderer and builds contact sheets. The debug-only
-`FA18_MODEL_VIEW` hook (`tools/native/model_view.patch`) draws one descriptor after everything else of frame 300 of the demo's
-carrier scene, from a placement of its own, onto the 3D rows of the draw page cleared to black; the scene's own models are
-still drawn first so game state is unchanged, then wiped, so the model is alone on a plain background.
-- `FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT`: Z is the zoom distance, SHIFT the scale; INDEX -1 draws no model (the background).
-- `FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL`: degrees about the world axes (the scene's view matrix times the rotation).
-- `docs/images/model_sheet_0.png`, `_1.png`: one view each at the zoom that fills the frame; `model_turntable_0..6.png`: yaw 0-315
-  in 45 degree steps then pitch +45 and -45, 12 descriptors a sheet.
-Aircraft (draw flag 1) take their position from the scene's control record, so only zoom and rotation move them. 79 of the 134
-descriptors draw; 17-25, 27-29, 31-33, 38, 43-47, 55-57, 59-60, 66-85, 87-88 and 91-97 draw nothing here (ground strips and
-terrain pieces that need the terrain pass or a ground plane this scene does not give them). Descriptors 0-16 and 26 are aircraft
-and weapons, 8 and 9 the carrier, 62-64, 89, 90 and 102 building blocks; the rest are plain blocks or terrain fragments.
+`fa18_native --model-viewer INDEX[,DISTANCE[,SHIFT[,YAW,PITCH,ROLL]]]` (host builds; `diagnostics/model_viewer.c`) draws one
+model descriptor alone on a black background with the real renderer. INDEX is 0-133 (-1: background only), DISTANCE the zoom
+in view units (default 40), SHIFT the placement's scale shift, YAW/PITCH/ROLL degrees about the world axes.
+In a window: `[` `]` or PageUp/PageDown change the model, `+` `-` zoom, arrows turn (yaw, pitch), `,` `.` roll, `S` the shift, `R`
+resets; the title shows the state. Headless: `--headless --frames 300 --ppm OUT.ppm`.
+
+The renderer needs a running scene for its state, so the viewer starts the demo's carrier scene and, after the scene's own models
+and followups of each frame (game state is unchanged), clears the draw page's 3D rows to black and draws its descriptor from a
+placement of its own with the view matrix times the chosen rotation. The first frames are the intro (scene frames start after
+about 280 frames). Aircraft (draw flag 1) take their position from the scene's control record, so only zoom and rotation move
+them. 79 of the 134 descriptors draw; 17-25, 27-29, 31-33, 38, 43-47, 55-57, 59-60, 66-85, 87-88 and 91-97 draw nothing here
+(ground strips and terrain pieces that need the terrain pass or a ground plane this scene does not give them).
+
+`tools/native/model_sheet.py EXE ADF OUTDIR [--turntable]` runs the viewer for every descriptor and builds the contact sheets in
+`docs/images/`: `model_sheet_0.png`, `_1.png` (one view each at the zoom that fills the frame) and `model_turntable_0..6.png`
+(yaw 0-315 in 45 degree steps, then pitch +45 and -45; 12 descriptors a sheet). Descriptors 0-16 and 26 are aircraft and weapons,
+8 and 9 the carrier, 62-64, 89, 90 and 102 building blocks.

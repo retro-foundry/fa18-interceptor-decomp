@@ -1,17 +1,10 @@
 """Contact sheets of the 134 model descriptors, rendered by the real renderer (see docs/MODEL_DATA.md).
 
-  git apply tools/native/model_view.patch        # debug-only FA18_MODEL_VIEW hook in scene_placements.c; do not commit it
-  <build fa18_native (host build with --ppm)>
   python3 tools/native/model_sheet.py EXE ADF OUTDIR [--turntable]
-  git apply -R tools/native/model_view.patch
 
-FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL (degrees, about the world axes) turns the model. Aircraft (draw flag 1) take their
-position from the scene's control record, so only zoom and rotation apply to them. --turntable also renders each drawable model
-at yaws 0..315 in 45 degree steps and at pitch +-45 (at the distance and shift chosen below) into OUTDIR/turntable_N.png.
-
-The hook draws descriptor INDEX last in every frame (after the scene's own models, from a placement of its own), X,Y,Z view
-units from the camera (shift SHIFT, FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT; index -1 draws nothing), onto the 3D rows of the draw page cleared
-to black, at frame 300 of the demo (the F/A-18 on the carrier deck, a fixed camera).
+Runs `EXE --headless --model-viewer INDEX,DISTANCE,SHIFT,YAW,PITCH,ROLL --frames 300 --ppm` (see docs/MODEL_DATA.md): the model
+drawn alone by the real renderer on a black background. --turntable also renders each drawable model at yaws 0..315 in 45
+degree steps and at pitch +-45 (at the distance and shift chosen below) into OUTDIR/turntable_N.png.
 For every descriptor this tries distances 40..5000 and shifts 0,2,4,6 and keeps the render that changes the most pixels
 without touching the frame edge; only the changed pixels are drawn, on grey. Descriptors that crash the demo or draw
 nothing there (17-25, 27-29, 31, 32, 38) are absent. Models of ground objects usually show as slivers on the horizon."""
@@ -27,17 +20,15 @@ def main():
     def run(ppm, spec=None, rot=None):
         if os.path.exists(ppm): return
         env = dict(os.environ, SDL_VIDEODRIVER='dummy')
-        if spec: env['FA18_MODEL_VIEW'] = spec
-        if rot: env['FA18_MODEL_VIEW_ROT'] = rot
         save = ppm + '.save'
-        try: subprocess.run([exe, '--headless', '--demo', '--adf', adf, '--save-dir', save, '--frames', '300', '--ppm', ppm],
+        try: subprocess.run([exe, '--headless', '--model-viewer', spec + (',' + rot if rot else ''), '--adf', adf, '--save-dir', save, '--frames', '300', '--ppm', ppm],
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
         except subprocess.TimeoutExpired: pass
         subprocess.run(['rm', '-rf', save])
-    run(out + '/base.ppm', '-1,0,0,40,0')   # no model: the cleared background of the draw page
+    run(out + '/base.ppm', '-1,40,0')   # no model: the cleared background of the draw page
     jobs = [(k, z, s) for k in range(134) for z in (40, 80, 150, 300, 600, 1200, 2500, 5000) for s in (0, 2, 4, 6)]
     with ThreadPoolExecutor(os.cpu_count()) as ex:
-        list(ex.map(lambda j: run('%s/sw/%d_%d_%d.ppm' % (out, *j), '%d,0,0,%d,%d' % (j[0], j[1], j[2])), jobs))
+        list(ex.map(lambda j: run('%s/sw/%d_%d_%d.ppm' % (out, *j), '%d,%d,%d' % (j[0], j[1], j[2])), jobs))
     base = Image.open(out + '/base.ppm').convert('RGB').crop((0, 0, W, H))
     best = {}
     for k, z, s in jobs:
@@ -74,7 +65,7 @@ def turntable(exe, adf, out, base, best, run):
         k, (yaw, pitch, roll) = job
         ppm = '%s/sw/t%d_%d_%d_%d.ppm' % (out, k, yaw, pitch, roll)
         _, z, s = best[k][:3]
-        run(ppm, '%d,0,0,%d,%d' % (k, z, s), '%d,%d,%d' % (yaw, pitch, roll))
+        run(ppm, '%d,%d,%d' % (k, z, s), '%d,%d,%d' % (yaw, pitch, roll))
         return ppm
     with ThreadPoolExecutor(os.cpu_count()) as ex: files = list(ex.map(render, jobs))
     per_row, rows = len(ANGLES), []

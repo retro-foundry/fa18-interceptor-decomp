@@ -1,5 +1,7 @@
 /* Complete primary/alternate placement traversal, C1CB14-C1CCBA. */
 #include "world/scene_placements.h"
+#include <string.h>
+#include "diagnostics/model_viewer.h"
 #include "game/globals.h"
 #include "math/fixed_math.h"
 #include "game/shapes.h"
@@ -26,7 +28,10 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
 }
 
-static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
+static int viewer_drawn;
+static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks, int viewer) {
+    NativeModelViewerSaved saved;
+    if(viewer && !native_model_viewer_begin(record,&header,&saved)) return;
     ModelDescriptor *descriptor = placement_model_descriptor(record->descriptor);
     enum PlacementRoutine routine;
     int16_t point[3];
@@ -96,6 +101,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
         int32_t result = hooks->consume(hooks->context, &call);
         uint8_t *base = selected_list();
         int16_t offset = ((int16_t)native_game_image.hud_line_index);
+        if(viewer) {native_model_viewer_end(&saved);return;}
         if ((int16_t)result <= 0) result = -1;
         *(GameWord *)(base + (int32_t)offset + 20) = (int16_t)result;
 
@@ -104,6 +110,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
 void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     int32_t negated;
+    viewer_drawn=0;
     int16_t comparison;
     native_game_image.refresh_alternate = alternate ? 1 : 0;
     native_game_image.hud_line_index = ((alternate) ? native_game_image.alternate_offset : native_game_image.primary_offset);
@@ -119,7 +126,18 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
         uint16_t header = record->head;
 
         if (header == 0xffffu) return;
-        visit_placement(record, header, hooks);
+        visit_placement(record, header, hooks, 0);
         native_game_image.hud_line_index = (uint16_t)(native_game_image.hud_line_index + RECORD_BYTES);
     }
+}
+
+/* The model viewer's placement (diagnostics/model_viewer.c): drawn after the scene's own models and followups, from an entry of its own. */
+void visit_viewer_placement(const ScenePlacementHooks *hooks) {
+    PlacementEntry entry;
+    if(!native_model_viewer_active() || viewer_drawn) return;
+    viewer_drawn=1; /* once for each scene frame: the primary placements reset it */
+    native_model_viewer_clear();
+    memset(&entry,0,sizeof entry);
+    entry.visit_counter=2;
+    visit_placement(&entry,0,hooks,1);
 }
