@@ -337,7 +337,7 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(24) line0; uint8_t end; } message_checksum_error; /* $C3F040 */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(23) line0; MSG_LINE(0) line1; MSG_LINE(38) line2; uint8_t end; } message_hey_rookie_f16; /* $C3F05F */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(23) line0; MSG_LINE(0) line1; MSG_LINE(38) line2; uint8_t end; } message_hey_rookie_f18; /* $C3F0AB */
-    uint8_t message_pad_F0F7; /* $C3F0F7: a stray $FF before the "select your free flight" message */
+    uint8_t message_pad_F0F7; /* $C3F0F7: a stray $FF before a message that the directory also addresses one byte later */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(23) line0; MSG_LINE(20) line1; uint8_t end; } message_select_your_free_flight; /* $C3F0F8 */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(35) line0; MSG_LINE(0) line1; MSG_LINE(20) line2; MSG_LINE(20) line3; MSG_LINE(0) line4; uint8_t end; } message_welcome_first_tour; /* $C3F12E */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(35) line0; MSG_LINE(0) line1; MSG_LINE(31) line2; uint8_t end; } message_you_are_now_officially; /* $C3F190 */
@@ -359,21 +359,67 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(33) line0; uint8_t end; } message_f4_search_and_rescue; /* $C3F4BA */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(39) line0; uint8_t end; } message_f5_intercept_incoming_cruise; /* $C3F4E2 */
     struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(25) line0; uint8_t end; } message_f6_carrier_sub_mission; /* $C3F510 */
-    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(30) line0; MSG_LINE(0) line1; } message_flight_log_statistics; /* $C3F530 */
-    uint8_t log_text_missions_started[43]; /* $C3F558 */
-    uint8_t log_text_missions_completed[86]; /* $C3F583 */
-    uint8_t log_text_cannon[40]; /* $C3F5D9 */
-    uint8_t log_text_amraam[40]; /* $C3F601 */
-    uint8_t log_text_sidewinder[44]; /* $C3F629 */
-    uint8_t log_text_flight_time[42]; /* $C3F655 */
-    uint8_t log_text_crashes[30]; /* $C3F67F */
-    uint8_t log_text_missile_hits[1785]; /* $C3F69D: the "HITS FROM MISSILES" line (its digits at +17) and the strings that follow it */
-    uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
-    uint8_t message_strings_early[594]; /* $C3FDAE: the tail of the date line (", 1994") and the first message strings, read and written as bytes by the info-page path (menu_f1 recordings) */
-    /* $C40000 */
-    uint8_t message_strings[3694]; /* $C40000: the message strings (bytes first; the last 17 bytes before heading_text_bytes are heading_message_prefix) */
-    uint8_t heading_message_prefix[17]; /* +0E6E: the message "YOUR VECTOR " ahead of the three heading digits in heading_text_bytes */
-    uint8_t heading_text_bytes[487]; /* +E7F */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(30) line0; MSG_LINE(0) line1; MSG_LINE(39) line2; MSG_LINE(39) line3; MSG_LINE(0) line4; MSG_LINE(35) line5; MSG_LINE(36) line6; MSG_LINE(36) line7; MSG_LINE(36) line8; MSG_LINE(0) line9; MSG_LINE(38) line10; MSG_LINE(26) line11; MSG_LINE(26) line12; MSG_LINE(0) line13; MSG_LINE(0) line14; MSG_LINE(24) line15; MSG_LINE(40) line16; MSG_LINE(21) line17; uint8_t end; } message_flight_log_statistics; /* $C3F530 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(25) line1; uint8_t end; } message_esc_to_main_menu; /* $C3F725 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(36) line1; uint8_t end; } message_shift_esc_to_return; /* $C3F749 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(35) line1; uint8_t end; } message_shift_esc_to_return_2; /* $C3F778 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(37) line0; MSG_LINE(0) line1; MSG_LINE(31) line2; MSG_LINE(0) line3; MSG_LINE(34) line4; MSG_LINE(39) line5; MSG_LINE(0) line6; MSG_LINE(0) line7; MSG_LINE(39) line8; MSG_LINE(37) line9; MSG_LINE(0) line10; MSG_LINE(30) line11; MSG_LINE(36) line12; MSG_LINE(40) line13; uint8_t end; } message_basic_flight_maneuvers_part; /* $C3F7A6 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(37) line0; MSG_LINE(0) line1; MSG_LINE(0) line2; MSG_LINE(20) line3; MSG_LINE(21) line4; MSG_LINE(0) line5; MSG_LINE(13) line6; MSG_LINE(22) line7; MSG_LINE(0) line8; MSG_LINE(21) line9; MSG_LINE(43) line10; MSG_LINE(40) line11; MSG_LINE(40) line12; MSG_LINE(42) line13; MSG_LINE(43) line14; MSG_LINE(0) line15; MSG_LINE(45) line16; uint8_t end; } message_basic_flight_maneuvers_part_2; /* $C3F924 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(26) line0; MSG_LINE(0) line1; MSG_LINE(32) line2; MSG_LINE(36) line3; MSG_LINE(17) line4; MSG_LINE(0) line5; MSG_LINE(28) line6; MSG_LINE(28) line7; MSG_LINE(42) line8; MSG_LINE(0) line9; MSG_LINE(37) line10; MSG_LINE(33) line11; uint8_t end; } message_qualification; /* $C3FAEE */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(27) line0; MSG_LINE(0) line1; MSG_LINE(35) line2; MSG_LINE(0) line3; MSG_LINE(0) line4; MSG_LINE(31) line5; uint8_t end; } message_landing_successful; /* $C3FC38 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(28) line0; MSG_LINE(30) line1; MSG_LINE(0) line2; MSG_LINE(26) line3; uint8_t end; } message_your_log_now_reflects; /* $C3FCB0 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(22) line0; uint8_t end; } message_return_to_base; /* $C3FD17 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(25) line0; uint8_t end; } message_return_to_carrier; /* $C3FD34 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(29) line0; MSG_LINE(0) line1; MSG_LINE(23) line2; MSG_LINE(28) line3; MSG_LINE(0) line4; MSG_LINE(0) line5; uint8_t end; } message_norad_strategic_command; /* $C3FD54 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(29) line0; MSG_LINE(13) line1; MSG_LINE(0) line2; MSG_LINE(32) line3; MSG_LINE(36) line4; uint8_t end; } message_visual_confirmation_operation; /* $C3FDBF */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(29) line0; MSG_LINE(13) line1; MSG_LINE(0) line2; MSG_LINE(33) line3; MSG_LINE(35) line4; MSG_LINE(31) line5; uint8_t end; } message_visual_confirmation_operation_2; /* $C3FE44 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(31) line0; uint8_t end; } message_clearance_confirmed; /* $C3FEEC */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(21) line0; MSG_LINE(36) line1; MSG_LINE(25) line2; MSG_LINE(19) line3; MSG_LINE(32) line4; MSG_LINE(38) line5; uint8_t end; } message_scramble_immediately; /* $C3FF12 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; uint8_t end; } message_blank_2; /* $C3FFD8 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(33) line1; MSG_LINE(26) line2; uint8_t end; } message_you_now_have_confirmed; /* $C3FFDF */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(27) line0; MSG_LINE(0) line1; MSG_LINE(39) line2; MSG_LINE(40) line3; MSG_LINE(0) line4; MSG_LINE(38) line5; MSG_LINE(12) line6; uint8_t end; } message_emergency_defense_status; /* $C40029 */
+    uint8_t message_pad_00E4; /* $C400E4: a stray $FF before a message that the directory also addresses one byte later */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(25) line0; MSG_LINE(0) line1; MSG_LINE(33) line2; MSG_LINE(36) line3; MSG_LINE(0) line4; MSG_LINE(35) line5; uint8_t end; } message_emergency_defense_status_2; /* $C400E5 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(21) line0; MSG_LINE(42) line1; MSG_LINE(43) line2; uint8_t end; } message_scramble_immediately_2; /* $C40181 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(33) line1; MSG_LINE(0) line2; MSG_LINE(32) line3; MSG_LINE(0) line4; MSG_LINE(28) line5; MSG_LINE(0) line6; MSG_LINE(0) line7; MSG_LINE(21) line8; uint8_t end; } message_air_force_one_has; /* $C401FA */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(34) line1; MSG_LINE(0) line2; MSG_LINE(34) line3; MSG_LINE(0) line4; MSG_LINE(29) line5; MSG_LINE(0) line6; MSG_LINE(0) line7; MSG_LINE(25) line8; MSG_LINE(15) line9; uint8_t end; } message_air_force_one_has_2; /* $C40293 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(34) line1; MSG_LINE(0) line2; MSG_LINE(34) line3; MSG_LINE(0) line4; MSG_LINE(33) line5; uint8_t end; } message_air_force_one_has_3; /* $C40347 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(37) line1; MSG_LINE(0) line2; MSG_LINE(31) line3; MSG_LINE(0) line4; MSG_LINE(21) line5; uint8_t end; } message_you_have_destroyed_air; /* $C403C7 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(13) line0; MSG_LINE(0) line1; MSG_LINE(41) line2; MSG_LINE(39) line3; MSG_LINE(39) line4; MSG_LINE(0) line5; MSG_LINE(36) line6; uint8_t end; } message_alert_status; /* $C4043B */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(20) line0; MSG_LINE(37) line1; MSG_LINE(38) line2; MSG_LINE(29) line3; MSG_LINE(42) line4; MSG_LINE(39) line5; uint8_t end; } message_scramble_immediately_3; /* $C40502 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; uint8_t end; } message_blank_3; /* $C405EA */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(30) line1; MSG_LINE(0) line2; MSG_LINE(15) line3; MSG_LINE(0) line4; MSG_LINE(22) line5; uint8_t end; } message_stolen_aircraft_are_now; /* $C405F1 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(17) line0; MSG_LINE(0) line1; MSG_LINE(23) line2; MSG_LINE(29) line3; MSG_LINE(41) line4; MSG_LINE(36) line5; uint8_t end; } message_rescue_operation; /* $C4064F */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(17) line0; MSG_LINE(0) line1; MSG_LINE(25) line2; MSG_LINE(28) line3; MSG_LINE(32) line4; uint8_t end; } message_rescue_operation_2; /* $C406FC */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(41) line0; MSG_LINE(24) line1; MSG_LINE(27) line2; MSG_LINE(31) line3; MSG_LINE(42) line4; MSG_LINE(38) line5; uint8_t end; } message_scramble_immediately_for_rescue; /* $C40779 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(22) line0; MSG_LINE(38) line1; MSG_LINE(0) line2; MSG_LINE(20) line3; uint8_t end; } message_emerygency_rescue_pod; /* $C4085F */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(22) line0; MSG_LINE(35) line1; uint8_t end; } message_emerygency_rescue_pod_2; /* $C408C2 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(33) line0; MSG_LINE(0) line1; MSG_LINE(31) line2; MSG_LINE(31) line3; MSG_LINE(0) line4; MSG_LINE(41) line5; MSG_LINE(41) line6; uint8_t end; } message_alert_norad_has_entered; /* $C40906 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(33) line0; MSG_LINE(0) line1; MSG_LINE(33) line2; MSG_LINE(27) line3; uint8_t end; } message_alert_norad_has_entered_2; /* $C409D6 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(37) line0; MSG_LINE(8) line1; MSG_LINE(40) line2; MSG_LINE(0) line3; MSG_LINE(27) line4; uint8_t end; } message_scramble_immediately_for_interception; /* $C40A46 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(37) line1; MSG_LINE(0) line2; MSG_LINE(27) line3; uint8_t end; } message_enemy_cruise_missile_has; /* $C40ACD */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(35) line0; MSG_LINE(0) line1; MSG_LINE(0) line2; MSG_LINE(27) line3; MSG_LINE(17) line4; uint8_t end; } message_nuclear_destruction_widespread; /* $C40B20 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(32) line0; uint8_t end; } message_no_nuclear_detonation_occured; /* $C40B86 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(28) line0; MSG_LINE(0) line1; MSG_LINE(26) line2; MSG_LINE(29) line3; MSG_LINE(33) line4; MSG_LINE(26) line5; uint8_t end; } message_alert_shadow_sub_detection; /* $C40BAD */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(33) line0; MSG_LINE(34) line1; MSG_LINE(30) line2; MSG_LINE(8) line3; MSG_LINE(39) line4; uint8_t end; } message_scramble_and_intercept_shadow; /* $C40C56 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(21) line0; uint8_t end; } message_well_done; /* $C40CFD */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; MSG_LINE(37) line1; MSG_LINE(0) line2; MSG_LINE(33) line3; MSG_LINE(0) line4; MSG_LINE(28) line5; MSG_LINE(0) line6; MSG_LINE(0) line7; MSG_LINE(36) line8; MSG_LINE(33) line9; uint8_t end; } message_the_lead_aircraft_has; /* $C40D19 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(10) line0; MSG_LINE(0) line1; MSG_LINE(20) line2; MSG_LINE(0) line3; MSG_LINE(20) line4; uint8_t end; } message_select_2; /* $C40DEB */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(34) line0; uint8_t end; } message_you_have_survived_your; /* $C40E34 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(10) line0; uint8_t end; } message_paused; /* $C40E5D */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(26) line0; uint8_t end; } message_your_vector_xxx_for; /* $C40E6E */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(18) line0; uint8_t end; } message_ready_for_takeoff; /* $C40E8F */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(16) line0; uint8_t end; } message_ready_to_launch; /* $C40EA8 */
+    uint8_t message_pad_0EBF; /* $C40EBF: a stray $FF before a message that the directory also addresses one byte later */
+    uint8_t message_pad_0EC0; /* $C40EC0: a stray $FF before a message that the directory also addresses one byte later */
+    uint8_t message_pad_0EC1; /* $C40EC1: a stray $FF before a message that the directory also addresses one byte later */
+    uint8_t message_pad_0EC2; /* $C40EC2: a stray $FF before a message that the directory also addresses one byte later */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(15) line0; uint8_t end; } message_key_p_starts; /* $C40EC3 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(29) line0; MSG_LINE(27) line1; MSG_LINE(0) line2; MSG_LINE(33) line3; MSG_LINE(25) line4; MSG_LINE(0) line5; MSG_LINE(30) line6; MSG_LINE(22) line7; MSG_LINE(0) line8; MSG_LINE(29) line9; MSG_LINE(24) line10; MSG_LINE(0) line11; MSG_LINE(25) line12; MSG_LINE(35) line13; MSG_LINE(0) line14; MSG_LINE(0) line15; MSG_LINE(25) line16; uint8_t end; } message_f_a_18_interceptor_2; /* $C40ED9 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; uint8_t end; } message_blank_4; /* $C41050 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; uint8_t end; } message_blank_5; /* $C41057 */
+    struct GAME_PACKED { uint8_t row; int8_t column; MSG_LINE(0) line0; uint8_t end; } message_blank_6; /* $C4105E */
+    uint8_t message_stream_pad; /* $C41065: the byte after the last message */
     int16_t message_positions[101]; /* +1066 */
     int8_t depth_table[64]; /* $C41130 */
     uint8_t selector_map[16]; /* $C41170 */
@@ -1013,48 +1059,6 @@ GAME_FIELD_AT(GameData, large_glyph_rows, large_glyph_rows, 0x3D97C);
 GAME_FIELD_AT(GameData, matrix_angle_table_mid, matrix_angle_table_mid, 0x3DF98);
 GAME_FIELD_AT(GameData, matrix_angle_table_coarse, matrix_angle_table_coarse, 0x3E3E8);
 GAME_FIELD_AT(GameData, menu_available_codes, menu_available_codes, 0x3ED00);
-GAME_FIELD_AT(GameData, message_blank, message_blank, 0x3EE30);
-GAME_FIELD_AT(GameData, message_no_log_disk_present, message_no_log_disk_present, 0x3EE33);
-GAME_FIELD_AT(GameData, message_uninitialized_log_disk_in, message_uninitialized_log_disk_in, 0x3EE55);
-GAME_FIELD_AT(GameData, message_log_disk_df0_not, message_log_disk_df0_not, 0x3EE7A);
-GAME_FIELD_AT(GameData, message_if_you_wish_to, message_if_you_wish_to, 0x3EEA0);
-GAME_FIELD_AT(GameData, message_security_has_been_compromised, message_security_has_been_compromised, 0x3EF34);
-GAME_FIELD_AT(GameData, message_defensenet_security_check, message_defensenet_security_check, 0x3EF94);
-GAME_FIELD_AT(GameData, message_cracked_by_a_ha, message_cracked_by_a_ha, 0x3EFB4);
-GAME_FIELD_AT(GameData, message_code_entry, message_code_entry, 0x3EFDE);
-GAME_FIELD_AT(GameData, message_unauthorized_clearance, message_unauthorized_clearance, 0x3EFEC);
-GAME_FIELD_AT(GameData, message_checksum_error, message_checksum_error, 0x3F040);
-GAME_FIELD_AT(GameData, message_hey_rookie_f16, message_hey_rookie_f16, 0x3F05F);
-GAME_FIELD_AT(GameData, message_hey_rookie_f18, message_hey_rookie_f18, 0x3F0AB);
-GAME_FIELD_AT(GameData, message_select_your_free_flight, message_select_your_free_flight, 0x3F0F8);
-GAME_FIELD_AT(GameData, message_welcome_first_tour, message_welcome_first_tour, 0x3F12E);
-GAME_FIELD_AT(GameData, message_you_are_now_officially, message_you_are_now_officially, 0x3F190);
-GAME_FIELD_AT(GameData, message_welcome_continuing, message_welcome_continuing, 0x3F1E1);
-GAME_FIELD_AT(GameData, message_f_a_18_interceptor, message_f_a_18_interceptor, 0x3F237);
-GAME_FIELD_AT(GameData, message_select, message_select, 0x3F25D);
-GAME_FIELD_AT(GameData, message_1_demo, message_1_demo, 0x3F26B);
-GAME_FIELD_AT(GameData, message_2_free_flight_no, message_2_free_flight_no, 0x3F27C);
-GAME_FIELD_AT(GameData, message_3_training_demo_of, message_3_training_demo_of, 0x3F2AC);
-GAME_FIELD_AT(GameData, message_4_training_practice_maneuvers, message_4_training_practice_maneuvers, 0x3F2D5);
-GAME_FIELD_AT(GameData, message_5_qualification_required_for, message_5_qualification_required_for, 0x3F2FF);
-GAME_FIELD_AT(GameData, message_6_selectable_missions, message_6_selectable_missions, 0x3F330);
-GAME_FIELD_AT(GameData, message_7_next_active_advanced, message_7_next_active_advanced, 0x3F350);
-GAME_FIELD_AT(GameData, message_8_your_current_flight, message_8_your_current_flight, 0x3F379);
-GAME_FIELD_AT(GameData, message_esc_restarts_your_selection, message_esc_restarts_your_selection, 0x3F3A7);
-GAME_FIELD_AT(GameData, message_selectable_missions, message_selectable_missions, 0x3F3FD);
-GAME_FIELD_AT(GameData, message_f2_emergency_defense_operation, message_f2_emergency_defense_operation, 0x3F46C);
-GAME_FIELD_AT(GameData, message_f3_intercept_stolen_aircraft, message_f3_intercept_stolen_aircraft, 0x3F494);
-GAME_FIELD_AT(GameData, message_f4_search_and_rescue, message_f4_search_and_rescue, 0x3F4BA);
-GAME_FIELD_AT(GameData, message_f5_intercept_incoming_cruise, message_f5_intercept_incoming_cruise, 0x3F4E2);
-GAME_FIELD_AT(GameData, message_f6_carrier_sub_mission, message_f6_carrier_sub_mission, 0x3F510);
-GAME_FIELD_AT(GameData, message_flight_log_statistics, message_flight_log_statistics, 0x3F530);
-GAME_FIELD_AT(GameData, log_text_missions_started, log_text_missions_started, 0x3F558);
-GAME_FIELD_AT(GameData, log_text_missions_completed, log_text_missions_completed, 0x3F583);
-GAME_FIELD_AT(GameData, log_text_cannon, log_text_cannon, 0x3F5D9);
-GAME_FIELD_AT(GameData, log_text_amraam, log_text_amraam, 0x3F601);
-GAME_FIELD_AT(GameData, log_text_sidewinder, log_text_sidewinder, 0x3F629);
-GAME_FIELD_AT(GameData, log_text_flight_time, log_text_flight_time, 0x3F655);
-GAME_FIELD_AT(GameData, log_text_crashes, log_text_crashes, 0x3F67F);
 GAME_FIELD_AT(GameData, selector_map, selector_map, 0x41170);
 GAME_FIELD_AT(GameData, row_helpers, row_helpers, 0x41180);
 GAME_FIELD_AT(GameData, cursor_map, cursor_map, 0x411A0);
@@ -1171,7 +1175,6 @@ GAME_FIELD_AT(GameData, arctan_table, arctan_table, 0x3DB00);
 GAME_FIELD_AT(GameData, matrix_angle_table_fine, matrix_angle_table_fine, 0x3DD92);
 GAME_FIELD_AT(GameData, sine_table, sine_table, 0x3E5E8);
 GAME_FIELD_AT(GameData, menu_selector_directory, menu_selector_directory, 0x3EDE6);
-GAME_FIELD_AT(GameData, date_text, date_text, 0x3FD96);
 GAME_FIELD_AT(GameData, stores_icons_high, stores_icons_high, 0x309E2);
 GAME_FIELD_AT(GameData, stores_icons_low, stores_icons_low, 0x309EC);
 GAME_FIELD_AT(GameData, message_directory, message_directory, 0x3ED0A);
@@ -1195,11 +1198,7 @@ GAME_FIELD_AT(GameData, work_x, work_x, 0x456EE);
 GAME_FIELD_AT(GameData, work_y, work_y, 0x456F2);
 GAME_FIELD_AT(GameData, work_z, work_z, 0x456F6);
 GAME_FIELD_AT(GameData, reference_18, reference_18, 0x456FA);
-GAME_FIELD_AT(GameData, message_live_cursor_04, message_live_cursor_04, 0x45702);
-GAME_FIELD_AT(GameData, message_live_cursor_08, message_live_cursor_08, 0x45706);
 GAME_FIELD_AT(GameData, post_input_record_list, post_input_record_list, 0x4573A);
-GAME_FIELD_AT(GameData, message_timer, message_timer, 0x4573E);
-GAME_FIELD_AT(GameData, message_delay, message_delay, 0x45744);
 GAME_FIELD_AT(GameData, message_queue, message_queue, 0x4574A);
 GAME_FIELD_AT(GameData, message_queue_28, message_queue[20], 0x45772);
 GAME_FIELD_AT(GameData, input_ticks, input_ticks, 0x45774);
@@ -1258,9 +1257,7 @@ GAME_FIELD_AT(GameData, pair_override_01, pair_override_01, 0x457BD);
 GAME_FIELD_AT(GameData, schedule_saved_view, schedule_saved_view, 0x457BE);
 GAME_FIELD_AT(GameData, redraw_keep_state, redraw_keep_state, 0x457C0);
 GAME_FIELD_AT(GameData, tick_clock, tick_clock, 0x457C1);
-GAME_FIELD_AT(GameData, message_state_b, message_state_b, 0x457C3);
 GAME_FIELD_AT(GameData, mode_table_changed, mode_table_changed, 0x457C5);
-GAME_FIELD_AT(GameData, message_state_a, message_state_a, 0x457C6);
 GAME_FIELD_AT(GameData, challenge, challenge, 0x457C7);
 GAME_FIELD_AT(GameData, expected_code, expected_code, 0x457CB);
 GAME_FIELD_AT(GameData, command_return_state, command_return_state, 0x457D3);
@@ -1269,16 +1266,11 @@ GAME_FIELD_AT(GameData, command_event_counter, command_event_counter, 0x457D5);
 GAME_FIELD_AT(GameData, fifth_buffer_used, fifth_buffer_used, 0x457D6);
 GAME_FIELD_AT(GameData, player_ready, player_ready, 0x457D8);
 GAME_FIELD_AT(GameData, context_readouts, context_readouts, 0x457D9);
-GAME_FIELD_AT(GameData, message_flags, message_flags, 0x457DC);
 GAME_FIELD_AT(GameData, zoom_flags, zoom_flags, 0x457DD);
-GAME_FIELD_AT(GameData, message_ready, message_ready, 0x457DE);
-GAME_FIELD_AT(GameData, message_state_c, message_state_c, 0x457E0);
 GAME_FIELD_AT(GameData, key_raw, key_raw, 0x457E1);
 GAME_FIELD_AT(GameData, key_translated, key_translated, 0x457EB);
-GAME_FIELD_AT(GameData, message_buffer_space, message_buffer_space, 0x457F5);
 GAME_FIELD_AT(GameData, key_translated_write, key_translated_write, 0x457F6);
 GAME_FIELD_AT(GameData, key_write, key_write, 0x457F7);
-GAME_FIELD_AT(GameData, message_event_cursor, message_event_cursor, 0x457F8);
 GAME_FIELD_AT(GameData, key_count, key_count, 0x457F9);
 GAME_FIELD_AT(GameData, text_line, text_line, 0x457FA);
 GAME_FIELD_AT(GameData, message_line, message_line, 0x4580A);
@@ -1335,10 +1327,6 @@ GAME_FIELD_AT(GameData, sort_list_count, sort_list_count, 0x4585C);
 GAME_FIELD_AT(GameData, sort_list_next, sort_list_next, 0x4585D);
 GAME_FIELD_AT(GameData, emitted_count, emitted_count, 0x4585E);
 GAME_FIELD_AT(GameData, reverse_count, reverse_count, 0x4585F);
-GAME_FIELD_AT(GameData, message_kind, message_kind, 0x45860);
-GAME_FIELD_AT(GameData, message_redraws, message_redraws, 0x45861);
-GAME_FIELD_AT(GameData, message_flags_5862, message_flags_5862, 0x45862);
-GAME_FIELD_AT(GameData, message_sound, message_sound, 0x45863);
 GAME_FIELD_AT(GameData, cell_checks, cell_checks, 0x45864);
 GAME_FIELD_AT(GameData, refresh_alternate, refresh_alternate, 0x45865);
 GAME_FIELD_AT(GameData, retain_context, retain_context, 0x45866);
@@ -1352,7 +1340,6 @@ GAME_FIELD_AT(GameData, postflight_prefix_bits, postflight_prefix_bits, 0x4586D)
 GAME_FIELD_AT(GameData, threat_events, threat_events, 0x4586E);
 GAME_FIELD_AT(GameData, player_flags_f, player_flags_f, 0x4586F);
 GAME_FIELD_AT(GameData, function_key_level, function_key_level, 0x45870);
-GAME_FIELD_AT(GameData, message_state_d, message_state_d, 0x45871);
 GAME_FIELD_AT(GameData, key_state, key_state, 0x45878);
 GAME_FIELD_AT(GameData, key_state_01, key_state_01, 0x45879);
 GAME_FIELD_AT(GameData, key_state_02, key_state_02, 0x4587A);
@@ -1433,7 +1420,6 @@ GAME_FIELD_AT(GameData, condition_key_b, condition_key_b, 0x4594A);
 GAME_FIELD_AT(GameData, grid_origin_x, grid_origin_x, 0x4594C);
 GAME_FIELD_AT(GameData, grid_origin_z, grid_origin_z, 0x4594E);
 GAME_FIELD_AT(GameData, stick_raw, stick_raw, 0x45950);
-GAME_FIELD_AT(GameData, message_colour, message_colour, 0x45952);
 GAME_FIELD_AT(GameData, current_colour, current_colour, 0x45954);
 GAME_FIELD_AT(GameData, poly_plane_bits, poly_plane_bits, 0x45956);
 GAME_FIELD_AT(GameData, poly_mask_end, poly_mask_end, 0x45960);
@@ -1493,10 +1479,6 @@ GAME_FIELD_AT(GameData, divide_denominator, divide_denominator, 0x45AD0);
 GAME_FIELD_AT(GameData, divide_quotient, divide_quotient, 0x45AD2);
 GAME_FIELD_AT(GameData, cell_timer, cell_timer, 0x45AD4);
 GAME_FIELD_AT(GameData, post_input_countdown, post_input_countdown, 0x45AD6);
-GAME_FIELD_AT(GameData, message_shown, message_shown, 0x45ADE);
-GAME_FIELD_AT(GameData, message_code, message_code, 0x45AE0);
-GAME_FIELD_AT(GameData, message_loaded, message_loaded, 0x45AE2);
-GAME_FIELD_AT(GameData, message_drawn, message_drawn, 0x45AE4);
 GAME_FIELD_AT(GameData, readout_value, readout_value, 0x45AE6);
 GAME_FIELD_AT(GameData, readout_minimum, readout_minimum, 0x45AE8);
 GAME_FIELD_AT(GameData, readout_sample, readout_sample, 0x45AF2);
@@ -1570,19 +1552,135 @@ GAME_FIELD_AT(GameData, history_next, history_next, 0x4FDD1);
 GAME_FIELD_AT(GameData, history_record, history_record, 0x4FDD2);
 GAME_FIELD_AT(GameData, circle_spans_ptr, circle_spans_ptr, 0x4FE1C);
 GAME_FIELD_AT(GameData, master_volume, master_volume, 0x4FF26);
-GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
-GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
-GAME_FIELD_AT(GameData, matrix_product_tuple, matrix_product_tuple, 0x45624);
-GAME_FIELD_AT(GameData, saved_context_select, saved_context_select, 0x45834);
-GAME_FIELD_AT(GameData, motion_reference_words, motion_reference_words, 0x46172);
-GAME_FIELD_AT(GameData, slot_velocity_shifted, slot_velocity_shifted, 0x46178);
-GAME_FIELD_AT(GameData, heading_text_bytes, heading_text_bytes, 0x40E7F);
+GAME_FIELD_AT(GameData, message_blank, message_blank, 0x3EE30);
+GAME_FIELD_AT(GameData, message_no_log_disk_present, message_no_log_disk_present, 0x3EE33);
+GAME_FIELD_AT(GameData, message_uninitialized_log_disk_in, message_uninitialized_log_disk_in, 0x3EE55);
+GAME_FIELD_AT(GameData, message_log_disk_df0_not, message_log_disk_df0_not, 0x3EE7A);
+GAME_FIELD_AT(GameData, message_if_you_wish_to, message_if_you_wish_to, 0x3EEA0);
+GAME_FIELD_AT(GameData, message_security_has_been_compromised, message_security_has_been_compromised, 0x3EF34);
+GAME_FIELD_AT(GameData, message_defensenet_security_check, message_defensenet_security_check, 0x3EF94);
+GAME_FIELD_AT(GameData, message_cracked_by_a_ha, message_cracked_by_a_ha, 0x3EFB4);
+GAME_FIELD_AT(GameData, message_code_entry, message_code_entry, 0x3EFDE);
+GAME_FIELD_AT(GameData, message_unauthorized_clearance, message_unauthorized_clearance, 0x3EFEC);
+GAME_FIELD_AT(GameData, message_checksum_error, message_checksum_error, 0x3F040);
+GAME_FIELD_AT(GameData, message_hey_rookie_f16, message_hey_rookie_f16, 0x3F05F);
+GAME_FIELD_AT(GameData, message_hey_rookie_f18, message_hey_rookie_f18, 0x3F0AB);
+GAME_FIELD_AT(GameData, message_pad_F0F7, message_pad_F0F7, 0x3F0F7);
+GAME_FIELD_AT(GameData, message_select_your_free_flight, message_select_your_free_flight, 0x3F0F8);
+GAME_FIELD_AT(GameData, message_welcome_first_tour, message_welcome_first_tour, 0x3F12E);
+GAME_FIELD_AT(GameData, message_you_are_now_officially, message_you_are_now_officially, 0x3F190);
+GAME_FIELD_AT(GameData, message_welcome_continuing, message_welcome_continuing, 0x3F1E1);
+GAME_FIELD_AT(GameData, message_f_a_18_interceptor, message_f_a_18_interceptor, 0x3F237);
+GAME_FIELD_AT(GameData, message_select, message_select, 0x3F25D);
+GAME_FIELD_AT(GameData, message_1_demo, message_1_demo, 0x3F26B);
+GAME_FIELD_AT(GameData, message_2_free_flight_no, message_2_free_flight_no, 0x3F27C);
+GAME_FIELD_AT(GameData, message_3_training_demo_of, message_3_training_demo_of, 0x3F2AC);
+GAME_FIELD_AT(GameData, message_4_training_practice_maneuvers, message_4_training_practice_maneuvers, 0x3F2D5);
+GAME_FIELD_AT(GameData, message_5_qualification_required_for, message_5_qualification_required_for, 0x3F2FF);
+GAME_FIELD_AT(GameData, message_6_selectable_missions, message_6_selectable_missions, 0x3F330);
+GAME_FIELD_AT(GameData, message_7_next_active_advanced, message_7_next_active_advanced, 0x3F350);
+GAME_FIELD_AT(GameData, message_8_your_current_flight, message_8_your_current_flight, 0x3F379);
+GAME_FIELD_AT(GameData, message_esc_restarts_your_selection, message_esc_restarts_your_selection, 0x3F3A7);
+GAME_FIELD_AT(GameData, message_selectable_missions, message_selectable_missions, 0x3F3FD);
+GAME_FIELD_AT(GameData, message_f2_emergency_defense_operation, message_f2_emergency_defense_operation, 0x3F46C);
+GAME_FIELD_AT(GameData, message_f3_intercept_stolen_aircraft, message_f3_intercept_stolen_aircraft, 0x3F494);
+GAME_FIELD_AT(GameData, message_f4_search_and_rescue, message_f4_search_and_rescue, 0x3F4BA);
+GAME_FIELD_AT(GameData, message_f5_intercept_incoming_cruise, message_f5_intercept_incoming_cruise, 0x3F4E2);
+GAME_FIELD_AT(GameData, message_f6_carrier_sub_mission, message_f6_carrier_sub_mission, 0x3F510);
+GAME_FIELD_AT(GameData, message_flight_log_statistics, message_flight_log_statistics, 0x3F530);
+GAME_FIELD_AT(GameData, message_esc_to_main_menu, message_esc_to_main_menu, 0x3F725);
+GAME_FIELD_AT(GameData, message_shift_esc_to_return, message_shift_esc_to_return, 0x3F749);
+GAME_FIELD_AT(GameData, message_shift_esc_to_return_2, message_shift_esc_to_return_2, 0x3F778);
+GAME_FIELD_AT(GameData, message_basic_flight_maneuvers_part, message_basic_flight_maneuvers_part, 0x3F7A6);
+GAME_FIELD_AT(GameData, message_basic_flight_maneuvers_part_2, message_basic_flight_maneuvers_part_2, 0x3F924);
+GAME_FIELD_AT(GameData, message_qualification, message_qualification, 0x3FAEE);
+GAME_FIELD_AT(GameData, message_landing_successful, message_landing_successful, 0x3FC38);
+GAME_FIELD_AT(GameData, message_your_log_now_reflects, message_your_log_now_reflects, 0x3FCB0);
+GAME_FIELD_AT(GameData, message_return_to_base, message_return_to_base, 0x3FD17);
+GAME_FIELD_AT(GameData, message_return_to_carrier, message_return_to_carrier, 0x3FD34);
+GAME_FIELD_AT(GameData, message_norad_strategic_command, message_norad_strategic_command, 0x3FD54);
+GAME_FIELD_AT(GameData, message_visual_confirmation_operation, message_visual_confirmation_operation, 0x3FDBF);
+GAME_FIELD_AT(GameData, message_visual_confirmation_operation_2, message_visual_confirmation_operation_2, 0x3FE44);
+GAME_FIELD_AT(GameData, message_clearance_confirmed, message_clearance_confirmed, 0x3FEEC);
+GAME_FIELD_AT(GameData, message_scramble_immediately, message_scramble_immediately, 0x3FF12);
+GAME_FIELD_AT(GameData, message_blank_2, message_blank_2, 0x3FFD8);
+GAME_FIELD_AT(GameData, message_you_now_have_confirmed, message_you_now_have_confirmed, 0x3FFDF);
+GAME_FIELD_AT(GameData, message_emergency_defense_status, message_emergency_defense_status, 0x40029);
+GAME_FIELD_AT(GameData, message_pad_00E4, message_pad_00E4, 0x400E4);
+GAME_FIELD_AT(GameData, message_emergency_defense_status_2, message_emergency_defense_status_2, 0x400E5);
+GAME_FIELD_AT(GameData, message_scramble_immediately_2, message_scramble_immediately_2, 0x40181);
+GAME_FIELD_AT(GameData, message_air_force_one_has, message_air_force_one_has, 0x401FA);
+GAME_FIELD_AT(GameData, message_air_force_one_has_2, message_air_force_one_has_2, 0x40293);
+GAME_FIELD_AT(GameData, message_air_force_one_has_3, message_air_force_one_has_3, 0x40347);
+GAME_FIELD_AT(GameData, message_you_have_destroyed_air, message_you_have_destroyed_air, 0x403C7);
+GAME_FIELD_AT(GameData, message_alert_status, message_alert_status, 0x4043B);
+GAME_FIELD_AT(GameData, message_scramble_immediately_3, message_scramble_immediately_3, 0x40502);
+GAME_FIELD_AT(GameData, message_blank_3, message_blank_3, 0x405EA);
+GAME_FIELD_AT(GameData, message_stolen_aircraft_are_now, message_stolen_aircraft_are_now, 0x405F1);
+GAME_FIELD_AT(GameData, message_rescue_operation, message_rescue_operation, 0x4064F);
+GAME_FIELD_AT(GameData, message_rescue_operation_2, message_rescue_operation_2, 0x406FC);
+GAME_FIELD_AT(GameData, message_scramble_immediately_for_rescue, message_scramble_immediately_for_rescue, 0x40779);
+GAME_FIELD_AT(GameData, message_emerygency_rescue_pod, message_emerygency_rescue_pod, 0x4085F);
+GAME_FIELD_AT(GameData, message_emerygency_rescue_pod_2, message_emerygency_rescue_pod_2, 0x408C2);
+GAME_FIELD_AT(GameData, message_alert_norad_has_entered, message_alert_norad_has_entered, 0x40906);
+GAME_FIELD_AT(GameData, message_alert_norad_has_entered_2, message_alert_norad_has_entered_2, 0x409D6);
+GAME_FIELD_AT(GameData, message_scramble_immediately_for_interception, message_scramble_immediately_for_interception, 0x40A46);
+GAME_FIELD_AT(GameData, message_enemy_cruise_missile_has, message_enemy_cruise_missile_has, 0x40ACD);
+GAME_FIELD_AT(GameData, message_nuclear_destruction_widespread, message_nuclear_destruction_widespread, 0x40B20);
+GAME_FIELD_AT(GameData, message_no_nuclear_detonation_occured, message_no_nuclear_detonation_occured, 0x40B86);
+GAME_FIELD_AT(GameData, message_alert_shadow_sub_detection, message_alert_shadow_sub_detection, 0x40BAD);
+GAME_FIELD_AT(GameData, message_scramble_and_intercept_shadow, message_scramble_and_intercept_shadow, 0x40C56);
+GAME_FIELD_AT(GameData, message_well_done, message_well_done, 0x40CFD);
+GAME_FIELD_AT(GameData, message_the_lead_aircraft_has, message_the_lead_aircraft_has, 0x40D19);
+GAME_FIELD_AT(GameData, message_select_2, message_select_2, 0x40DEB);
+GAME_FIELD_AT(GameData, message_you_have_survived_your, message_you_have_survived_your, 0x40E34);
+GAME_FIELD_AT(GameData, message_paused, message_paused, 0x40E5D);
+GAME_FIELD_AT(GameData, message_your_vector_xxx_for, message_your_vector_xxx_for, 0x40E6E);
+GAME_FIELD_AT(GameData, message_ready_for_takeoff, message_ready_for_takeoff, 0x40E8F);
+GAME_FIELD_AT(GameData, message_ready_to_launch, message_ready_to_launch, 0x40EA8);
+GAME_FIELD_AT(GameData, message_pad_0EBF, message_pad_0EBF, 0x40EBF);
+GAME_FIELD_AT(GameData, message_pad_0EC0, message_pad_0EC0, 0x40EC0);
+GAME_FIELD_AT(GameData, message_pad_0EC1, message_pad_0EC1, 0x40EC1);
+GAME_FIELD_AT(GameData, message_pad_0EC2, message_pad_0EC2, 0x40EC2);
+GAME_FIELD_AT(GameData, message_key_p_starts, message_key_p_starts, 0x40EC3);
+GAME_FIELD_AT(GameData, message_f_a_18_interceptor_2, message_f_a_18_interceptor_2, 0x40ED9);
+GAME_FIELD_AT(GameData, message_blank_4, message_blank_4, 0x41050);
+GAME_FIELD_AT(GameData, message_blank_5, message_blank_5, 0x41057);
+GAME_FIELD_AT(GameData, message_blank_6, message_blank_6, 0x4105E);
+GAME_FIELD_AT(GameData, message_stream_pad, message_stream_pad, 0x41065);
+GAME_FIELD_AT(GameData, message_live_cursor_04, message_live_cursor_04, 0x45702);
+GAME_FIELD_AT(GameData, message_live_cursor_08, message_live_cursor_08, 0x45706);
+GAME_FIELD_AT(GameData, message_timer, message_timer, 0x4573E);
+GAME_FIELD_AT(GameData, message_delay, message_delay, 0x45744);
+GAME_FIELD_AT(GameData, message_state_b, message_state_b, 0x457C3);
+GAME_FIELD_AT(GameData, message_state_a, message_state_a, 0x457C6);
+GAME_FIELD_AT(GameData, message_flags, message_flags, 0x457DC);
+GAME_FIELD_AT(GameData, message_ready, message_ready, 0x457DE);
+GAME_FIELD_AT(GameData, message_state_c, message_state_c, 0x457E0);
+GAME_FIELD_AT(GameData, message_buffer_space, message_buffer_space, 0x457F5);
+GAME_FIELD_AT(GameData, message_event_cursor, message_event_cursor, 0x457F8);
+GAME_FIELD_AT(GameData, message_kind, message_kind, 0x45860);
+GAME_FIELD_AT(GameData, message_redraws, message_redraws, 0x45861);
+GAME_FIELD_AT(GameData, message_flags_5862, message_flags_5862, 0x45862);
+GAME_FIELD_AT(GameData, message_sound, message_sound, 0x45863);
+GAME_FIELD_AT(GameData, message_state_d, message_state_d, 0x45871);
+GAME_FIELD_AT(GameData, message_colour, message_colour, 0x45952);
+GAME_FIELD_AT(GameData, message_shown, message_shown, 0x45ADE);
+GAME_FIELD_AT(GameData, message_code, message_code, 0x45AE0);
+GAME_FIELD_AT(GameData, message_loaded, message_loaded, 0x45AE2);
+GAME_FIELD_AT(GameData, message_drawn, message_drawn, 0x45AE4);
 GAME_FIELD_AT(GameData, message_live_cursor, message_live_cursor, 0x456FE);
 GAME_FIELD_AT(GameData, message_restart_cursor, message_restart_cursor, 0x4570A);
 GAME_FIELD_AT(GameData, message_wait, message_wait, 0x45746);
 GAME_FIELD_AT(GameData, message_repeat, message_repeat, 0x45748);
 GAME_FIELD_AT(GameData, message_pace, message_pace, 0x457DB);
 GAME_FIELD_AT(GameData, message_segment_delay, message_segment_delay, 0x457DF);
+GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
+GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
+GAME_FIELD_AT(GameData, matrix_product_tuple, matrix_product_tuple, 0x45624);
+GAME_FIELD_AT(GameData, saved_context_select, saved_context_select, 0x45834);
+GAME_FIELD_AT(GameData, motion_reference_words, motion_reference_words, 0x46172);
+GAME_FIELD_AT(GameData, slot_velocity_shifted, slot_velocity_shifted, 0x46178);
 GAME_FIELD_AT(GameData, player_status_word, player_status_word, 0x458D4);
 GAME_FIELD_AT(GameData, group_list, group_list, 0x459CE);
 GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);

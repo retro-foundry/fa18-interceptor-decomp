@@ -50,7 +50,7 @@
 /* ---- numerals ------------------------------------------------------------ */
 #define DISPLAY_VALUE      0xC45B1Eu /* long: value to show ($C25A08) */
 #define POST_INPUT_RECORD_LIST 0xC4573Au /* long: signed-word-terminated 10-byte entries scanned by $C25070 */
-#define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.heading_text_bytes) /* three output bytes from $C25070 (base $C40E6E + $11) */
+#define POST_INPUT_HEADING_TEXT ((uint8_t *)native_game_image.message_your_vector_xxx_for.line0.text + 13) /* the "XXX" of "YOUR VECTOR XXX FOR BOGEY": three output bytes from $C25070 */
 
 /* ---- input ---------------------------------------------------------------- */
 #define CIAA_PORT_COPY     0xC1839Au /* byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
@@ -410,7 +410,7 @@
 #define BOUND_OFFSET_Z     0xC45B2Eu /* word */
 
 /* ---- date line ($C24E2C) --------------------------------------------------- */
-#define DATE_LINE          native_game_image.date_text /* text: the month name (reversed) and day */
+#define DATE_LINE          ((uint8_t *)native_game_image.message_norad_strategic_command.line3.text - 2) /* the date line (two bytes before its characters, where the old date_text started): the month name (reversed) and day */
 #define MONTH_NAMES        native_game_image.month_names /* char[4][9] */
 
 /* ---- conditions and selection ($C09A78, $C09A98, $C12242) --------------- */

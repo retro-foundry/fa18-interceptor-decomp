@@ -547,3 +547,10 @@ $FF (before the "select your free flight" message, which the directory also addr
 reproduces them exactly, so the types are `struct { row; column; MSG_LINE(n) line0..; end; } message_<first words>` with the text
 length per line in the type. Callers: `frontend.c` writes the callsign into `message_welcome_continuing.line0.text[8..]`, `countercode.c`
 the four code digits into `message_cracked_by_a_ha.line0.text[29..32]`.
+
+The typed stream now runs from $C3EE30 to $C41065 (96 members: 91 messages and 5 stray $FF bytes, plus `message_stream_pad`),
+covering what used to be `menu_selector_texts`, `challenge_text*`, the `log_text_*` lines (lines 2 to 12 of
+`message_flight_log_statistics`), `date_text` (two bytes before `message_norad_strategic_command.line3.text`, which `DATE_LINE`
+still names), `message_strings_early`, `message_strings`, `heading_message_prefix` and `heading_text_bytes` (the "XXX" of
+`message_your_vector_xxx_for.line0.text`, offset 13). Every message the directory addresses starts a member; the
+reconstruction from the parse equals the original bytes.

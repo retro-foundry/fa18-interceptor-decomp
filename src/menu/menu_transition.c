@@ -172,10 +172,10 @@ static MenuTransitionResult field(const MenuTransitionHooks *h,enum MenuTransiti
 }
 void format_menu_summary(const MenuTransitionHooks *h) {
     const struct { unsigned record_offset; uint8_t *text; unsigned offset,width; } fields[]={
-        {0x36,native_game_image.log_text_missions_started,0x25,3},{0x38,native_game_image.log_text_missions_completed,0x25,3},
-        {0x3a,native_game_image.log_text_cannon,0x17,5},{0x3c,native_game_image.log_text_cannon,0x20,4},
-        {0x3e,native_game_image.log_text_amraam,0x17,5},{0x40,native_game_image.log_text_amraam,0x20,4},
-        {0x42,native_game_image.log_text_sidewinder,0x17,5},{0x44,native_game_image.log_text_sidewinder,0x20,4}
+        {0x36,(uint8_t *)native_game_image.message_flight_log_statistics.line2.text,35,3},{0x38,(uint8_t *)native_game_image.message_flight_log_statistics.line3.text,35,3},
+        {0x3a,(uint8_t *)native_game_image.message_flight_log_statistics.line6.text,21,5},{0x3c,(uint8_t *)native_game_image.message_flight_log_statistics.line6.text,30,4},
+        {0x3e,(uint8_t *)native_game_image.message_flight_log_statistics.line7.text,21,5},{0x40,(uint8_t *)native_game_image.message_flight_log_statistics.line7.text,30,4},
+        {0x42,(uint8_t *)native_game_image.message_flight_log_statistics.line8.text,21,5},{0x44,(uint8_t *)native_game_image.message_flight_log_statistics.line8.text,30,4}
     };
     MenuTransitionResult result={0,(uint8_t *)native_game_image.player_log};
     uint32_t packed;
@@ -191,17 +191,17 @@ void format_menu_summary(const MenuTransitionHooks *h) {
      packed=divide_word(result.value,3600);
      result.value=(uint32_t)(int32_t)(int16_t)packed;
 
-    result=field(h,MENU_FIELD_HOURS,result.value,native_game_image.log_text_flight_time,0x17,4);
+    result=field(h,MENU_FIELD_HOURS,result.value,(uint8_t *)native_game_image.message_flight_log_statistics.line10.text,21,4);
 
     packed=(packed<<16)|(packed>>16);
     packed=(uint32_t)(int32_t)(int16_t)packed;
      result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
 
-    result=field(h,MENU_FIELD_MINUTES,result.value,native_game_image.log_text_flight_time,0x21,2);
+    result=field(h,MENU_FIELD_MINUTES,result.value,(uint8_t *)native_game_image.message_flight_log_statistics.line10.text,31,2);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 70);
 
-    result=field(h,MENU_FIELD_NINTH,result.value,native_game_image.log_text_crashes,0x17,4);
+    result=field(h,MENU_FIELD_NINTH,result.value,(uint8_t *)native_game_image.message_flight_log_statistics.line11.text,21,4);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 72);
 
-    field(h,MENU_FIELD_LAST,result.value,(uint8_t *)native_game_image.log_text_missile_hits,0x17,4);
+    field(h,MENU_FIELD_LAST,result.value,(uint8_t *)native_game_image.message_flight_log_statistics.line12.text,21,4);
 }
