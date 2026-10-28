@@ -1,20 +1,46 @@
+diff --git a/src/world/scene.c b/src/world/scene.c
+index 0b58dde..91d25bc 100644
+--- a/src/world/scene.c
++++ b/src/world/scene.c
+@@ -100,6 +100,7 @@ static int terrain_polygon(void *context,int16_t origin) {
+     }
+     return 0;
+ }
++void native_model_view_draw(const ScenePlacementHooks *hooks);
+ static int tile_background(int wide,void *context) {
+     (void)context;return prepare_display_records_tile(wide);
+ }
+@@ -191,7 +192,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
+     case UPDATE_FLAGGED_SCENE: case UPDATE_TRUE_SCENE: case UPDATE_FALSE_SCENE:
+         native_control_effects(); break;
+     case UPDATE_TRUE_FOLLOWUP: case UPDATE_FALSE_FOLLOWUP:
+-        visit_followup_placements(&followups); break;
++        visit_followup_placements(&followups); native_model_view_draw(&placements); break;
+     case UPDATE_DISPLAY_END:
+         result.value=(uint32_t)prepare_full_display_selection();
+         result.owner_finished=1; break; /* C0DA90/C0DA9C: both unlink C0EFD4. */
 diff --git a/src/world/scene_placements.c b/src/world/scene_placements.c
-index aec085b..6b3b041 100644
+index aec085b..7b58b26 100644
 --- a/src/world/scene_placements.c
 +++ b/src/world/scene_placements.c
-@@ -1,5 +1,8 @@
+@@ -1,5 +1,12 @@
  /* Complete primary/alternate placement traversal, C1CB14-C1CCBA. */
  #include "world/scene_placements.h"
 +#include <stdlib.h>
 +#include <stdio.h>
 +#include <math.h>
++#include <string.h>
++#include "render/chunky.h"
++#include "render/widescreen.h"
++#include "render/canvas.h"
  #include "game/globals.h"
  #include "math/fixed_math.h"
  #include "game/shapes.h"
-@@ -26,7 +29,53 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
+@@ -26,7 +33,77 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
      return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
  }
  
+-static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
 +/* Debug model viewer (tools/native/model_sheet.py, docs/MODEL_DATA.md): FA18_MODEL_VIEW=INDEX[,X,Y,Z[,SHIFT]] draws model descriptor INDEX
 + * in place of the first placement of every frame, Z (and X, Y) view units from the camera, with the bound shift SHIFT;
 + * FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL (degrees) turns the model by replacing the view matrix for that one draw. */
@@ -28,15 +54,39 @@ index aec085b..6b3b041 100644
 +    text=getenv("FA18_MODEL_VIEW_ROT");
 +    if(text) sscanf(text,"%lf,%lf,%lf",&model_view.yaw,&model_view.pitch,&model_view.roll);
 +}
++static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks, int extra);
++/* The viewer's model is drawn last (after the followups), over everything the scene drew, from a placement of its own. */
++void native_model_view_draw(const ScenePlacementHooks *hooks) {
++    PlacementEntry entry;
++    model_view_parse();
++    if(!model_view.active || model_view.visited++) return;
++    {   /* a plain background: clear the 3D rows of the draw page before the model (the scene's own drawing, the aircraft included, stays in the state) */
++        NativeChunky *chunky=native_chunky_current();
++        NativeWidescreen *canvas=native_canvas_current();
++        if(canvas) {memset(native_canvas_pixels(canvas),0,(size_t)canvas->width*168); memset(native_canvas_materials(canvas),0,(size_t)canvas->width*168);}
++        if(!chunky && !canvas) {
++            int page, plane;
++            page=native_game_image.draw_page?1:0; for(plane=0;plane<4;++plane) memset((void *)native_game_image.plane_table[page][plane],0,40*168);
++        }
++        if(chunky) {
++            unsigned page;
++            for(page=0;page<2;++page) {memset(chunky->pages[page],0,320*168); memset(chunky->materials[page],0,320*168); native_chunky_changed(chunky,page);}
++        }
++    }
++    memset(&entry,0,sizeof entry);
++    entry.visit_counter=2;
++    visit_placement(&entry,0,hooks,1);
++}
 +static double det3(double t[3][3]) {
 +    return t[0][0]*(t[1][1]*t[2][2]-t[1][2]*t[2][1])-t[0][1]*(t[1][0]*t[2][2]-t[1][2]*t[2][0])+t[0][2]*(t[1][0]*t[2][1]-t[1][1]*t[2][0]);
 +}
- static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
++static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks, int extra);
++static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks, int extra) {
 +    int saved_zoom=0, saved_list=0, view_here=0;
 +    Matrix3 saved_matrix;
-+    if(model_view.active) {
++    if(extra) {
 +        double m[3][3], v[3]={model_view.x,model_view.y,model_view.z}, w[3], det; int i,j;
-+        if(model_view.visited++) return;
++        if(model_view.index<0) return;
 +        view_here=1; saved_matrix=native_game_image.view_angle_matrix;
 +        record->descriptor=(uint32_t)(uintptr_t)&native_game_image.model_descriptors[model_view.index];
 +        {   /* turn the model by yaw about the vertical world axis, then pitch and roll */
@@ -65,7 +115,7 @@ index aec085b..6b3b041 100644
      ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(record->descriptor);
      enum PlacementRoutine routine;
      int16_t point[3];
-@@ -94,6 +143,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
+@@ -94,16 +171,18 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
  
      {
          int32_t result = hooks->consume(hooks->context, &call);
@@ -73,7 +123,11 @@ index aec085b..6b3b041 100644
          uint8_t *base = selected_list();
          int16_t offset = ((int16_t)native_game_image.hud_line_index);
          if ((int16_t)result <= 0) result = -1;
-@@ -104,6 +154,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
+-        *(GameWord *)(base + (int32_t)offset + 20) = (int16_t)result;
++        if(!extra) *(GameWord *)(base + (int32_t)offset + 20) = (int16_t)result;
+ 
+     }
+ }
  
  void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
      int32_t negated;
@@ -81,3 +135,12 @@ index aec085b..6b3b041 100644
      int16_t comparison;
      native_game_image.refresh_alternate = alternate ? 1 : 0;
      native_game_image.hud_line_index = ((alternate) ? native_game_image.alternate_offset : native_game_image.primary_offset);
+@@ -119,7 +198,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
+         uint16_t header = record->head;
+ 
+         if (header == 0xffffu) return;
+-        visit_placement(record, header, hooks);
++        visit_placement(record, header, hooks, 0);
+         native_game_image.hud_line_index = (uint16_t)(native_game_image.hud_line_index + RECORD_BYTES);
+     }
+ }

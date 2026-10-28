@@ -9,8 +9,9 @@ FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL (degrees, about the world axes) turns the mod
 position from the scene's control record, so only zoom and rotation apply to them. --turntable also renders each drawable model
 at yaws 0..315 in 45 degree steps and at pitch +-45 (at the distance and shift chosen below) into OUTDIR/turntable_N.png.
 
-The hook replaces the first placement of every frame with descriptor INDEX, placed X,Y,Z view units in front of the camera
-(shift SHIFT, FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT), at frame 300 of the demo (the F/A-18 on the carrier deck, a fixed camera).
+The hook draws descriptor INDEX last in every frame (after the scene's own models, from a placement of its own), X,Y,Z view
+units from the camera (shift SHIFT, FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT; index -1 draws nothing), onto the 3D rows of the draw page cleared
+to black, at frame 300 of the demo (the F/A-18 on the carrier deck, a fixed camera).
 For every descriptor this tries distances 40..5000 and shifts 0,2,4,6 and keeps the render that changes the most pixels
 without touching the frame edge; only the changed pixels are drawn, on grey. Descriptors that crash the demo or draw
 nothing there (17-25, 27-29, 31, 32, 38) are absent. Models of ground objects usually show as slivers on the horizon."""
@@ -33,7 +34,7 @@ def main():
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
         except subprocess.TimeoutExpired: pass
         subprocess.run(['rm', '-rf', save])
-    run(out + '/base.ppm')
+    run(out + '/base.ppm', '-1,0,0,40,0')   # no model: the cleared background of the draw page
     jobs = [(k, z, s) for k in range(134) for z in (40, 80, 150, 300, 600, 1200, 2500, 5000) for s in (0, 2, 4, 6)]
     with ThreadPoolExecutor(os.cpu_count()) as ex:
         list(ex.map(lambda j: run('%s/sw/%d_%d_%d.ppm' % (out, *j), '%d,0,0,%d,%d' % (j[0], j[1], j[2])), jobs))

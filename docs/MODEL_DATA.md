@@ -42,15 +42,15 @@ A model is a self-contained block (the "parameters") that `draw_model` interpret
 - `visible_count` is read by no routine seen so far.
 
 ## Seeing the models
-`tools/native/model_sheet.py` renders every descriptor with the real renderer (the debug-only `FA18_MODEL_VIEW` hook in
-`tools/native/model_view.patch` swaps a descriptor in for the first placement of the demo's carrier scene) and builds contact
-sheets: `docs/images/model_sheet_0.png` (0-54), `_1.png` (55-94), `_2.png` (95-133). Descriptors 0-16 and 26 are aircraft and
-weapons, 8/9/12/30 ships at long range, 48-65 and 89-90 large close-range structures; the rest are mostly ground
-strips that are only slivers from this camera. 17-25, 27-29, 31, 32 and 38 crash or draw nothing in that scene.
-
-`model_sheet.py --turntable` also renders each drawable descriptor at yaw 0-315 in 45 degree steps and pitch +-45
-(`docs/images/model_turntable_0..9.png`, 12 descriptors a sheet, in index order; orange tiles are renders where the demo
-scene crashed at that angle). `FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL` turns the model about the world axes by multiplying the
-scene's view matrix, `FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT` sets zoom (Z, and SHIFT as the scale). Aircraft (draw flag 1)
-take their position from the scene's control record, so only zoom and rotation move them; the viewer is a hook in the
-carrier scene, not a standalone mode, so ground-strip models are still only horizon slivers.
+`tools/native/model_sheet.py` renders descriptors with the real renderer and builds contact sheets. The debug-only
+`FA18_MODEL_VIEW` hook (`tools/native/model_view.patch`) draws one descriptor after everything else of frame 300 of the demo's
+carrier scene, from a placement of its own, onto the 3D rows of the draw page cleared to black; the scene's own models are
+still drawn first so game state is unchanged, then wiped, so the model is alone on a plain background.
+- `FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT`: Z is the zoom distance, SHIFT the scale; INDEX -1 draws no model (the background).
+- `FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL`: degrees about the world axes (the scene's view matrix times the rotation).
+- `docs/images/model_sheet_0.png`, `_1.png`: one view each at the zoom that fills the frame; `model_turntable_0..6.png`: yaw 0-315
+  in 45 degree steps then pitch +45 and -45, 12 descriptors a sheet.
+Aircraft (draw flag 1) take their position from the scene's control record, so only zoom and rotation move them. 79 of the 134
+descriptors draw; 17-25, 27-29, 31-33, 38, 43-47, 55-57, 59-60, 66-85, 87-88 and 91-97 draw nothing here (ground strips and
+terrain pieces that need the terrain pass or a ground plane this scene does not give them). Descriptors 0-16 and 26 are aircraft
+and weapons, 8 and 9 the carrier, 62-64, 89, 90 and 102 building blocks; the rest are plain blocks or terrain fragments.
