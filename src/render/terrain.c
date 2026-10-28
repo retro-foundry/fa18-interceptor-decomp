@@ -118,7 +118,7 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     uint8_t *planes[4];
     const PlaneTable *const table=((PlaneTable *)native_game_image.page_plane_table);
     for(unsigned p=0;p<4;++p) {
-        planes[p]=native_storage_range((uint32_t)(uintptr_t)table->plane[p],40*200);
+        planes[p]=native_storage_range(native_address((uint32_t)(uintptr_t)table->plane[p]),40*200);
         memset(planes[p],0,40*180);
     }
     for(int row=0;row<180;++row) {

@@ -5,6 +5,7 @@
 #include "platform/sdl_memory.h"
 #include "platform/runtime_memory.h"
 #include "game/globals.h"
+#include "game/game_image.h"
 #include <SDL3/SDL_main.h>
 #include <assert.h>
 #include <stdio.h>
@@ -26,8 +27,8 @@ int main(void) {
     assert(SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT,"0x0000/0x0000"));
     assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMEPAD));
     NativeFrontend *g=calloc(1,sizeof *g);assert(g);g->screen=NATIVE_SCENE_SETUP;
-    native_storage_bind(&g->storage);wr_u32(STAGE_CALLBACK,0xc10dae);
-    wr_u8(MODE_SELECT,1);wr_u8(CONTROL_RECORDS+0x2b,60);
+    native_storage_bind(&g->storage);native_game_image.stage_callback=(enum StageRoutine)0xc10dae;
+    native_game_image.mode_select=1;native_game_image.control[0].throttle_level=60;
     NativeGamepadConfig c;native_gamepad_defaults(&c);NativeSdlGamepad host;
     SDL_JoystickID first=device(1);assert(native_sdl_gamepad_open(&host,&c)==0);
     assert(host.id==first && host.gamepad);
@@ -48,7 +49,7 @@ int main(void) {
     SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,2));
     assert(host.input.raw.buttons==PAD_BIT(PAD_RB));
     assert(host.input.pulses==ACTION_BIT(ACTION_THROTTLE_UP));
-    assert(rd_u8(FUNCTION_KEY_LEVEL)==72);
+    assert(native_game_image.function_key_level==72);
     assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,false));
     assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_START,true));
     SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,3));

@@ -9,9 +9,11 @@
 #include "platform/host_compat.h"
 #include "flight/cadence.h"
 #include "flight/simulation_time.h"
+#include "input/analog_flight.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
+typedef struct NativePresentation NativePresentation;
 struct NativeChunky;
 struct NativeDemoCorrections;
 enum NativeInputReturnOwner { NATIVE_INPUT_RETURN_UNKNOWN, NATIVE_INPUT_RETURN_MESSAGE,
@@ -77,11 +79,14 @@ struct NativeFrontend {
     unsigned display_wait_tick,displayed_page,display_publications,display_yields;
     unsigned postflight_callbacks,postflight_resets;
     uint8_t input_keys[256];
+    uint8_t input_modifiers[256],input_dispatch_modifier;
     unsigned input_read,input_count,input_passes,input_events;
     /* Completed domain return for the next first pending command. Drawing
      * paths without reconstructed return contracts leave UNKNOWN. */
     NativeInputReturn completed_input_return;
     uint16_t mouse_buttons,joystick_directions;
+    NativeAnalogFlight analog_flight;
+    uint64_t keyboard_actions,controller_actions;
     uint8_t mouse_x_counter,mouse_y_counter;
     int input_server_installed;
     unsigned update_iterations;
@@ -91,11 +96,13 @@ struct NativeFrontend {
      * at C0EFEA/C0F3C0 or C0DA38's exit. */
     NativeFrameObserver observe_frame;
     void *frame_context;
+    NativePresentation *presentation;
     /* Isolated image only: births later than the interpolated scene time. */
     uint16_t render_hidden_records;
     char config_path[4096];
     char graphics_path[4096];
     int fog_enabled;
+    int enhanced; /* Host-only graphics options; vanilla keeps original menu/input. */
     struct NativeChunky *chunky;
 };
 int native_frontend_open(NativeFrontend *game,const char *adf,const char *save_dir,char *error,size_t capacity);
@@ -107,6 +114,9 @@ void native_frontend_mouse(NativeFrontend *game,int dx,int dy);
 void native_frontend_button(NativeFrontend *game,unsigned button,int down);
 void native_frontend_close(NativeFrontend *game);
 void native_frontend_tick(NativeFrontend *game);
+/* Optional desktop diagnostic storage, allocated before the gameplay lock. */
+int native_lockstep_capture_open(size_t budget);
+void native_lockstep_capture_close(void);
 /* Separate original PAL services from simulation: a 60 Hz simulation must
  * not advance music, palette fades or PAL menu waits sixty times/sec. */
 int native_frontend_pal_tick(NativeFrontend *game);

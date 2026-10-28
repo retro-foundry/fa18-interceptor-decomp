@@ -16,7 +16,8 @@ typedef struct { uint8_t *source; uint8_t buffers[0x80000]; } NativeStorage;
 typedef struct { uint8_t source[0x80000], buffers[0x80000]; } NativeStorage;
 #endif
 void native_storage_bind(NativeStorage *storage);
-/* Explicit owner for retained host views; unaffected by later global binds. */
+/* Original-numbered addresses only. Explicit owner for retained host views;
+ * unaffected by later global binds. Convert native pointers once at callers. */
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes);
 uint8_t *native_storage_range(uint32_t address,size_t bytes);
 /* The active indexed owner reserves an envelope in the low buffer bank.
@@ -25,8 +26,9 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes);
 extern uint8_t *native_storage_buffers;
 extern uint32_t native_storage_screen_first,native_storage_screen_end;
 #ifdef NATIVE_GAME_IMAGE_BYTES
-/* A native pointer into the image or the low buffers, as the original's address (other values pass through). Words the
- * relocated image holds are native pointers; the address-keyed accessors below take the original's numbering. */
+/* Convert a native pointer into the image/low buffers to original numbering.
+ * Never apply this to an original address: WASM can place the image below
+ * 512 KiB, where native pointer values overlap original low-buffer numbers. */
 static inline uint32_t native_address(uint32_t value) {
     const uint32_t image=(uint32_t)(uintptr_t)NATIVE_GAME_IMAGE_BYTES,low=(uint32_t)(uintptr_t)native_storage_buffers;
     if(value-image<0x80000u) return 0xC00000u+(value-image);
@@ -56,7 +58,6 @@ extern uint8_t *native_storage_source;
 extern const void *native_data_site;   /* the caller of the last slow-path lookup: reported when a range is invalid */
 static __attribute__((noinline)) uint8_t *native_data_scalar_fallback(uint32_t address,unsigned bytes) {
     native_data_site=__builtin_return_address(0);
-    address=native_address(address);
     if(native_storage_source && address-0xc00000u<=0x80000u-bytes) return native_storage_source+(address-0xc00000u);
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);

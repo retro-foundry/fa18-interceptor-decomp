@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+python scripts/prune_build_artifacts.py --check-only
+python scripts/prune_build_artifacts.py --build-dir port/build --check-only

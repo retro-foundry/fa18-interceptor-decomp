@@ -15,6 +15,26 @@ from capture_workspace import CaptureWorkspace, retain_failure
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_push_gate_refuses_an_unreadable_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory) / 'build'
+            build.mkdir()
+            with patch.object(prune, 'BUILD_ROOTS', (build,)), patch.object(prune, 'files_without_links', side_effect=PermissionError('unreadable tree')), patch.object(sys, 'argv', [
+                'prune', '--build-dir', str(build), '--check-only', '--quiet']), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(prune.main(), 1)
+
+    def test_push_gate_checks_actual_bytes_without_pruning(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory) / 'build'
+            build.mkdir()
+            data = build / 'frame.dat'
+            data.write_bytes(bytes(1 << 20))
+            for budget, status in ((0.0001, 1), (0.01, 0)):
+                with patch.object(prune, 'BUILD_ROOTS', (build,)), patch.object(sys, 'argv', [
+                    'prune', '--build-dir', str(build), '--max-gib', str(budget), '--check-only', '--quiet']), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(prune.main(), status)
+                self.assertEqual(data.stat().st_size, 1 << 20)
+
     def test_budget_removes_small_snapshots_and_old_oracles(self):
         with tempfile.TemporaryDirectory() as directory:
             build = Path(directory) / 'build'

@@ -38,7 +38,7 @@ VoiceSample request_voice_sample(unsigned channel) {
      * any odd trailing byte. A zero length word denotes 65536 words. */
     uint16_t words = (uint16_t)(voice->length >> 1);
     sample.bytes = words ? 2u * words : 131072u;
-    sample.samples = (const int8_t *)native_storage_range(voice->sample & ~1u, sample.bytes);
+    sample.samples = (const int8_t *)native_storage_range(native_address(voice->sample & ~1u), sample.bytes);
     sample.output = voice_output_levels(voice);
     sample.active = 1;
     uint32_t repetitions = voice->repetitions;

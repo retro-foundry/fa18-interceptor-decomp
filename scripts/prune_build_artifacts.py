@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 
@@ -45,9 +46,15 @@ def is_disposable(path: Path, relative: Path, minimum: int) -> bool:
     return path.suffix.lower() in DISPOSABLE_SUFFIXES
 
 
-def files_without_links(build: Path):
+def files_without_links(build: Path, strict: bool = False):
     """Do not follow Windows junctions or symlinks outside the build tree."""
-    for directory, dirs, names in os.walk(build, followlinks=False):
+    def walk_error(error):
+        if strict:
+            raise error
+    for directory, dirs, names in os.walk(build, followlinks=False, onerror=walk_error):
+        if strict:
+            for name in dirs + names:
+                (Path(directory) / name).lstat()
         dirs[:] = [name for name in dirs if not is_link(Path(directory) / name)]
         for name in names:
             path = Path(directory) / name
@@ -74,6 +81,8 @@ def main() -> int:
     parser.add_argument("--keep", type=Path, action="append", default=[],
                         help="protect a currently used file or directory")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--check-only", action="store_true",
+                        help="read-only push gate; fail if the actual cache exceeds its budget")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
@@ -89,6 +98,16 @@ def main() -> int:
     limit = int(args.max_gib * (1 << 30))
     minimum = int(args.min_file_mib * (1 << 20))
     keeps = [path.resolve() for path in args.keep]
+
+    if args.check_only:
+        try:
+            total = sum(path.stat().st_size for path in files_without_links(build, strict=True))
+        except OSError as error:
+            print(f"cannot inspect build storage: {error}", file=sys.stderr)
+            return 1
+        if not args.quiet or total > limit:
+            print(f"build storage: {total / (1 << 30):.3f} / {args.max_gib:g} GiB")
+        return int(total > limit)
 
     total = 0
     candidates: list[tuple[int, int, str, Path, int]] = []

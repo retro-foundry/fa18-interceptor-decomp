@@ -13,6 +13,9 @@ enum NativeFlightResult { NATIVE_FLIGHT_WAIT, NATIVE_FLIGHT_COMPLETE, NATIVE_FLI
 int native_flight_tick(NativeFrontend *game,int stage_already_ran);
 /* Original C0F020-C0F2F0 body, including its camera tracking step. */
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick);
+int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation);
+int native_flight_draw_tile(NativeFrontend *game,int offset);
+int native_flight_draw_world_tile(NativeFrontend *game,int x,int y);
 struct NativeWidescreen;
 int native_flight_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide);
 int native_flight_draw_canvas(NativeFrontend *game,struct NativeWidescreen *wide);

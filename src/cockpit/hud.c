@@ -35,9 +35,12 @@ static NativeInputReturn bar_return(NativeInputReturn prior,BarDrawResult bar) {
     return (NativeInputReturn){0};
 }
 int native_hud_panel_visible(void) {
-    if(native_game_image.context_select && !native_game_image.redraw_first) return 0;
-    ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.target_record)<<9)));
-    return record->object_type!=0x30 || native_game_image.redraw_first;
+    return native_hud_panel_visible_for(&native_game_image);
+}
+int native_hud_panel_visible_for(const struct GameImage *image) {
+    if(image->context_select && !image->redraw_first) return 0;
+    const ControlRecord *record=(const ControlRecord *)((const uint8_t *)image->control+((int32_t)(int16_t)image->target_record*512));
+    return record->object_type!=0x30 || image->redraw_first;
 }
 void native_hud_present_redraw(int original_branch) {
     const int external=native_game_image.context_select && !native_game_image.redraw_first;

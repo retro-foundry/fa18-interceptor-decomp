@@ -58,6 +58,13 @@ def main():
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, executable_path=str(args.browser), args=['--disable-gpu'])
             page = browser.new_page(viewport={'width': 1280, 'height': 900})
+            def wait_phase(expression):
+                try:
+                    page.wait_for_function(expression,timeout=30000)
+                except Exception:
+                    report['stage_trace']=page.evaluate('window.stageTrace || []')
+                    page.screenshot(path=str(args.output/'failure.png'))
+                    raise
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('console', lambda m: messages.append(m.text))
             page.add_init_script("""{
@@ -221,8 +228,15 @@ def main():
             page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
             page.locator('#files').set_input_files(str(ROOT/'local/media/fa18.adf'))
             page.wait_for_function("!document.getElementById('start').disabled")
-            page.evaluate("throttle.axes[3]=-1;Module.arguments.push('--frames','3200','--data-out','/data/flight.bin','--memory-report','/data/flight-memory.json')")
+            page.evaluate("throttle.axes[3]="+ ("1" if args.case.startswith("direct-") else "-1") + ";Module.arguments.push('--menu','--frames','3200','--data-out','/data/flight.bin','--memory-report','/data/flight-memory.json')")
             page.locator('#start').click()
+            page.evaluate("""() => {window.stageTrace=[];setInterval(()=>{
+                const stage=Module._fa18_web_stage(),context=Module._fa18_web_context_state();
+                const previous=stageTrace[stageTrace.length-1];
+                if(!previous || previous.stage!==stage || previous.context!==context)
+                    {const phase={stage,context,audio:Module.fa18AudioContext.currentTime};
+                     stageTrace.push(phase);console.log('flight-test-phase '+JSON.stringify(phase));}
+            },100);}""")
             page.wait_for_timeout(300)
             page.evaluate("""() => {
                 const sample=Module.fa18FlightInput.sample; window.directReads=[];
@@ -231,18 +245,23 @@ def main():
                         directReads.push({bits:s.direct,at:Module.fa18AudioContext.currentTime});
                     return s;};
             }""")
-            page.keyboard.press('Space')
-            page.wait_for_timeout(3000)
-            page.keyboard.press('Space')
-            page.wait_for_timeout(12000)
-            page.keyboard.press('2')
-            page.wait_for_timeout(14000)
-            page.keyboard.press('2')
-            page.wait_for_timeout(6500)
-            page.keyboard.press('1')
-            # Opening flight messages gate one-shot commands. Lever tests can
-            # wait on continuous ownership; direct presses need active flight.
-            page.wait_for_timeout(20000 if args.case.startswith(('direct-', 'overlay')) else 5000)
+            # Follow actual reconstructed menu boundaries instead of the old
+            # port's wall-clock delays. The keys still enter through real SDL.
+            wait_phase("Module._fa18_web_stage()===0xc0fcb4")
+            page.keyboard.press('2',delay=100)
+            wait_phase("Module._fa18_web_stage()===0xc10a24 && Module._fa18_web_context_state()===5")
+            assert page.evaluate('Module._fa18_web_selected_mode()')==1
+            page.keyboard.press('2',delay=100)
+            wait_phase("Module._fa18_web_stage()===0xc10ae6")
+            page.keyboard.press('1',delay=100)
+            wait_phase("Module._fa18_web_flight_ready()")
+            if args.case.startswith(('direct-', 'overlay')):
+                page.wait_for_function("Module.fa18AudioContext.currentTime>=55",timeout=65000)
+                if args.case=='direct-idle':
+                    frame(page,'throttle.axes[3]=-1')
+                    page.wait_for_timeout(500)
+            else:
+                page.wait_for_timeout(5000)
             if args.case == 'idle':
                 frame(page, 'throttle.axes[3]=1')
             elif args.case.startswith('direct-'):
@@ -297,10 +316,11 @@ def main():
             (args.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
             assert not errors and stats and stats[-1]['mode'] == 1 and stats[-1]['scene_selected'], report
             assert bool(pause) == (args.case == 'overlay-paused'), report
+            assert stats[-1]['simulation_steps']>0, report
             assert abs(thrust-{'full':120, 'idle':0, 'resume':60,'direct-idle':0,'direct-burner':120,'direct-max':120,
                                'overlay':0,'overlay-held':120,'overlay-paused':120}[args.case]) <= 8, report
             if args.case in ('direct-burner','direct-max'):
-                assert bool(source[0x46184+3]&8) == (args.case=='direct-burner'), report
+                assert bool(source[0x46184]&8) == (args.case=='direct-burner'), report
             assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0, memory
             browser.close()
     except Exception:

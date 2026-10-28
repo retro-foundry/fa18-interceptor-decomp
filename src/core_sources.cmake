@@ -1,5 +1,6 @@
 # Connected game core shared by desktop/browser and Amiga RTG.
 set(FA18_CORE_SOURCES
+    input/analog_flight.c
     flight/simulation_time.c
     flight/demo_corrections.c
     platform/cooperative.c

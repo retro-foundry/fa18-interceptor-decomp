@@ -29,7 +29,7 @@ static uint8_t *reserve(uint8_t **cursor,const uint8_t *end,size_t bytes) {
 }
 static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint8_t **cursor,const uint8_t *end,
                        char *error,size_t capacity) {
-    GameLong *const slot=((asset) ? (GameLong *)((uint8_t *)&native_game_image.frame_object) : (GameLong *)((uint8_t *)&native_game_image.instrument_object));
+    uint8_t **const slot=asset ? &native_game_image.frame_object : &native_game_image.instrument_object;
     IlbmHeader *const header=asset ? &native_game_image.frame_header : &native_game_image.instrument_header;
     size_t size=0;uint8_t *bytes=amiga_ofs_read(disk,path,&size);AmigaIlbm image={0};
     if(!bytes) { if(capacity) snprintf(error,capacity,"missing cockpit asset %s",path);return 0; }
@@ -49,7 +49,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
      * four-plane pixels once so opaque redraws can use bulk copies. */
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
-    *slot = (uint32_t)(uintptr_t)object_bytes;   /* a game variable holding a native pointer (game_vars.h) */
+    *slot = object_bytes;
     ((GameWord *)object_bytes)[0] = (int16_t)row_bytes;
     ((GameWord *)object_bytes)[1] = (int16_t)image.height;object_bytes[5] = (uint8_t)image.planes;
     {   /* the file's BMHD is big-endian */
@@ -62,7 +62,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
     }
     for(unsigned p=0;p<image.planes;++p) {
         uint8_t *const pixels=reserve(cursor,end,plane_bytes);
-        ((GameLong *)(object_bytes+8))[p] = (uint32_t)(uintptr_t)(pixels);
+        ((ImageObject *)object_bytes)->plane[p] = pixels;
         if(p<4) indexed_sources[asset][3-p]=pixels;
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
@@ -125,14 +125,10 @@ int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
     return *x && *y;
 }
 static uint8_t panel_pixel(unsigned x,unsigned y) {
-    uint8_t colour=0;
-    const ImageObject *const object=((ImageObject *)native_game_image.instrument_object);
-    for(unsigned p=0;p<4;++p)
-        if((*(uint8_t *)(object->plane[p] + (y*40 + x/8)))&(0x80u>>(x&7)))
-            /* C30752's image table reverses inst5 planes before the physical
-             * display plane mapping; the resulting index retains ILBM order. */
-            colour|=(uint8_t)(1u<<p);
-    return colour;
+    /* This cache is the original ILBM index masked to the four displayed
+     * planes, built by load_bitmap before gameplay. The silhouette needs
+     * those colours, independently of the core's relocated plane pointers. */
+    return indexed_instruments[y*320+x];
 }
 void native_cockpit_outline(NativePanelOutline *o) {
     memset(o,0,sizeof *o);

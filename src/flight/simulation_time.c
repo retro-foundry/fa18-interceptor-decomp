@@ -70,6 +70,20 @@ int32_t native_simulation_applied(const void *key,int32_t increment) {
     NativeSimulationField *f=field(key);
     return f->step==active->steps?f->applied:0;
 }
+int native_simulation_time_applied(const NativeSimulationTime *time,const void *key,int32_t *result) {
+    *result=0;
+    if(!time->rate) return 0;
+    const unsigned hash=field_index(key);
+    for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
+        const NativeSimulationField *f=&time->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
+        if(!f->key) return 0;
+        if(f->key==key) {
+            if(f->step!=time->steps) return 0;
+            *result=f->applied;return 1;
+        }
+    }
+    return 0;
+}
 int16_t native_simulation_range_rate(const void *key,int16_t difference) {
     if(!active) return difference;
     NativeSimulationField *f=field(key);

@@ -234,7 +234,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unused_C2F7E6[2074];
     /* $C30000 */
     uint8_t unused_C30000[1874];
-    uint32_t frame_plane_images[4]; /* +752 */
+    GamePointer *frame_plane_images[4]; /* $C30752: pointers to the instrument plane-pointer cells */
     uint8_t unused_CC30762[576]; /* original code after frame_plane_images */
     uint8_t *panel_image; /* +9A2 */
     uint8_t panel_plane_images[60]; /* +9A6 */

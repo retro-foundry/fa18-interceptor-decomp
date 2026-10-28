@@ -24,6 +24,7 @@
 #include "audio/sound.h"
 #include "cockpit/text.h"
 #include "render/chunky.h"
+#include "render/presentation.h"
 #include "game/image_pointers.h"
 #include "assets/placement.h"
 #include "assets/media.h"
@@ -107,10 +108,14 @@ static void graphics_menu_row(NativeFrontend *game) {
 #endif
 }
 int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
+    if(!game->enhanced) return 0;
     if(game->screen==NATIVE_MENU && (raw&0x7fu)==9) {
         if(!(raw&0x80u)) {
             native_frontend_clear_text();reset_message_sequence();
             game->screen=NATIVE_GRAPHICS_OPTIONS;game->screen_ticks=0;
+#ifndef FA18_AMIGA
+            if(game->presentation) native_presentation_new_screen(game->presentation);
+#endif
             graphics_draw(game);
         }
         return 1;
@@ -139,6 +144,9 @@ void native_frontend_clear_text(void) {
 }
 static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t message,unsigned mode) {
     native_frontend_clear_text(); reset_message_sequence(); game->screen=screen; game->screen_ticks=0;
+#ifndef FA18_AMIGA
+    if(game->presentation) native_presentation_new_screen(game->presentation);
+#endif
     native_game_image.message_queue[0] = message; native_game_image.message_state_c = (uint8_t)mode;
     for(unsigned i=0;i<32;++i) game->palette[i]=native_game_image.screen_palette[i];
 }
@@ -178,6 +186,11 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
         plot_glyph8(w.glyph,((uint8_t *)(uintptr_t)(w.planes[plane]+w.offset)),(bits>>12)&15,450>>6,(bits&0xf0)!=0);
+#ifndef FA18_AMIGA
+        if(!plane && game->presentation && native_flight_enabled(game))
+            native_presentation_text(game->presentation,(const PlaneTable *)w.planes,w.offset,w.glyph,(bits>>12)&15,
+                                     !w.colour && !(w.style&0xf0u));
+#endif
         if(!plane && game->glyph_log_count<sizeof game->glyph_log/sizeof *game->glyph_log)
             { game->glyph_chars[game->glyph_log_count]=(uint8_t)w.character; game->glyph_log[game->glyph_log_count++]=w.offset; }
         ++game->glyphs;
@@ -205,6 +218,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     AmigaOfs disk={0}; AmigaHunks hunks={0}; FA18MediaInfo media;
     uint8_t *exe=NULL,*bytes=NULL; size_t size=0; int ok=0;
     memset(game,0,sizeof *game);
+    game->enhanced=1;
     native_storage_bind(&game->storage);
     native_image_relocate();
     game->observe_frame=observer;game->frame_context=context;
@@ -563,7 +577,9 @@ static void update(NativeFrontend *game) {
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */
     native_lockstep_draw_op();   /* the page before this iteration's flight work */
+    NativeAnalogFlight *previous_input=native_analog_flight_bind(&game->analog_flight);
     const int complete=native_flight_tick(game,!flight);
+    native_analog_flight_bind(previous_input);
     native_lockstep_draw_op();   /* after it, before the message sequence */
     /* C32CEE is C0EFD4's final child, after the flight/HUD work. */
     if(complete==NATIVE_FLIGHT_OWNER_EXIT)
@@ -573,7 +589,7 @@ static void update(NativeFrontend *game) {
          * cursor 20. Insert the native-only row between those messages, one
          * character per update, rather than showing it before the source
          * menu has drawn. Resume the original help message afterward. */
-        if(game->screen==NATIVE_MENU && !game->flight_cadence.external && native_game_image.message_state_a==20 &&
+        if(game->enhanced && game->screen==NATIVE_MENU && !game->flight_cadence.external && native_game_image.message_state_a==20 &&
            game->graphics_menu_chars<sizeof graphics_menu_label-1)
             ++game->graphics_menu_chars;
         else {
@@ -587,7 +603,7 @@ static void update(NativeFrontend *game) {
                             0,game->frame_context);
     if(game->display_drawing && complete) native_display_finish_frame(game);
     native_display_read_pixels(game);
-    if(game->screen==NATIVE_MENU && !game->flight_cadence.external) graphics_menu_row(game);   /* the original's menu has no such row */
+    if(game->enhanced && game->screen==NATIVE_MENU && !game->flight_cadence.external) graphics_menu_row(game);
 }
 static int scene_stage_paced(const NativeFrontend *game);
 void native_frontend_update(NativeFrontend *game) {
@@ -717,10 +733,19 @@ uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;unsigned 
 /* The page being drawn, after each polygon of the last iteration: the original draws straight onto a page it shows, so a long iteration is on show part way
  * (main.c matches them against the original's frames when asked to). */
 enum { SNAP_MAX=2600 };
-uint8_t native_lockstep_snaps[SNAP_MAX][320*200];unsigned native_lockstep_snap_count;static NativeFrontend *snap_game;
+uint8_t (*native_lockstep_snaps)[320*200];unsigned native_lockstep_snap_count;static NativeFrontend *snap_game;
+int native_lockstep_capture_open(size_t budget) {
+    const size_t bytes=(size_t)SNAP_MAX*320*200;
+    if(bytes>budget || native_lockstep_snaps) return 0;
+    native_lockstep_snaps=malloc(bytes);
+    return native_lockstep_snaps!=NULL;
+}
+void native_lockstep_capture_close(void) {
+    free(native_lockstep_snaps);native_lockstep_snaps=NULL;native_lockstep_snap_count=0;
+}
 void native_lockstep_draw_op(void) {
     NativeFrontend *game=snap_game;
-    if(!game || !game->flight_cadence.external || native_lockstep_snap_count>=SNAP_MAX) return;
+    if(!game || !game->flight_cadence.external || !native_lockstep_snaps || native_lockstep_snap_count>=SNAP_MAX) return;
     if(game->chunky) {memcpy(native_lockstep_snaps[native_lockstep_snap_count++],game->chunky->pages[native_game_image.draw_page&1u],320*200);return;}
     const unsigned shown=game->displayed_page;
     game->displayed_page=(unsigned)(native_game_image.draw_page&1u);

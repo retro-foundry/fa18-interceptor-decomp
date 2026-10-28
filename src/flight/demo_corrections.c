@@ -44,8 +44,15 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
         uint32_t fingerprint=2166136261u;
         const uint8_t *const starts[2]={start,native_game_image.recorder_words};
         const unsigned sizes[2]={2045,2045*4};
-        for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
-            fingerprint=(fingerprint^starts[lane][i])*16777619u;
+        for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i) {
+            /* Recorder words are converted once to native values at load.
+             * Identify the same original byte stream on either endian. */
+            uint8_t byte=starts[lane][i];
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+            if(lane) byte=starts[lane][i^1u];
+#endif
+            fingerprint=(fingerprint^byte)*16777619u;
+        }
         if(fingerprint!=DEMO_RECORDING_FINGERPRINT) {
             fputs("Demo checkpoint assistance unavailable: recording fingerprint differs\n",stderr);
             s->stopped=1;return 0;

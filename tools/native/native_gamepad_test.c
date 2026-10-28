@@ -7,6 +7,7 @@
 #include "flight/flight.h"
 #include "flight/indexed_record_update.h"
 #include "game/globals.h"
+#include "game/game_image.h"
 #include "platform/runtime_memory.h"
 #include <assert.h>
 #include <math.h>
@@ -116,9 +117,9 @@ static void start_key(NativeFrontend *g,int key) {
     native_frontend_event(g,key,1);for(int i=0;i<2;++i) native_frontend_tick(g);
     native_frontend_event(g,key,0);for(int i=0;i<12;++i) native_frontend_tick(g);
 }
-static void stage(NativeFrontend *g,gaddr address) {
-    for(unsigned i=0;i<5000 && rd_u32(STAGE_CALLBACK)!=address;++i) native_frontend_tick(g);
-    assert(rd_u32(STAGE_CALLBACK)==address);
+static void stage(NativeFrontend *g,uint32_t address) {
+    for(unsigned i=0;i<5000 && native_game_image.stage_callback!=address;++i) native_frontend_tick(g);
+    assert(native_game_image.stage_callback==address);
 }
 static void start_flight(NativeFrontend *g) {
     start_key(g,32);for(unsigned i=0;i<5000 && g->screen!=NATIVE_CREDITS;++i) native_frontend_tick(g);
@@ -132,27 +133,27 @@ static void start_flight(NativeFrontend *g) {
     for(unsigned i=0;i<5000 && g->screen!=NATIVE_MENU;++i) native_frontend_tick(g);
     assert(g->screen==NATIVE_MENU);for(unsigned i=0;i<1000;++i) native_frontend_tick(g);
     start_key(g,'2');stage(g,0xc10a24);
-    for(unsigned i=0;i<1000 && rd_u8(CONTEXT_STATE)!=5;++i) native_frontend_tick(g);
+    for(unsigned i=0;i<1000 && native_game_image.context_state!=5;++i) native_frontend_tick(g);
     start_key(g,'2');stage(g,0xc10ae6);start_key(g,'1');stage(g,0xc10dae);
 }
 static void original_authority(NativeFrontend *g) {
     const unsigned masks[]={0x10,0x40,4},limits[]={20,20,60};
     for(unsigned axis=0;axis<3;++axis) for(int sign=-1;sign<=1;sign+=2) {
-        native_storage_bind(&g->storage);wr_u8(RECORDER_MODE,0);wr_u8(RECORDER_ON,0);
-        wr_u8(FUNCTION_KEY_LEVEL,0);wr_u16(CHOSEN_RECORD,0);wr_u8(CONTROL_RECORDS+0x7c,0);
-        wr_u8(CONTROL_RECORDS+4,rd_u8(CONTROL_RECORDS+4)&~0x10);
-        wr_u8(POST_INPUT_EVENT,0);wr_u8(PLAYER_STICK,(uint8_t)(sign>0?masks[axis]:masks[axis]<<1));
-        for(unsigned i=0;i<3;++i) wr_u8(CONTROL_RECORDS+0x28+i,0);
+        native_storage_bind(&g->storage);(native_game_image.recorder_mode=0);(native_game_image.schedule_blocked=0);
+        (native_game_image.function_key_level=0);(native_game_image.script_record=0);(native_game_image.control[0].command_flags=0);
+        (native_game_image.control[0].state=native_game_image.control[0].state&~0x10);
+        (native_game_image.post_input_event=0);(native_game_image.control[0].controls=(uint8_t)(sign>0?masks[axis]:masks[axis]<<1));
+        for(unsigned i=0;i<3;++i) (((uint8_t *)&native_game_image.control[0].pitch_ramp)[i]=0);
         NativeAnalogFlight analog={0};analog.active=(uint8_t)(1u<<axis);analog.demand[axis]=(int16_t)(sign*32767);
         for(unsigned tick=0;tick<40;++tick) {
             uint8_t before[3],digital[3];
-            for(unsigned i=0;i<3;++i) before[i]=rd_u8(CONTROL_RECORDS+0x28+i);
-            native_analog_flight_bind(NULL);update_flight_input(CONTROL_RECORDS,0);
-            for(unsigned i=0;i<3;++i) {digital[i]=rd_u8(CONTROL_RECORDS+0x28+i);wr_u8(CONTROL_RECORDS+0x28+i,before[i]);}
-            native_analog_flight_bind(&analog);update_flight_input(CONTROL_RECORDS,0);native_analog_flight_bind(NULL);
-            for(unsigned i=0;i<3;++i) assert(digital[i]==rd_u8(CONTROL_RECORDS+0x28+i));
+            for(unsigned i=0;i<3;++i) before[i]=((uint8_t *)&native_game_image.control[0].pitch_ramp)[i];
+            native_analog_flight_bind(NULL);update_flight_input(player_record(),0);
+            for(unsigned i=0;i<3;++i) {digital[i]=((uint8_t *)&native_game_image.control[0].pitch_ramp)[i];(((uint8_t *)&native_game_image.control[0].pitch_ramp)[i]=before[i]);}
+            native_analog_flight_bind(&analog);update_flight_input(player_record(),0);native_analog_flight_bind(NULL);
+            for(unsigned i=0;i<3;++i) assert(digital[i]==((uint8_t *)&native_game_image.control[0].pitch_ramp)[i]);
         }
-        assert(rd_s8(CONTROL_RECORDS+0x28+axis)==sign*(int)limits[axis]);
+        assert((int8_t)((uint8_t *)&native_game_image.control[0].pitch_ramp)[axis]==sign*(int)limits[axis]);
     }
 }
 static void adapter(NativeFrontend *g) {
@@ -168,95 +169,95 @@ static void adapter(NativeFrontend *g) {
     native_actions_controller(g,0,ACTION_BIT(ACTION_EJECT));
     assert(g->input_count==2 && g->input_keys[0]==0x12 && g->input_modifiers[0]==2);
     g->input_read=g->input_count=0;
-    native_storage_bind(&g->storage);wr_u8(RECORDER_MODE,0);wr_u8(ORIGIN_GATE_A,0);
-    wr_u8(FUNCTION_KEY_LEVEL,0);wr_u8(CONTROL_RECORDS+0x2b,60);
-    native_actions_throttle(g,ACTION_THROTTLE_UP);assert(rd_u8(FUNCTION_KEY_LEVEL)==72);
-    native_actions_throttle(g,ACTION_THROTTLE_DOWN);assert(rd_u8(FUNCTION_KEY_LEVEL)==60);
-    native_actions_throttle(g,ACTION_THROTTLE_MAX);assert(rd_u8(FUNCTION_KEY_LEVEL)==120);
-    native_actions_throttle(g,ACTION_THROTTLE_MIN);assert(rd_u8(FUNCTION_KEY_LEVEL)==255);
-    native_actions_throttle(g,ACTION_AFTERBURNER);assert(rd_u8(FUNCTION_KEY_LEVEL)==121);
+    native_storage_bind(&g->storage);(native_game_image.recorder_mode=0);(native_game_image.post_input_event=0);
+    (native_game_image.function_key_level=0);(native_game_image.control[0].throttle_level=60);
+    native_actions_throttle(g,ACTION_THROTTLE_UP);assert(native_game_image.function_key_level==72);
+    native_actions_throttle(g,ACTION_THROTTLE_DOWN);assert(native_game_image.function_key_level==60);
+    native_actions_throttle(g,ACTION_THROTTLE_MAX);assert(native_game_image.function_key_level==120);
+    native_actions_throttle(g,ACTION_THROTTLE_MIN);assert(native_game_image.function_key_level==255);
+    native_actions_throttle(g,ACTION_AFTERBURNER);assert(native_game_image.function_key_level==121);
 }
 static void throttle(NativeFrontend *g) {
-    native_storage_bind(&g->storage);wr_u16(STREAM_MODE,0);wr_u8(RECORDER_MODE,0);
-    wr_u8(RECORDER_ON,0);wr_u8(POST_INPUT_EVENT,0);wr_u16(CHOSEN_RECORD,0);
+    native_storage_bind(&g->storage);(native_game_image.stream_mode=0);(native_game_image.recorder_mode=0);
+    (native_game_image.schedule_blocked=0);(native_game_image.post_input_event=0);(native_game_image.script_record=0);
     NativeGamepad p={0};p.raw.connected=1;p.pulses=ACTION_BIT(ACTION_AFTERBURNER);
     for(unsigned i=0;i<150;++i) {
-        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && (rd_u8(CONTROL_RECORDS+3)&8));
+    assert(native_game_image.control[0].throttle_level==120 && (native_game_image.control[0].f02w&8));
     p.pulses=ACTION_BIT(ACTION_THROTTLE_MAX);
     for(unsigned i=0;i<30;++i) {
-        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && !(rd_u8(CONTROL_RECORDS+3)&8));
+    assert(native_game_image.control[0].throttle_level==120 && !(native_game_image.control[0].f02w&8));
     p.pulses=ACTION_BIT(ACTION_THROTTLE_MIN);
     for(unsigned i=0;i<150;++i) {
-        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(!rd_u8(CONTROL_RECORDS+0x2b) && !(rd_u8(CONTROL_RECORDS+3)&8));
+    assert(!native_game_image.control[0].throttle_level && !(native_game_image.control[0].f02w&8));
 }
 static void throttle_slider(NativeFrontend *g) {
     NativeGamepad p={0};p.raw.connected=p.raw.has_throttle=1;p.raw.throttle=.5f;
-    native_storage_bind(&g->storage);wr_u8(POST_INPUT_AUX,1);wr_u8(ORIGIN_GATE_A,0);
-    native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==60);
+    native_storage_bind(&g->storage);(native_game_image.post_input_aux=1);(native_game_image.post_input_event=0);
+    native_gamepad_apply(&p,g);assert(native_game_image.function_key_level==60);
     /* One-count slider noise cannot cancel an afterburner shortcut. */
     p.pulses=ACTION_BIT(ACTION_AFTERBURNER);native_gamepad_apply(&p,g);p.pulses=0;
     p.raw.throttle=61.0f/120;native_gamepad_apply(&p,g);
-    assert(p.afterburner && rd_u8(FUNCTION_KEY_LEVEL)==121 && p.throttle_position==60);
+    assert(p.afterburner && native_game_image.function_key_level==121 && p.throttle_position==60);
     p.raw.throttle=.75f;native_gamepad_apply(&p,g);
-    assert(!p.afterburner && rd_u8(FUNCTION_KEY_LEVEL)==90);
-    wr_u8(ORIGIN_GATE_A,0xff);p.raw.throttle=.25f;
-    native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==90 && p.throttle_position==90);
-    wr_u8(ORIGIN_GATE_A,0);native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==30);
+    assert(!p.afterburner && native_game_image.function_key_level==90);
+    (native_game_image.post_input_event=0xff);p.raw.throttle=.25f;
+    native_gamepad_apply(&p,g);assert(native_game_image.function_key_level==90 && p.throttle_position==90);
+    (native_game_image.post_input_event=0);native_gamepad_apply(&p,g);assert(native_game_image.function_key_level==30);
     p.raw.throttle=1;
     for(unsigned i=0;i<150;++i) {
-        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && !(rd_u8(CONTROL_RECORDS+3)&8));
+    assert(native_game_image.control[0].throttle_level==120 && !(native_game_image.control[0].f02w&8));
     p.pulses=ACTION_BIT(ACTION_AFTERBURNER);
     for(unsigned i=0;i<150;++i) {
-        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(rd_u8(CONTROL_RECORDS+3)&8);
-    wr_u8(ORIGIN_GATE_A,0xff);native_gamepad_apply(&p,g);
-    wr_u8(ORIGIN_GATE_A,0);native_gamepad_apply(&p,g);
-    assert((rd_u8(CONTROL_RECORDS+3)&8) && !p.normal_max);
+    assert(native_game_image.control[0].f02w&8);
+    (native_game_image.post_input_event=0xff);native_gamepad_apply(&p,g);
+    (native_game_image.post_input_event=0);native_gamepad_apply(&p,g);
+    assert((native_game_image.control[0].f02w&8) && !p.normal_max);
     /* Establish a previous lever position below maximum, then moving to
      * maximum must explicitly select normal thrust rather than stay burning. */
     p.throttle_position=90;
     for(unsigned i=0;i<30;++i) {
-        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && !(rd_u8(CONTROL_RECORDS+3)&8));
+    assert(native_game_image.control[0].throttle_level==120 && !(native_game_image.control[0].f02w&8));
     p.raw.throttle=0;
     for(unsigned i=0;i<150;++i) {
-        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        native_gamepad_apply(&p,g);update_flight_input(player_record(),0);
         IndexedRecordWork work;prepare_indexed_record_context(&work);
     }
-    assert(!rd_u8(CONTROL_RECORDS+0x2b));
+    assert(!native_game_image.control[0].throttle_level);
     p.raw.connected=p.raw.has_throttle=0;native_gamepad_apply(&p,g);assert(!p.throttle_valid);
 }
 static void direct_throttle_source(NativeFrontend *g) {
     NativeGamepad p={0};NativeGamepadConfig c;native_gamepad_defaults(&c);
     PhysicalGamepadState r={0};r.connected=r.has_throttle=1;r.throttle=1;
-    native_storage_bind(&g->storage);wr_u8(POST_INPUT_AUX,1);wr_u8(ORIGIN_GATE_A,0);
+    native_storage_bind(&g->storage);(native_game_image.post_input_aux=1);(native_game_image.post_input_event=0);
     const uint32_t bits[]={0,PAD_BIT(DIRECT_AFTERBURNER),PAD_BIT(DIRECT_MAX),PAD_BIT(DIRECT_IDLE),0};
     const unsigned expected[]={120,120,120,0,60};
     for(unsigned phase=0;phase<5;++phase) {
         r.direct_buttons=bits[phase];if(phase==4) r.throttle=.5f;
         for(unsigned tick=0;tick<200;++tick) {
             native_gamepad_update(&p,&c,&r,(phase*200+tick)*20u);native_gamepad_apply(&p,g);
-            update_flight_input(CONTROL_RECORDS,0);
+            update_flight_input(player_record(),0);
             IndexedRecordWork work;prepare_indexed_record_context(&work);
         }
-        assert(rd_u8(CONTROL_RECORDS+0x2b)==expected[phase]);
-        assert(!!(rd_u8(CONTROL_RECORDS+3)&8)==(phase==1));
+        assert(native_game_image.control[0].throttle_level==expected[phase]);
+        assert(!!(native_game_image.control[0].f02w&8)==(phase==1));
     }
 }
 int main(int argc,char **argv) {

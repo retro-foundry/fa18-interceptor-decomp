@@ -6,7 +6,9 @@ set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT fa18_native)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 if(NOT MSVC)
-    add_compile_options(-fms-extensions)   # anonymous struct members (game/game_image.h); MSVC has them
+    # The recovered image contains overlapping word/long/pointer views. Those
+    # views deliberately alias; C's strict-aliasing assumptions do not apply.
+    add_compile_options(-fms-extensions -fno-strict-aliasing)
 endif()
 # The game's data (src/data/game_data.c) and structure layouts are the 68000's, with 32-bit pointers.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)

@@ -1,5 +1,6 @@
 /* Connected source stage C0FECE and its scene constructors. */
 #include "flight/flight.h"
+#include "render/presentation.h"
 #include "flight/demo_corrections.h"
 #include "render/widescreen.h"
 #include "render/chunky.h"
@@ -453,6 +454,9 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     const uint32_t projection_factor=presented?native_scene_project_resolved():native_scene_project();
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
+#ifndef FA18_AMIGA
+    if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
+#endif
     if(presented) refresh_presented_context(&projection_factor,game->chunky?1:0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
@@ -469,7 +473,9 @@ int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     refresh_presented_context(&factor,1);
     return native_scene_draw_canvas(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
-static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
+int native_flight_draw_tile(NativeFrontend *game,int offset) {return draw_scene(game,offset,0,1,0);}
+int native_flight_draw_world_tile(NativeFrontend *game,int x,int y) {return draw_scene(game,x,y,1,1);}
+static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
     /* C1CCBC builds radar-relative vectors only on its scheduled refresh,
      * unless C082B8 has requested a full instrument redraw. Presentation
      * replaces the panel, so request that redraw before building its scene
@@ -483,6 +489,12 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
     /* Retain the resolved centre immediately before C0F138. Side cockpit
      * drawing must start from this state each time, not advance its redraw
      * counters twice or inherit an off-axis tile's projection. */
+#ifndef FA18_AMIGA
+    if(presentation) {
+        native_presentation_copy(&presentation->hud_source,game);
+        presentation->hud_retained=native_model_retained_result();
+    }
+#endif
     const uint8_t hud_mode=native_game_image.redraw_first;
     const int external=native_game_image.context_select && !hud_mode,panel=native_hud_panel_visible();
     /* Isolated HUD redraws use their copied fine timestep/carry too. Without
@@ -490,6 +502,9 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
      * the live seeker advances only a fraction of that amount. */
     NativeSimulationTime *hud_time=NULL;
     if(presented) hud_time=native_simulation_time_bind(&game->simulation_time);
+#ifndef FA18_AMIGA
+    if(!presented && game->presentation) native_text_coverage_begin(&game->presentation->hud_text,1);
+#endif
     game->completed_input_return=native_hud_draw(saved_tick);
     if(presented) native_simulation_time_bind(hud_time);
     if(game->chunky && presented) native_game_image.redraw_first = (uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode);
@@ -499,10 +514,18 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
     /* C2B3C2 normally follows the live timer/counter owner. Isolated images
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
+ #ifndef FA18_AMIGA
+    if(!presented && game->presentation) {
+        native_text_coverage_bind(NULL);native_presentation_redrawn(game->presentation,game);
+    }
+ #endif
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
-    return draw_body(game,saved_tick,0);
+    return draw_body(game,saved_tick,0,NULL);
+}
+int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation) {
+    return draw_body(game,saved_tick,1,presentation);
 }
 static void demo_pose(void *context) {
     NativeFrontend *game=context;
@@ -553,8 +576,14 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(native_game_image.post_input_aux) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
+#ifndef FA18_AMIGA
+        NativePresentation *previous_presentation=native_records_presentation_bind(game->presentation);
+#endif
         if(game->demo_corrections) native_records_update_with_pose(demo_pose,game);
         else native_records_update();
+#ifndef FA18_AMIGA
+        native_records_presentation_bind(previous_presentation);
+#endif
         ++game->record_updates;
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
         /* C25312/C2548A precede C0EFD4's game counter increment. Polls

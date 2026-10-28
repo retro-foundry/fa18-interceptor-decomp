@@ -1,5 +1,12 @@
 /* Native composition of the source C1C63E -> C22C80 update path. */
 #include "flight/records.h"
+#include "render/presentation.h"
+#ifndef FA18_AMIGA
+static NativePresentation *presentation;
+NativePresentation *native_records_presentation_bind(NativePresentation *owner) {
+    NativePresentation *previous=presentation;presentation=owner;return previous;
+}
+#endif
 #include "game/game_image.h"
 #include "game/memory.h"
 #include "game/clock.h"
@@ -51,6 +58,9 @@ void native_records_observer(NativeRecordsObserver observer,void *context) {
 static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,ControlRecord *record_ptr) {
     native_simulation_time_reset(record_ptr,512);
+#ifndef FA18_AMIGA
+    if(presentation) native_presentation_spawn(presentation,record_ptr);
+#endif
     (void)context;
 }
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {

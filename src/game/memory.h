@@ -3,8 +3,10 @@
 
 /* Game memory access for the recreated source.
  *
- * Game state lives in the original big-endian 68000 memory image. Variables that hold
- * addresses are native pointers (relocated at start-up, see game/image_pointers.c); the
+ * Game state uses native typed values laid out against the original image.
+ * Structured tables are generated or converted once into the target's byte
+ * order; byte streams retain their declared disk format. Data addresses are
+ * native pointers (see game/image_pointers.c); the
  * original's code addresses (`fnaddr`) are only compared. */
 
 #include <stdint.h>
@@ -12,7 +14,7 @@
 
 typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */
 typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
-/* A big-endian word or long in the image, which streams read at any 2-byte step. */
+/* Native values in views that can start at an odd byte or a 2-byte step. */
 typedef int16_t GameWord __attribute__((aligned(1)));
 typedef uint32_t GameLong __attribute__((aligned(1)));
 /* A pointer stored in the image's data (command streams and tables), at any 2-byte step. */

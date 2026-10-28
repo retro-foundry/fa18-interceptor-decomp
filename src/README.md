@@ -32,12 +32,24 @@ It reserves SDL resize-event entries and reusable render commands at startup.
 delivery. Window transitions reuse the existing texture and canvas capacity;
 the main loop's monitor-aspect and refresh selection continue normally.
 
-Window play schedules the original PAL owners through `platform/fixed_step.h`
-and shows the latest simulation state on each image. Frame interpolation, the
-isolated presentation snapshots (`render/presentation.c`) and the widescreen and
-extended views built on them have been removed for now. `render/terrain.c` and
-`render/canvas.c` remain as the indexed canvas used by the RTG fog renderer.
-See [timing policy](../docs/timing.md).
+`--profile vanilla` uses the reconstructed core with its original flight cadence,
+original menu and bitmap; `--profile enhanced` adds the host adapters below.
+The same typed `GameImage`, record routines and original assets serve both.
+
+`render/presentation.c` reserves five complete state owners before gameplay:
+two endpoints, output work, a pre-HUD state and the saved live owner. The core
+addresses a singleton typed image and native pointers into its buffers. Extra
+draws therefore save that exact owner, copy in a snapshot, draw at the original
+native addresses, retain the output, then restore every live byte and binding.
+There is no pointer scan or separate live simulation. `render/extended.c` draws
+one continuous world plane, composes the original HUD and preserves glyph and
+entity-lifetime history. See [the integration contract](../docs/enhancement-layer.md).
+
+`platform/sdl_gamepad.c` samples mapped pads and USB flight sticks;
+`input/gamepad.c` shapes axes and action edges, `input/actions.c` merges input
+ownership, and `input/analog_flight.c` feeds C1B27E's original response ramps.
+Browser learning, separate throttles, direct HOTAS actions and the live setup
+overlay use the same input owners. See [controllers](../docs/controllers.md).
 
 `cockpit/panel_extension.c` reveals scenery outside the original cockpit's
 rounded corners. `cockpit_assets.c` derives that outline from the loaded

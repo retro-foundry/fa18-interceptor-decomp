@@ -12,7 +12,7 @@
 static void clear_longs(uint8_t *buffer, int count) {
     /* Work banks are ordinary contiguous host storage, separate from the
      * indexed display pages. Validate once, rather than once per word. */
-    memset(native_storage_range((uint32_t)(uintptr_t)buffer,(size_t)count*4),0,(size_t)count*4);
+    memset(native_storage_range(native_address((uint32_t)(uintptr_t)buffer),(size_t)count*4),0,(size_t)count*4);
 }
 
 void clear_render_buffers(void) {

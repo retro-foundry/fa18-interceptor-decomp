@@ -114,12 +114,13 @@ GAME_RECORD_SIZE(SlideEntry, 0x08);
 GAME_FIELD_AT(SlideEntry, limit, limit, 0x00);
 GAME_FIELD_AT(SlideEntry, rows, rows, 0x04);
 
-/* A loaded ILBM-style picture object (the instrument panel and its frame): a header, then the pointers to its four bitplanes. */
+/* C0E57E/C0E59E load five ILBM planes; C16982 uses the first four for the
+ * cockpit and retains the fifth plane in the immutable asset bank. */
 typedef struct GAME_PACKED ImageObject {
     uint8_t unknown_00[8];
-    GamePointer plane[4]; /* +08 */
+    GamePointer plane[5]; /* +08 */
 } ImageObject;
-GAME_RECORD_SIZE(ImageObject, 0x18);
+GAME_RECORD_SIZE(ImageObject, 0x1C);
 GAME_FIELD_AT(ImageObject, plane, plane, 0x08);
 
 #endif

@@ -98,7 +98,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
         planes[p]=region->width && region->height && region->y<200?
-            native_storage_span(&game->storage,(uint32_t)(uintptr_t)table->plane[p],40*200):NULL;
+            native_storage_span(&game->storage,native_address((uint32_t)(uintptr_t)table->plane[p]),40*200):NULL;
     }
     /* Expand a nibble into four byte lanes, preserving original plane order.
      * Range validation happens once per plane, rather than four times per

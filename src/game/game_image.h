@@ -43,10 +43,11 @@ static inline ControlRecord *viewed_control_record(void) {
 static inline ControlRecord *player_record(void) { return native_game_image.control; }
 #define CONTROL_ADDR(record) game_control_addr(record)
 
-/* Any record by its game address, and back. Like the control-record pair, game
- * address 0 and a null pointer stand for each other. This is the one boundary from original-numbered addresses held in data (sound programs) to pointers. */
+/* A relocated data pointer held in a 32-bit cell (sound programs, slide
+ * bounds and image tables). Zero stands for a null pointer. Convert once to
+ * original numbering before the checked storage lookup. */
 static inline void *game_ptr_checked(uint32_t address) {
-    return address ? (void *)native_data_scalar(address, 1) : (void *)0;
+    return address ? (void *)native_data_scalar(native_address(address), 1) : (void *)0;
 }
 
 #endif

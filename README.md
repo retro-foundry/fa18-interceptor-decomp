@@ -6,12 +6,25 @@ It was extracted from the reconstruction repository at commit
 and original disk assets. It builds without the decompilation framework,
 Musashi, an Amiga emulator, Kickstart, translated CPU routines or captured RAM.
 
+The reconstructed game from PR #6 is the common core. Desktop and browser
+play default to the **enhanced** profile: 60 Hz physics, interpolated images,
+widescreen, gamepads/flight sticks, optional fog and the existing browser controls.
+Use `--profile vanilla` for the original flight cadence, 4:3 presentation,
+keyboard/mouse input and original graphics. Vanilla allocates no interpolation
+or widescreen storage and disables demo assistance and native graphics options.
+`--profile enhanced` selects the default explicitly; its individual options
+remain available. Contradictory vanilla options are rejected.
+
+The [integration record](docs/enhancement-layer.md) describes the typed-state
+boundary and current checks. Earlier mission and performance reports below
+retain their recorded revisions; they do not qualify the newly merged core.
+
 The recommended way to build on Linux is the nix flake, which supplies the
 compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix)).
 Without nix you need CMake, a C11 compiler, Git, Python 3.10 or newer and SDL3
 3.2 or newer. SDL3 is never downloaded: an installed copy is found automatically,
 otherwise set `FA18_SDL3_SOURCE_DIR` (CMake or environment variable) to an SDL3
-source tree. Windows builds use CMake directly.
+source tree. Windows builds use the script below with LLVM and the Visual Studio x86 SDK.
 
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
@@ -51,17 +64,20 @@ If SDL3 is not installed, select an existing SDL3 source tree explicitly:
 python scripts/build_native.py --sdl3-source-dir C:/dependencies/SDL3
 ```
 
-This records the dependency path in the CMake cache, including for subsequent
-Visual Studio builds. An older SDL2 cache does not supply SDL3. For an existing
-Visual Studio solution, configure its build directory with
-`cmake -S . -B build/native-cmake -DFA18_SDL3_SOURCE_DIR=C:/dependencies/SDL3`
-before rebuilding. The build never downloads SDL3 automatically.
+The typed source layouts require 32-bit pointers. On Windows the script uses
+LLVM `clang-cl`, Ninja and Visual Studio's x86 C++ tools/SDK in
+`build/native32-cmake`; install those tools and put clang-cl on PATH.
+An existing 64-bit build cache cannot be reused. Linux uses `-m32` in
+`build/linux32-cmake` and needs a 32-bit libc and SDL3. Emscripten is already
+32-bit. The dependency path is recorded in the CMake cache. The build never
+downloads SDL3 automatically.
 
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
-Desktop demo playback runs the game's own simulation at the fine rate; there is
-no second 7 Hz model.
+Desktop demo playback interpolates offline original-tick poses at the current
+fine simulation time for the player, missile and enemy. Ordinary gameplay runs
+its own simulation; there is no second 7 Hz model.
 Use `--simulation-hz original|50|60|x7` to select the calibrated original
 ~7.2 Hz flight cadence, 50 Hz, 60 Hz, or the diagnostic source multiple. This
 option selects fixed wall-clock timing automatically, including headless runs.
@@ -69,19 +85,19 @@ The original choice runs unscaled flight calculations through the existing
 cadence owner; menus and audio retain their 50 Hz services and demo corrections
 are unused. Use
 `--demo-corrections off` for an unassisted diagnostic. The default remains
-60 Hz. Frame interpolation has been dropped for now: each image shows the
-latest simulation state.
+60 Hz with interpolation. Use `--interpolation off` to display the latest
+simulation pose without blending; `--interpolation on` restores the default.
 See [demo playback and full desktop checks](docs/demo-playback.md).
 See [HUD tracking and closing-speed qualification](docs/hud-tracking.md) for
 seeker and weapon-cue behavior at the fine update rate.
 
-All six ordinary missions have also completed at 50 and 60 Hz through takeoff,
+Before PR #6, all six ordinary missions completed at 50 and 60 Hz through takeoff,
 objectives, landing, save, menu return and cold Next Mission selection, with
 demo corrections disabled. The [desktop mission report](docs/desktop-missions.md)
 includes the reproducible regression commands and the qualified keyboard routes.
-Fresh browser checks of the four missions after escort also complete landing,
+Browser checks before PR #6 of the four missions after escort also completed landing,
 save/reload and Next Mission with exact native RAM/save agreement; see the
-[current browser mission evidence](tools/native/fixtures/browser-missions-60-2026-10-22/browser-qualification.json).
+[recorded browser mission evidence](tools/native/fixtures/browser-missions-60-2026-10-22/browser-qualification.json).
 The [missile timestep checks](docs/missile-retiming.md) separately compare
 uncorrected missile physics against the calibrated original model.
 
@@ -228,8 +244,8 @@ With [direnv](https://direnv.net/), `direnv allow` loads the same shell
 automatically through `.envrc`.
 
 - **Native:** `packages.native` links the dynamic `libSDL3.so.0` and is patched to
-  use the system loader (`/lib64/ld-linux-x86-64.so.2` or the aarch64 equivalent)
-  with no rpath. The binary runs on non-nix Linux hosts that have SDL3 installed.
+  use the 32-bit system loader (`/lib/ld-linux.so.2`)
+  with no rpath. The 32-bit binary runs on non-nix Linux hosts with a 32-bit libc and SDL3 installed.
   It still needs a glibc at least as new as nixpkgs' (currently 2.43 symbols).
   SDL loads the X11/Wayland/audio libraries from the host at run time.
 - **Browser:** `sdl3-emscripten.nix` compiles nixpkgs' SDL3 source for Emscripten
@@ -271,8 +287,14 @@ nearest supersampling followed by mip filtering, with exact nearest copies
 when displayed pixel dimensions are integral. This preserves sharp pixel
 interiors while fitting non-square source pixels to modern displays.
 
-The browser game shows the original 320x256 raster. Resizing, zooming and
-fullscreen fit the canvas into the visible tab with centred letterboxing and
+The browser's automatic widescreen view follows the visible browser window and
+fullscreen, without using monitor dimensions. **Display aspect** can instead select
+the reported screen or a fixed ratio; the choice is saved in this browser.
+Arbitrary window/screen ratios beyond 48:9 remain supported within the reserved
+renderer capacity. Screen and explicit ratios stay fixed for the session;
+automatic updates the source field of view when the viewport changes. The
+original pixel aspect remains fixed. Resizing, zooming and fullscreen fit the
+canvas into the visible tab with centred letterboxing where needed and
 render the final image at physical display resolution, including high DPI.
 Browser animation frames pace presentation; native fixed service, flight
 cadence and PAL audio clocks retain their existing ownership.
@@ -315,15 +337,19 @@ Fullscreen uses the current monitor resolution and refresh rate. Returning to
 windowed mode restores the previous window size and position. Holding the key
 does not repeatedly toggle, and the shortcut is kept out of game input.
 
-Window play uses fixed 60 Hz flight simulation and presents at the refresh rate of
-the monitor containing the window; moving between monitors updates presentation
-pacing.
+Window play uses fixed 60 Hz flight simulation and automatically draws interpolated
+aircraft and camera poses at the refresh rate of the monitor containing the
+window. A 120 Hz monitor therefore targets 120 images per second without any
+configuration, and moving between monitors updates presentation pacing.
 Each physics step scales the original increments to 1/60 second, retaining
 fractional motion. Travel agrees with elapsed time and displayed knots:
 at a constant 600 knots, one nautical mile takes six seconds. PAL callbacks
-and audio remain at 50 Hz. `--render-hz N` overrides automatic selection;
-`--render-hz 0` requests uncapped output. If the display reports no refresh
-rate, output uses 60 Hz.
+and audio remain at 50 Hz; additional images interpolate the 60 Hz poses.
+`--render-hz N` overrides automatic selection; `--render-hz 0` requests
+uncapped output. `--interpolation off` disables pose blending while retaining
+the selected simulation and presentation rates and the widescreen view.
+All pose snapshots and renderer work storage are allocated
+before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.
 Headless diagnostics retain original tick stepping; `--timing fixed` exercises
 the independent presentation path deterministically. `--timing original`
 retains the previous uncalibrated diagnostic path (including its faster flight).
@@ -335,19 +361,42 @@ and follows it when moved between monitors. Flight views show additional scenery
 at the sides and above, using the full display height. External views also expose
 scenery below. The original artwork's 10:11 pixel aspect controls display scaling;
 the cockpit stays anchored at the bottom and menus remain centred.
-Output is the original 320x256 raster. `--aspect original` shows it with square
-pixels (the default); `--aspect amiga` shows the same raster at **4:3** with
-16:15 pixel aspect and letterboxing when the window is resized. The widescreen
-and extended views, frame interpolation and their `--aspect W:H|screen|auto`,
-`--interpolation` and `--presentation-ppm` options have been removed for now.
-For example:
+When a view turns the cockpit sideways, its panel and HUD continue into the
+added columns instead of being clipped at the old 320-pixel boundary.
+Extended presentation reveals scenery outside the cockpit's rounded upper
+corners. The cockpit uses only its original bitmap, without added side panels.
+The instrument artwork keeps its original size and follows view panning and
+vertical cockpit movement. Original-aspect output retains the Amiga bitmap.
+The extended HUD leaves scenery visible beside a shifted cockpit, omitting
+the original renderer's rectangular side filler.
+Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
+the window dimensions, or `--aspect original` for the original 320x256 output.
+Use `--aspect amiga` for that same 320x256 raster displayed at **4:3**, with
+16:15 pixel aspect and letterboxing when the window is resized. This preserves
+the original bitmap and viewport; `--aspect 4:3` instead requests an expanded
+view. For example:
 
 ```console
-build/native/fa18_native.exe --simulation-hz original --aspect amiga
+build/native/fa18_native.exe --simulation-hz original --aspect amiga --interpolation off
 build/native/fa18_native.exe --simulation-hz 50 --aspect amiga
 build/native/fa18_native.exe --simulation-hz 60 --aspect amiga
 ```
 
+The defaults remain 60 Hz simulation with interpolation and monitor-aspect output.
+Arbitrary widescreen ratios are supported, including 16:10, 16:9, 21:9,
+43:18, 64:27, 32:10, 32:9, 48:9, 6:1 and 64:9. The exact monitor ratio controls
+presentation; even source-pixel rounding does not add fullscreen bars.
+Raster/texture capacity errors are reported explicitly; ratios are never
+silently clamped. See [display limits](docs/widescreen.md).
+The game retains its original 320x200 bitmaps and Amiga drawing routines;
+the expanded view is composed separately by the host renderer.
+All widescreen output and SDL texture capacity are reserved at startup.
+Terrain, horizon and original model draw streams use one continuous image
+plane, with one world scene and no model tiles. The original cockpit overlays
+that scene in isolated presentation storage allocated before gameplay.
+Headless runs default to the original aspect; `--presentation-ppm PATH` captures
+the displayed image separately from the original-state `--ppm` diagnostic.
+See [widescreen behavior and qualification](docs/widescreen.md).
 
 Extended window views can enable an altitude-sensitive sky and distance fog
 through **Graphics Options**. Ordered dithering and sun-direction colouring are temporarily
@@ -360,35 +409,16 @@ port. See [atmosphere design, allocation and focused validation](docs/atmosphere
 
 ## Building and testing with CMake
 
-`scripts/build_native.py` builds Release with CMake. On Windows it writes
-`build/native-cmake` (the generated Visual Studio solution is
-`build/native-cmake/fa18_interceptor.sln`); on Linux it uses `build/linux-cmake`,
-so a WSL build can share the checkout without replacing the Windows cache. The
-game (`fa18_native`, the default startup project) and runtime stay at the top
-level. Test executables are grouped under **Tests**, SDL projects under
-**Third Party**, and build utilities under **CMakePredefinedTargets**, following
-the AB3D2 layout. Unused CDash dashboard projects are omitted. Reconfigure an
-existing build to refresh its layout:
+`scripts/build_native.py` builds Release with CMake. Use `--debug` for a
+separate debug cache/output and `--lockstep` for the indexed original-recording
+peer. On Windows it selects `build/native32-cmake`; Linux uses
+`build/linux32-cmake` (or `build/linux32-cmake-clang` with `--clang`).
 
-```powershell
-cmake -S . -B build/native-cmake
-```
-
-For a build with standalone tests on Windows:
-
-```powershell
-cmake -S . -B build/native-cmake -DBUILD_TESTING=ON
-cmake --build build/native-cmake --config Release --parallel 8
-ctest --test-dir build/native-cmake -C Release --output-on-failure
-```
-
-On Linux, run these inside `nix develop`:
-
-```sh
-cmake -S . -B build/linux-cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build/linux-cmake --parallel 8
-ctest --test-dir build/linux-cmake --output-on-failure
-```
+To enable focused local checks, configure that existing cache with
+`-DBUILD_TESTING=ON`, build the relevant test targets, then select their CTests.
+For example, the restoration checks are `fa18_native_enhanced_state_50`,
+`fa18_native_enhanced_state_60`, `fa18_native_gamepad` and
+`fa18_native_sdl_gamepad`. The game-state checks require a supported local ADF.
 
 Without nix, install a compiler, CMake, Ninja, Python 3 and SDL3 3.2 or newer.
 If your distribution has no SDL3 package, build it from a source tree through
@@ -406,7 +436,7 @@ requires a working X11 or Wayland desktop and an audio backend for normal play.
 
 Linux CI builds Release and Debug and uploads a compressed executable with its
 execute permission preserved. Without a local game disk, CI runs the
-disk-independent pacing, clock, preallocation and artifact checks.
+disk-independent pacing, clock, preallocation, widescreen geometry and artifact checks.
 Tests run from the repository root. Media-dependent checks are registered when
 the local disk is present. Replay checks additionally require their original
 control files under `captures/native`; these files remain local. Native tests

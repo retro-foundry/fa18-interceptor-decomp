@@ -3,7 +3,7 @@
 
 /* Typed views of records in game memory.
  *
- * Game memory is the original big-endian 68000 image. Each record layout is a
+ * The source layouts describe the original 68000 image. Each record layout is a
  * packed struct (in the *_records.h and *_layouts.h headers) that documents every
  * field's width, signedness and offset, so a field is read and written as an ordinary
  * member through a pointer to the record:
@@ -11,11 +11,14 @@
  *     uint16_t h = entry->head;
  *     native_game_image.view_mode = 2;   // a fixed-address game variable
  *
- * The image is big-endian and the members are read as stored, so this is right
- * only on big-endian targets (the Amiga). There is no range guard either.
+ * Generated initializers and startup loaders store native values and pointers.
+ * Explicit little-endian alternatives preserve value-semantic word/byte
+ * overlays. Read the named members on hosts; original byte offsets do not
+ * identify every overlaid host member. There is no per-member range guard.
  *
  * Offsets are checked: the generated struct is compared with the literal offset
- * of every field by negative-array-size typedefs (GAME_FIELD_AT, GAME_RECORD_SIZE),
+ * of every field on the 68000 by negative-array-size typedefs (GAME_FIELD_AT,
+ * GAME_RECORD_SIZE); complete sizes are checked on all 32-bit targets,
  * so a compiler that lays a struct out differently fails to build instead of
  * reading the wrong bytes. Fields of an overlapping access (a word and one of its
  * bytes) share a named union. Unknown spans are `uint8_t unknown_NN[n]`, so a

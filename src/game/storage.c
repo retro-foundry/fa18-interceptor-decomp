@@ -22,7 +22,6 @@ void native_storage_bind(NativeStorage *storage) {
 }
 const void *native_data_site;
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
-    address=native_address(address);
     uint32_t offset=address;
     uint8_t *base=NULL;
     if(storage) {
@@ -35,7 +34,6 @@ uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t byte
     return base+offset;
 }
 uint8_t *native_storage_range(uint32_t address,size_t bytes) {
-    address=native_address(address);
     /* Indexed screen components are validated as low buffer addresses at
      * attach. Source data needs one range check, without screen-owner lookup. */
     if(active && address>=0xc00000u && address<0xc80000u && bytes<=0xc80000u-address)

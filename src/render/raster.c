@@ -87,6 +87,25 @@ void native_raster_panel_copy(uint8_t *image,uint8_t *dest,uint16_t size,int16_t
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
+    const uint8_t *source=cpu_words(image,stride,2,words,height(size));
+    uint8_t *target=cpu_words(dest,stride,2,words,height(size));
+    if(source && target) {
+        /* Complete CPU bitmaps have no indexed-screen component to resolve.
+         * Keep the original forward word order, including overlapping copies
+         * and negative row strides. Bounds were checked for both owners. */
+        for(unsigned y=0;y<height(size);++y) {
+            const ptrdiff_t row=(ptrdiff_t)y*stride;
+            for(unsigned x=0;x<words;++x)
+                plane_store(target+row+2*x,plane_load(source+row+2*x));
+        }
+        return;
+    }
+    if(!native_chunky_current()) {
+        fprintf(stderr,"Panel copy outside CPU storage: image=%p dest=%p size=%04x modulo=%d stride=%d buffers=%p source=%p panel=%p lift=%d rows=%08x\n",
+                (void *)image,(void *)dest,size,modulo,stride,(void *)native_storage_buffers,(void *)NATIVE_GAME_IMAGE_BYTES,
+                (void *)native_game_image.instrument_planes[3],native_game_image.redraw_state_word,(unsigned)native_game_image.redraw_state_long);
+        abort();
+    }
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<words;++x)
             pixel_word(dest+y*stride+2*x,0xffff,source_word(image+y*stride+2*x));

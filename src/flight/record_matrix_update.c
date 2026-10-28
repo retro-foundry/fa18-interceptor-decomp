@@ -353,13 +353,17 @@ static void add_response_to_velocity(ControlRecord *record) {
 static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_first) {
     uint16_t speed = (uint16_t)(record->pitch_advance +
                       (uint16_t)((int16_t)(0x50 - ((int16_t)record->pitch_advance)) >> 2));
-    uint16_t angle = (uint16_t)(old_first + speed);
+    const uint16_t source_angle=(uint16_t)(old_first+speed);
+    int16_t increment=(int16_t)speed;
     record->pitch_rate = 0;
-    speed=native_simulation_word((uint8_t *)(record)+0x26,record->pitch_advance,speed);
+    speed=native_simulation_word(&record->pitch_advance,record->pitch_advance,speed);
     record->pitch_advance = speed;
+    /* C2D868-C2D8A4 adds a signed response, including below zero. Apply
+     * that response before the endpoint clamp, once at the selected rate. */
+    if(sw(source_angle)<0x3840 && sw(source_angle)>0x12C0) increment=(int16_t)(increment-0x50);
+    uint16_t angle=(uint16_t)(old_first+native_simulation_delta(&record->pitch,increment));
     if (sw(angle) >= 0x7080) angle = 0;
-    else if (sw(angle) < 0x3840 && sw(angle) > 0x12C0)
-        angle = (uint16_t)(angle - 0x50);
+    else if(native_simulation_time_active() && sw(angle)<0) angle=(uint16_t)(angle+0x7080u);
     return angle;
 }
 
@@ -367,6 +371,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
     uint16_t old_first = record->pitch;
     uint8_t state = record->kind;
     uint8_t flags = ((uint8_t)record->f02w);
+    int pitch_integrated=0;
 
     angles[2] = settle_third_angle(record, angles[2]);
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
@@ -375,6 +380,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
         if (native_game_image.record_updates_on && !native_game_image.stream_mode &&
             (record->status & 0x02)) {
             angles[0] = speed_adjusted_first_angle(record, old_first);
+            pitch_integrated=1;
             goto write_orientation;
         }
         if (native_game_image.record_updates_on && !(flags & 0x80) &&
@@ -397,6 +403,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
                 if (!(record->pitch_rate | ((uint16_t)record->yaw_rate) | record->roll_rate) ||
                     (int16_t)(threshold >> 1) >= ((int16_t)record->speed)) {
                     angles[0] = speed_adjusted_first_angle(record, old_first);
+                    pitch_integrated=1;
                     goto write_orientation;
                 }
             }
@@ -422,6 +429,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
+        if(!i && pitch_integrated) continue;
         const uint16_t *angle=(const uint16_t *)&record->pitch+i;   /* the three orientation words +66, +68, +6A */
         angles[i]=native_simulation_angle(angle,*angle,angles[i]);
     }

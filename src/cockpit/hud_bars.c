@@ -249,12 +249,12 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             const uint8_t *sources[4];
-            for(k=0;k<4;++k) sources[k]=plane_image(native_game_image.frame_plane_images[k],skip);
+            for(k=0;k<4;++k) sources[k]=*native_game_image.frame_plane_images[k]+skip;
             const int copied=native_chunky_bitmap(sources,plane_address(0)+cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-                const uint8_t *image = plane_image(native_game_image.frame_plane_images[k],skip);
+                const uint8_t *image = *native_game_image.frame_plane_images[k]+skip;
                 native_raster_panel_copy(image,dest,size,(int16_t)modulo);
             }
         }

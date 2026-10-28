@@ -24,6 +24,7 @@ typedef struct {
     const uint8_t *planes[4];
 } NativeTextCoverage;
 void native_text_coverage_bind(NativeTextCoverage *coverage);
+void native_text_coverage_begin(NativeTextCoverage *coverage,int clear);
 
 /* 8-pixel glyph: set (`draw`) or clear the glyph's pixels, leaving the rest
  * of the plane as it is. */

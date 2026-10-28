@@ -39,6 +39,7 @@ int native_simulation_source_due(void);
  * time-dependent arithmetic, never at pointers, flags, teleports or setup. */
 int32_t native_simulation_delta(const void *key,int32_t source_increment);
 int32_t native_simulation_applied(const void *key,int32_t source_increment);
+int native_simulation_time_applied(const NativeSimulationTime *time,const void *key,int32_t *result);
 /* C33B38 range sample: retain source units despite alternating fine interval
  * lengths. A first/discontinuous sample keeps its original difference. */
 int16_t native_simulation_range_rate(const void *key,int16_t difference);

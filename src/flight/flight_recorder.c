@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "input/analog_flight.h"
 #include "game/stream.h"
 
 enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
@@ -152,6 +153,11 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
     if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
     uint8_t *const ramps[3]={&player->pitch_ramp,&player->yaw_ramp,&player->roll_ramp};
-    for(unsigned i=0;i<3;++i)
-        *ramps[i]=(uint8_t)ramp((int8_t)*ramps[i],stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
+    for(unsigned i=0;i<3;++i) {
+        int8_t response;
+        if(mode || player!=player_record() ||
+           !native_analog_flight_response(i,(int8_t)*ramps[i],(int)steps[i],(int)limits[i],&response))
+            response=ramp((int8_t)*ramps[i],stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
+        *ramps[i]=(uint8_t)response;
+    }
 }
