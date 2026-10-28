@@ -166,8 +166,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t protection_check_off; /* +5273 */
     uint8_t unused_C25274[730];
     uint8_t slide_step_bytes[36]; /* +554E: the bytes the first four slide_table entries point at: per step a limit pair (04 00) and its row offsets */
-    uint8_t slide_table[40]; /* +5572 */
-    uint8_t unused_CC2559A[3586]; /* original code after slide_table */
+    uint8_t slide_table[32]; /* +5572 */
+    uint8_t unused_C25592[3594]; /* original code after slide_table */
     int16_t speed_offset_target_table[32]; /* +639C */
     int16_t speed_offset_limit_table[39]; /* +63DC */
     uint8_t unused_C2642A[6394]; /* +2642A: code and pointer-bearing bytes of the original that the native does not use */
@@ -176,8 +176,8 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[96][3]; } grid_table_near; /* $C28124 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[80][3]; } grid_table_mid; /* $C28368 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[64][3]; } grid_table_far; /* $C2854C */
-    int16_t grid_pairs[41]; /* $C286D0: the corner offset pairs the negative record kinds select */
-    uint8_t unused_CC28722[2094]; /* original code after grid_pairs */
+    int16_t grid_pairs[40]; /* $C286D0: the corner offset pairs the negative record kinds select */
+    uint8_t unused_C28720[2096]; /* original code after grid_pairs */
     int16_t origin_matrix_table[30]; /* +8F50: six-byte rows of three words */
     int16_t origin_matrix_class_11[30]; /* +8F8C */
     int16_t origin_matrix_class_14[30]; /* +8FC8 */
@@ -219,15 +219,15 @@ typedef struct GAME_PACKED GameData {
     uint8_t marker_colours_kind3[12]; /* +D019 */
     uint8_t marker_colours_kind4[12]; /* +D025 */
     uint8_t marker_colours_kind5[13]; /* +D031 */
-    uint16_t shape_point_sets[34]; /* $C2D03E */
-    uint8_t unused_CC2D082[3136]; /* original code after shape_point_sets */
+    uint16_t shape_point_sets[32]; /* $C2D03E */
+    uint8_t unused_C2D07E[3140]; /* original code after shape_point_sets */
     int16_t matrix_route_table[33]; /* $C2DCC2 */
     int16_t matrix_route_special_table[223]; /* $C2DD04 */
     int16_t matrix_depth_scale_table[15]; /* +DEC2: word scale table selected by $C2DD4E */
     uint8_t unused_CC2DEE0[5218]; /* original code after matrix_depth_scale_table */
     uint16_t span_start_masks[36]; /* +F342 */
-    uint16_t span_end_masks[131]; /* +F38A */
-    uint8_t unused_CC2F490[726]; /* original code after span_end_masks */
+    uint16_t span_end_masks[16]; /* +F38A */
+    uint8_t unused_C2F3AA[956]; /* original code after span_end_masks */
     uint16_t pixel_masks[16]; /* +F766: one pixel at x & 15 */
     uint8_t unused_C2F786[64];
     uint16_t pair_masks[16]; /* $C2F7C6: two pixels ending at x & 15 */
