@@ -2,8 +2,12 @@
 
   git apply tools/native/model_view.patch        # debug-only FA18_MODEL_VIEW hook in scene_placements.c; do not commit it
   <build fa18_native (host build with --ppm)>
-  python3 tools/native/model_sheet.py EXE ADF OUTDIR
+  python3 tools/native/model_sheet.py EXE ADF OUTDIR [--turntable]
   git apply -R tools/native/model_view.patch
+
+FA18_MODEL_VIEW_ROT=YAW,PITCH,ROLL (degrees, about the world axes) turns the model. Aircraft (draw flag 1) take their
+position from the scene's control record, so only zoom and rotation apply to them. --turntable also renders each drawable model
+at yaws 0..315 in 45 degree steps and at pitch +-45 (at the distance and shift chosen below) into OUTDIR/turntable_N.png.
 
 The hook replaces the first placement of every frame with descriptor INDEX, placed X,Y,Z view units in front of the camera
 (shift SHIFT, FA18_MODEL_VIEW=INDEX,X,Y,Z,SHIFT), at frame 300 of the demo (the F/A-18 on the carrier deck, a fixed camera).
@@ -19,10 +23,11 @@ W, H, TW, TH = 320, 168, 200, 110
 def main():
     exe, adf, out = (os.path.abspath(a) for a in sys.argv[1:4])
     os.makedirs(out + '/sw', exist_ok=True)
-    def run(ppm, spec=None):
+    def run(ppm, spec=None, rot=None):
         if os.path.exists(ppm): return
         env = dict(os.environ, SDL_VIDEODRIVER='dummy')
         if spec: env['FA18_MODEL_VIEW'] = spec
+        if rot: env['FA18_MODEL_VIEW_ROT'] = rot
         save = ppm + '.save'
         try: subprocess.run([exe, '--headless', '--demo', '--adf', adf, '--save-dir', save, '--frames', '300', '--ppm', ppm],
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=25)
@@ -57,7 +62,48 @@ def main():
         draw.text((x0 + 2, y0), '%d  z%d shift%d' % (k, z, s), fill=(255, 255, 0))
     for i in range(0, rows, 8):
         sheet.crop((0, i * (TH + 12), sheet.width, min(rows, i + 8) * (TH + 12))).save('%s/models_%d.png' % (out, i // 8))
+    if '--turntable' in sys.argv: turntable(exe, adf, out, base, best, run)
     print(len(ids), 'descriptors drawn; missing:', [k for k in range(134) if k not in best])
+
+ANGLES = [(yaw, 0, 0) for yaw in range(0, 360, 45)] + [(0, 45, 0), (0, -45, 0)]
+
+def turntable(exe, adf, out, base, best, run):
+    jobs = [(k, a) for k in best for a in ANGLES]
+    def render(job):
+        k, (yaw, pitch, roll) = job
+        ppm = '%s/sw/t%d_%d_%d_%d.ppm' % (out, k, yaw, pitch, roll)
+        _, z, s = best[k][:3]
+        run(ppm, '%d,0,0,%d,%d' % (k, z, s), '%d,%d,%d' % (yaw, pitch, roll))
+        return ppm
+    with ThreadPoolExecutor(os.cpu_count()) as ex: files = list(ex.map(render, jobs))
+    per_row, rows = len(ANGLES), []
+    for k in sorted(best):
+        tiles, union = [], None
+        for (kk, a), f in zip(jobs, files):
+            if kk != k: continue
+            try: im = Image.open(f).convert('RGB').crop((0, 0, W, H))
+            except Exception: im = base.copy()
+            diff = ImageChops.difference(im, base).convert('L').point(lambda v: 255 if v else 0)
+            bb = diff.getbbox()
+            if bb: union = bb if union is None else (min(union[0], bb[0]), min(union[1], bb[1]), max(union[2], bb[2]), max(union[3], bb[3]))
+            tiles.append((im, diff))
+        if union is None: continue
+        box = (max(union[0] - 2, 0), max(union[1] - 2, 0), min(union[2] + 2, W), min(union[3] + 2, H))
+        cw, ch = 110, 70
+        row = Image.new('RGB', (per_row * cw, ch + 12), (24, 24, 24))
+        ImageDraw.Draw(row).text((2, 0), 'descriptor %d  z%d shift%d   yaw 0..315 step 45, pitch +45, -45' % (k, best[k][1], best[k][2]), fill=(255, 255, 0))
+        for n, (im, diff) in enumerate(tiles):
+            tile = Image.new('RGB', (box[2] - box[0], box[3] - box[1]), (40, 40, 40))
+            tile.paste(im.crop(box), (0, 0), diff.crop(box))
+            r = min((cw - 2) / tile.width, ch / tile.height, 8)
+            row.paste(tile.resize((max(1, int(tile.width * r)), max(1, int(tile.height * r))), Image.NEAREST), (n * cw, 12))
+        rows.append(row)
+    for i in range(0, len(rows), 12):
+        part = rows[i:i + 12]
+        sheet = Image.new('RGB', (per_row * 110, sum(r.height for r in part)))
+        y = 0
+        for r in part: sheet.paste(r, (0, y)); y += r.height
+        sheet.save('%s/turntable_%d.png' % (out, i // 12))
 
 if __name__ == '__main__':
     main()
