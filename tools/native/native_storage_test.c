@@ -21,25 +21,31 @@ static __attribute__((noinline,noclone)) uint16_t alias_long(uint16_t *ordinary,
 static uint32_t (*volatile alias_word_call)(uint32_t *,uint8_t *)=alias_word;
 static uint16_t (*volatile alias_long_call)(uint16_t *,uint8_t *)=alias_long;
 #endif
+/* Words and longs are viewed in the host's value order (storage.h), so the expected bytes are the host's own encoding. */
+static uint16_t host16(const uint8_t *b) {uint16_t v;memcpy(&v,b,sizeof v);return v;}
+static uint32_t host32(const uint8_t *b) {uint32_t v;memcpy(&v,b,sizeof v);return v;}
+static void put16(uint8_t *b,uint16_t v) {memcpy(b,&v,sizeof v);}
+static void put32(uint8_t *b,uint32_t v) {memcpy(b,&v,sizeof v);}
 static int check(NativeStorage *storage,uint32_t address) {
-    uint8_t *p=native_storage_span(storage,address,4);
-    p[0]=0x81;p[1]=0x23;p[2]=0x45;p[3]=0x67;
-    if(native_data_read8(address)!=0x81 || native_data_read16(address)!=0x8123 ||
-       native_data_read32(address)!=0x81234567u) return 0;
-    native_data_write32(address,0xfedcba98u);
-    if(memcmp(p,"\xfe\xdc\xba\x98",4)) return 0;
-    native_data_write16(address+1,0x0123);
-    native_data_write8(address+3,0xff);
-    if(native_storage_load16(p)!=0xfe01 || native_storage_load16(p+1)!=0x0123) return 0;
-    native_storage_store16(p+1,0xabcd);
-    if(native_data_read32(address)!=0xfeabcdffu) return 0;
-    if(native_storage_load32(p)!=0xfeabcdffu) return 0;
-    native_storage_store32(p,0x81234567u);
+    uint8_t *p=native_storage_span(storage,address,4),model[4]={0x81,0x23,0x45,0x67};
+    memcpy(p,model,4);
+    if(native_data_read8(address)!=0x81 || native_data_read16(address)!=host16(model) ||
+       native_data_read32(address)!=host32(model)) return 0;
+    native_data_write32(address,0xfedcba98u);put32(model,0xfedcba98u);
+    if(memcmp(p,model,4)) return 0;
+    native_data_write16(address+1,0x0123);put16(model+1,0x0123);
+    native_data_write8(address+3,0xff);model[3]=0xff;
+    if(native_storage_load16(p)!=host16(model) || native_storage_load16(p+1)!=0x0123) return 0;
+    native_storage_store16(p+1,0xabcd);put16(model+1,0xabcd);
+    if(native_data_read32(address)!=host32(model)) return 0;
+    if(native_storage_load32(p)!=host32(model)) return 0;
+    native_storage_store32(p,0x81234567u);put32(model,0x81234567u);
     if(native_data_read32(address)!=0x81234567u) return 0;
-    native_storage_store32(p,0xfeabcdffu);
-    native_storage_store16(p+1,0x0123);
-    return native_data_read32(address)==0xfe0123ffu &&
-        native_data_read16(address+1)==0x0123 && !memcmp(p,"\xfe\x01\x23\xff",4);
+    native_storage_store32(p,host32(model));
+    put32(model,0xfeabcdffu);native_storage_store32(p,0xfeabcdffu);
+    native_storage_store16(p+1,0x0123);put16(model+1,0x0123);
+    return native_data_read32(address)==host32(model) &&
+        native_data_read16(address+1)==0x0123 && !memcmp(p,model,4);
 }
 int main(void) {
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
@@ -61,7 +67,7 @@ int main(void) {
         for(unsigned bank=0;bank<2;++bank) for(unsigned i=0;i<sizeof offsets/sizeof offsets[0];++i)
             if(!check(storage,base[bank]+offsets[i])) return 20;
         native_data_write16(0xc7fffe,0x8765);
-        if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=0x65) return 20;
+        {uint8_t w[2];put16(w,0x8765);if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=w[1]) return 20;}
     }
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");

@@ -149,6 +149,7 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
          * For rows, trunc((trunc(A*256/90)+B*256)/65536) ==
          * trunc((A+90*B)/23040): a nonzero final remainder is at least
          * 1/23040, greater than the inner rounding error 1/65536. */
+#ifdef FA18_AMIGA
         const int narrow_x=cx>=0 && cx<=(int)width,narrow_y=cy>=0 && cy<=(int)height;
         for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k) {
             const int distance=cx-(int)x;
@@ -160,6 +161,13 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
             a->row_ray[y][k]=narrow_y?((int32_t)inverse[3*k+1]*distance+(int32_t)inverse[3*k+2]*90)/23040:
                 (int32_t)((inverse[3*k+1]*distance+inverse[3*k+2]*90)/23040);
         }
+#else
+        /* The host's inverse is 64-bit and its widths reach ATM_MAX_WIDTH: the products need 64 bits. */
+        for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k)
+            a->column_ray[x][k]=(int32_t)((int64_t)inverse[3*k]*(cx-(int)x)/40960);
+        for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k)
+            a->row_ray[y][k]=(int32_t)(((int64_t)inverse[3*k+1]*(cy-(int)y)+(int64_t)inverse[3*k+2]*90)/23040);
+#endif
         if(ATM_DIRECTIONAL_FOG) for(unsigned x=0;x<width;++x) {
             int32_t dot=0;for(unsigned k=0;k<3;++k) dot+=a->column_ray[x][k]*atm_sun_direction[k];
             a->column_sun[x]=dot;

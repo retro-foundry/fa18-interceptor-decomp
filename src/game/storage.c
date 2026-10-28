@@ -52,14 +52,8 @@ static inline uint8_t *scalar(uint32_t address,unsigned bytes) {
 }
 uint8_t native_data_read8(uint32_t a) { return *scalar(a,1); }
 uint16_t native_data_read16(uint32_t a) {return native_storage_load16(scalar(a,2));}
-uint32_t native_data_read32(uint32_t a) {
-    const uint8_t *p=scalar(a,4);
-    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
-}
+uint32_t native_data_read32(uint32_t a) {return native_storage_load32(scalar(a,4));}
 void native_data_write8(uint32_t a,uint8_t v) { *scalar(a,1)=v; }
 void native_data_write16(uint32_t a,uint16_t v) {native_storage_store16(scalar(a,2),v);}
-void native_data_write32(uint32_t a,uint32_t v) {
-    uint8_t *p=scalar(a,4);
-    p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;
-}
+void native_data_write32(uint32_t a,uint32_t v) {native_storage_store32(scalar(a,4),v);}
 #endif

@@ -23,10 +23,10 @@ static void camera_rays(void) {
         const int cy=sample%5==0?-1000:sample%5==1?(int)height+1000:(int)height/2;
         if(!native_atmosphere_view(&probe,width,height,width,cx,cy,matrix,0,original)) continue;
         for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k)
-            assert(probe.column_ray[x][k]==(int32_t)(probe.inverse_q16[3*k]*(cx-(int)x)*256/(65536*160)));
+            assert(probe.column_ray[x][k]==(int32_t)((int64_t)probe.inverse_q16[3*k]*(cx-(int)x)*256/(65536*160)));   /* the reference in 64 bits: the product overflows an int */
         for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k)
-            assert(probe.row_ray[y][k]==(int32_t)((probe.inverse_q16[3*k+1]*(cy-(int)y)*256/90+
-                probe.inverse_q16[3*k+2]*256)/65536));
+            assert(probe.row_ray[y][k]==(int32_t)(((int64_t)probe.inverse_q16[3*k+1]*(cy-(int)y)*256/90+
+                (int64_t)probe.inverse_q16[3*k+2]*256)/65536));
         ++checked;
     }
     assert(checked>100);
