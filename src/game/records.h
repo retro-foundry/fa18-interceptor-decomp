@@ -314,8 +314,12 @@ GAME_FIELD_AT(GroundPoint, z, z, 0x02);
 
 
 /* Row types of the template selection tables (world/template_placements.c). */
+/* Per viewer orientation (four of them, picked through selector_map): the octant a row's helper byte is read at, as a permutation of
+ * 0..7 (the identity, its reverse, and the two rotations by four). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
+/* The same for the sixteen group selectors: a permutation of 0..15 per orientation (rows of a 4x4 cell group reversed and mirrored). */
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
+/* The same for the 21 template types: a permutation of 0..20 per orientation, in rows of 24 with three zero bytes of padding. */
 typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
 /* One line of a message text: its flags and colour, the characters with the NUL that ends them, and the wait byte that follows. */
 #define MSG_LINE(chars) struct GAME_PACKED { uint8_t flags; uint8_t colour; char text[(chars) + 1]; uint8_t wait; }
@@ -331,8 +335,22 @@ GAME_RECORD_SIZE(MessageEntry, 0x1C);
 GAME_FIELD_AT(MessageEntry, flags, flags, 0x00);
 GAME_FIELD_AT(MessageEntry, text, text, 0x01);
 GAME_FIELD_AT(MessageEntry, sound, sound, 0x1B);
-/* A 256-byte descriptor packet. */
-typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
+/* A 256-byte descriptor packet, as copy_descriptor_packet (world/template_placements.c) builds it from a model's packet: the
+ * placement entry's extra long, the packet header word and a box (two x words, two z words), then the groups it chains: per
+ * group a header word, the same box, a link long (the next group, or the end), a point count and 6-byte points (x, y, z). */
+typedef struct GAME_PACKED DescriptorPacket {
+    uint32_t extra;         /* +00: the placement entry's extra long; the bytes at +2 and +3 are the cell the packet is for */
+    uint16_t header;        /* +04 */
+    int16_t box_x[2];       /* +06: shifted by the entry's x */
+    int16_t box_z[2];       /* +0A: shifted by the entry's z */
+    uint8_t groups[242];    /* +0E */
+} DescriptorPacket;
+GAME_RECORD_SIZE(DescriptorPacket, 0x100);
+GAME_FIELD_AT(DescriptorPacket, extra, extra, 0x00);
+GAME_FIELD_AT(DescriptorPacket, header, header, 0x04);
+GAME_FIELD_AT(DescriptorPacket, box_x, box_x, 0x06);
+GAME_FIELD_AT(DescriptorPacket, box_z, box_z, 0x0A);
+GAME_FIELD_AT(DescriptorPacket, groups, groups, 0x0E);
 
 
 /* A signed (x, y) offset in screen pixels. */

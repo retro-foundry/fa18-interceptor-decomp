@@ -55,7 +55,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         volume_address = (uint32_t)(uintptr_t)native_game_image.descriptor_pointers[index];
         if ((int32_t)volume_address < 0) goto next_level;
         volume = ((uint8_t *)(uintptr_t)(volume_address));
-        bounds = native_game_image.descriptor_packets[index].bytes + 2;
+        bounds = (uint8_t *)&native_game_image.descriptor_packets[index] + 2;   /* the cell bytes inside the packet's extra long */
         delta_x = (int8_t)((uint8_t)selected->cell_x - *bounds);
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;
