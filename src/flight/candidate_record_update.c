@@ -1,5 +1,6 @@
 /* Parent paths of the candidate-record stage ($C26EBE). */
 #include "flight/candidate_record_update.h"
+#include "flight/carrier_sub.h"
 
 #include "game/globals.h"
 #include "game/records.h"
@@ -45,6 +46,7 @@ int update_candidate_record(CandidateUpdateWork *work,
                 int face_result = scan_candidate_lower_faces(&work->probe);
                 work->final_geometry_a4 = work->probe.face_list;
                 if (face_result) {
+                    native_carrier_sub_hit(work->scan.candidate_record,work->scan.selected_record,3);
                     work->path = CANDIDATE_UPDATE_FACE;
                     return work->result = 0x20;
                 }
@@ -56,6 +58,7 @@ int update_candidate_record(CandidateUpdateWork *work,
                     int face_result = scan_candidate_detail_faces(&work->probe, work->scan.selected_record);
                     work->final_geometry_a4 = work->probe.face_list;
                     if (face_result) {
+                        native_carrier_sub_hit(work->scan.candidate_record,work->scan.selected_record,3);
                         work->path = CANDIDATE_UPDATE_FACE;
                         return work->result = 0x20;
                     }

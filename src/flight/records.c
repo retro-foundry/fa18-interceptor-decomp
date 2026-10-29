@@ -11,6 +11,7 @@ NativePresentation *native_records_presentation_bind(NativePresentation *owner) 
 #include "game/memory.h"
 #include "game/clock.h"
 #include "flight/simulation_time.h"
+#include "flight/carrier_sub.h"
 #include "render/model.h"
 #include "game/globals.h"
 #include "game/update_stage.h"
@@ -433,6 +434,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
         return flight.value!=0;
     }
     case RECORD_UPDATE_FINISH: {
+        native_carrier_sub_step();
         uint16_t event=0;
         const PostflightScheduleHooks hooks={schedule_child,&event};
         schedule_postflight(POSTFLIGHT_DISPATCH,0,record,&hooks); return 0;

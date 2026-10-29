@@ -762,6 +762,10 @@ static ContextPublicationResult expiry_selection_child(void *context,enum Contex
 }
 static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     NativeFrontend *game=context;
+    if(game && game->enhanced && !game->flight_cadence.external && game->carrier_sub.sunk &&
+       native_game_image.mode_select==8 && native_game_image.script_record==NATIVE_CARRIER_SUB_SLOT*512u &&
+       (call->routine==PLACEMENT_AIRCRAFT_MODEL || call->routine==PLACEMENT_RECORD_MODEL ||
+        call->routine==PLACEMENT_RECORD_LIFETIME_MODEL || call->routine==PLACEMENT_RECORD_STREAM_MODEL)) return call->prior_result;
     if(game && game->render_hidden_records &&
        (call->routine==PLACEMENT_AIRCRAFT_MODEL || call->routine==PLACEMENT_RECORD_MODEL ||
         call->routine==PLACEMENT_RECORD_LIFETIME_MODEL || call->routine==PLACEMENT_RECORD_STREAM_MODEL)) {

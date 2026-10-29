@@ -88,7 +88,11 @@ if(BUILD_TESTING)
     add_test(NAME fa18_native_panel_copy COMMAND fa18_native_panel_copy_test)
     add_executable(fa18_native_enhanced_state_test ../tools/native/native_enhanced_state_test.c)
     target_link_libraries(fa18_native_enhanced_state_test PRIVATE fa18_native_runtime)
+    add_executable(fa18_native_carrier_sub_test ../tools/native/native_carrier_sub_test.c)
+    target_link_libraries(fa18_native_carrier_sub_test PRIVATE fa18_native_runtime)
     if(EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+        add_test(NAME fa18_native_carrier_sub COMMAND fa18_native_carrier_sub_test
+            ${PROJECT_SOURCE_DIR}/local/media/fa18.adf ${CMAKE_CURRENT_BINARY_DIR}/carrier-sub-pilot)
         foreach(rate 50 60)
             add_test(NAME fa18_native_enhanced_state_${rate} COMMAND fa18_native_enhanced_state_test
                 ${PROJECT_SOURCE_DIR}/local/media/fa18.adf ${CMAKE_CURRENT_BINARY_DIR}/enhanced-state-${rate} ${rate})

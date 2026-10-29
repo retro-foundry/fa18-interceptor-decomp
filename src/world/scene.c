@@ -193,6 +193,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_TRUE_FOLLOWUP: case UPDATE_FALSE_FOLLOWUP:
         visit_followup_placements(&followups); visit_viewer_placement(&placements); break;
     case UPDATE_DISPLAY_END:
+        if(!draw->terrain_only) native_carrier_sub_draw(game);
         result.value=(uint32_t)prepare_full_display_selection();
         result.owner_finished=1; break; /* C0DA90/C0DA9C: both unlink C0EFD4. */
     default: fprintf(stderr,"native scene child unavailable: %u\n",(unsigned)child); abort();

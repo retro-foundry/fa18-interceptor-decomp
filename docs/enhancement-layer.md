@@ -34,6 +34,11 @@ overlay are restored. Existing browser pilot saves and synchronized tab/audio
 suspension remain in place. These are deliberate enhancements, not original
 parity claims.
 
+The [enemy carrier submarine](carrier-sub.md) can also be sunk in enhanced
+F6 play. Confirmed weapon hits trigger a sinking hull and a shower of sparks.
+This optional target leaves the aircraft objectives and friendly landing
+carrier intact; vanilla retains its original behavior.
+
 ## Typed state boundary
 
 `GameImage` is a singleton with native values and pointers. A copied pointer

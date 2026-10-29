@@ -611,7 +611,10 @@ void native_frontend_update(NativeFrontend *game) {
     const int timed=game->simulation_time.rate && native_flight_enabled(game) && native_game_image.post_input_aux && !scene_stage_paced(game);
     NativeSimulationTime *previous=native_simulation_time_bind(timed?&game->simulation_time:NULL);
     if(timed) native_simulation_time_step(&game->simulation_time);
+    NativeCarrierSub *previous_sub=native_carrier_sub_bind(game->enhanced && !game->flight_cadence.external?&game->carrier_sub:NULL);
+    if(native_game_image.mode_select!=8) native_carrier_sub_reset();
     update(game);
+    native_carrier_sub_bind(previous_sub);
     native_simulation_time_bind(previous);
 }
 /* Original main-loop iterations per PAL tick. C0EFD4 is not frame-locked
