@@ -11,7 +11,7 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32_t z) {
+static int point_inside_bounds(const VolumeBounds *bounds, int32_t x, int32_t y, int32_t z) {
     return (int16_t)y <= bounds->height_limit &&
            x > bounds->x_min && x < bounds->x_max &&
            z > bounds->z_min && z < bounds->z_max;
@@ -42,6 +42,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         uint32_t volume_address;
         const uint8_t *volume;
         const uint8_t *bounds;
+        const DescriptorPacket *packet;
         int8_t delta_x, delta_z;
         int32_t x, y, z;
 
@@ -52,20 +53,22 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((level_word & 0x50u) || index >= 10) goto next_level;
         index = (int16_t)(index + 1);
         work->table_index = index;
-        volume_address = (uint32_t)(uintptr_t)native_game_image.descriptor_pointers[index];
+        volume = native_game_image.descriptor_pointers[index];
+        volume_address = native_address((uint32_t)(uintptr_t)volume);
         if ((int32_t)volume_address < 0) goto next_level;
-        volume = ((uint8_t *)(uintptr_t)(volume_address));
-        bounds = (uint8_t *)&native_game_image.descriptor_packets[index] + 2;   /* the cell bytes inside the packet's extra long */
-        delta_x = (int8_t)((uint8_t)selected->cell_x - *bounds);
-        bounds += 1;
+        packet = &native_game_image.descriptor_packets[index];
+        /* Original packet +2/+3 are the low word's X/Z bytes, regardless
+         * of how the native uint32_t is stored. Bounds start at +4. */
+        bounds = (const uint8_t *)&packet->header;
+        delta_x = (int8_t)((uint8_t)selected->cell_x - (uint8_t)(packet->extra >> 8));
         if (delta_x > 1 || delta_x < -1) goto next_level;
-        delta_z = (int8_t)((uint8_t)selected->cell_z - *bounds);
-        bounds += 1;
+        delta_z = (int8_t)((uint8_t)selected->cell_z - (uint8_t)packet->extra);
         if (delta_z > 1 || delta_z < -1) goto next_level;
 
         work->x_adjustment = (int32_t)delta_x * 0x4000;
-        /* D1 still has the pointer's high word when MOVE.B/EXT.W/SWAP/ASR.L
-         * computes this offset ($C27592-$C275AE). */
+        /* D1 still has the original pointer's high word when
+         * MOVE.B/EXT.W/SWAP/ASR.L computes this offset ($C27592-$C275AE).
+         * A native load address must not change the resulting displacement. */
         work->z_adjustment = (int32_t)(((uint32_t)(uint16_t)(int16_t)delta_z << 16) |
                                        (volume_address >> 16)) >> 2;
         x = (int32_t)((uint32_t)(int32_t)selected->x_fraction +
@@ -178,13 +181,10 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
         response[i] = (int32_t)((uint32_t)selected->velocity[i] -
                                 (uint32_t)accumulated[i]);
     level_flags = level->flags;
-    linked = level->linked;
+    linked = placement_model_descriptor(level->descriptor);
     if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
         const uint8_t *data = linked->data;
-        int16_t word = *(const GameWord *)data;
-        int16_t offset;
-        if (word < 0) offset = word;
-        else offset = (word & 0x4000u) ? *(const GameWord *)(data + 2) : *(const GameWord *)(data + 4);
+        const int16_t offset = model_header_selector(data);
         if (offset != -1 &&
             ((*(data + 7 + (uint16_t)(offset & 0x0FFF))) & 0x10u)) {
             for (i = 0; i < 3; i++)

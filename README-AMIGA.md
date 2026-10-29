@@ -181,11 +181,13 @@ With `--gcc-root`, the arithmetic check also builds
 `FA18-RTG-040-StorageCheck-0.9.2` to exercise the GCC scalar-access instructions,
 including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
-Add `--platform-check` to build `ClockCheck`, `SortCheck`, `VideoCheck` and `RouteCheck`
+Add `--platform-check` to build `ClockCheck`, `SortCheck`, `RegionCheck`, `VideoCheck` and `RouteCheck`
 for the selected target, for example `FA18-RTG-040-ClockCheck-0.9.2`.
 ClockCheck checks timer carry/wrap, the actual callback ABI, packed record
 layouts and placement descriptors with sorting flags. SortCheck compares all
-24 bytes of independently ordered records at both word alignments. VideoCheck compares
+24 bytes of independently ordered records at both word alignments. RegionCheck
+checks coarse-cell region transitions, HEAD/state spawn eligibility and packed
+descriptor collision access. VideoCheck compares
 RTG pixel readback or AGA C2P output, palette transitions and repeated
 open/close cycles. RouteCheck accepts `ADF SAVES SERVICE_HZ MODE NEXT KEYS`,
 using an existing earned pilot log to check mission selection, briefing,

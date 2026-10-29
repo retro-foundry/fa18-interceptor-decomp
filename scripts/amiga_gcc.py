@@ -68,8 +68,11 @@ class GccCoreCompiler:
             self.profile = GccArcProfile(profile, project, self.version, self.flags)
 
     def uses(self, source):
+        # The region probe passes DynamicsState values through its hooks.
+        # Keep it with the core's compiler and struct calling convention.
         return source in self.sources or (source.parent == self.project / 'tools/native' and
-            source.name in {'native_division_test.c', 'native_storage_test.c'})
+            source.name in {'native_division_test.c', 'native_storage_test.c',
+                            'native_region_dispatch_test.c'})
 
     def identity(self):
         return {'version': self.version, 'target': 'm68k-amiga-elf', 'flags': self.flags,

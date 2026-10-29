@@ -25,6 +25,7 @@ static uint64_t clock_read(void *context) {(void)context;return now;}
 static unsigned rate,steps,phase,last_stage=~0u,prompts;
 static int held_key;
 static unsigned release_at;
+static unsigned clearance_checks;
 static FILE *keys;
 static void event(NativeFrontend *game,int key,int down) {
     native_frontend_event(game,key,down);
@@ -49,6 +50,13 @@ static void tick(NativeFrontend *game,int navigate) {
         printf("{\"tick\":%u,\"stage\":\"%06X\",\"mode\":%u,\"context\":%u,\"screen\":%u}\n",
             game->ticks,stage,native_game_image.mode_select,native_game_image.context_state,game->screen);
         last_stage=stage;
+        if(stage==ROUTINE_QUEUE_MESSAGE_FOUR) {
+            static const char granted[]="   SECURITY CLEARANCE GRANTED   ";
+            const uint8_t *script=(const uint8_t *)native_game_image.message_cracked_by_a_ha.line0.text;
+            assert(!memcmp(script,granted,sizeof granted));
+            assert(script[sizeof granted]==20 && script[sizeof granted+1]==0xff);
+            ++clearance_checks;
+        }
         if(navigate && !held_key) {
             /* Ordinary original briefing acknowledgement / aircraft choice.
              * These are the same keys as the retained mission routes, sent
@@ -93,8 +101,8 @@ int main(int argc,char **argv) {
     assert(game->screen==NATIVE_MENU && native_game_image.stage_callback==STAGE_C0FCB4 && !game->menu_setup.pending);
     assert(!native_game_image.mode_select && !game->postflight_resets && !game->input_count);
     assert(!amiga_runtime_memory_violations());amiga_runtime_memory_lock(0);
-    printf("{\"passed\":true,\"mode\":%u,\"rate\":%u,\"next\":%d,\"prompts\":%u,\"callbacks\":%u}\n",
-           mode,rate,next,prompts,game->postflight_callbacks);
+    printf("{\"passed\":true,\"mode\":%u,\"rate\":%u,\"next\":%d,\"prompts\":%u,\"callbacks\":%u,\"clearance_checks\":%u}\n",
+           mode,rate,next,prompts,game->postflight_callbacks,clearance_checks);
 #ifdef FA18_AMIGA
     assert(!indexed->plane_accesses);
 #endif

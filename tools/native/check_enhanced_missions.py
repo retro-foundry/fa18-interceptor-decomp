@@ -43,7 +43,7 @@ def main():
     env={k:v for k,v in os.environ.items() if not k.startswith(('FA18_','SDL_'))}
     env.update(SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy')
     adf=ROOT/'local/media/fa18.adf'
-    manifest=json.loads((ROOT/'tools/native/fixtures/desktop-missions-60-missile-damping/qualification.json').read_text())
+    manifest=json.loads((ROOT/f'tools/native/fixtures/desktop-missions-{args.rate}-missile-damping/qualification.json').read_text())
     references={case['mode']:case for case in manifest['cases']}
     report={'schema':1,'rate':args.rate,'flight_state_seeded':False,'demo_assistance':False,
             'scope':'complete individual flights, all record-core bytes, earned saves and cold progression; raw RAM equality reported separately',
@@ -58,14 +58,16 @@ def main():
         prefix=work/'flight'
         command=[str(args.probe.resolve()),str(adf),str(save.resolve()),args.rate,str(mode),
                  str(3600 if mode==8 else 1800),str(prefix.resolve())]
-        if args.gun_only:command.append('gun')
+        gun_only=args.gun_only or references[mode]['weapon_strategy']=='cannon'
+        if gun_only:command.append('gun')
         run=subprocess.run(command,cwd=ROOT,env=env,capture_output=True,text=True,timeout=300)
         (work/'run.log').write_text(run.stdout+run.stderr,encoding='utf-8')
         rows=[]
         if prefix.with_suffix('.jsonl').exists():
             rows=[json.loads(line) for line in prefix.with_suffix('.jsonl').read_text().splitlines()]
         ending=next((row for row in rows if row.get('finished')),None)
-        result={'mode':mode,'pilot_exit':run.returncode,'ending':ending,'passed':False}
+        result={'mode':mode,'weapon_strategy':'cannon' if gun_only else 'normal',
+                'pilot_exit':run.returncode,'ending':ending,'passed':False}
         if run.returncode==0 and ending and ending['success']:
             actual=work/'actual-pilot';actual.mkdir();(actual/'config').write_bytes(config)
             data=work/'actual.dat';memory=work/'memory.json'

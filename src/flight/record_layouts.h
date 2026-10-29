@@ -90,14 +90,14 @@ GAME_FIELD_AT(VolumeBounds, z_min, z_min, 0x06);
 GAME_FIELD_AT(VolumeBounds, z_max, z_max, 0x08);
 
 /* A level-list entry: flags (bits $50 mark a record reference) and the model
- * descriptor it links to. */
+ * packed original descriptor address it links to. This is a placement prefix. */
 typedef struct GAME_PACKED LevelLink {
     uint16_t flags; /* +00 */
-    struct ModelDescriptor *linked; /* +02 */
+    uint32_t descriptor; /* +02: original address plus placement sorting flags */
 } LevelLink;
 GAME_RECORD_SIZE(LevelLink, 0x06);
 GAME_FIELD_AT(LevelLink, flags, flags, 0x00);
-GAME_FIELD_AT(LevelLink, linked, linked, 0x02);
+GAME_FIELD_AT(LevelLink, descriptor, descriptor, 0x02);
 
 /* The motion slot a control record gets in SLOT_TABLE (64 bytes, one per record index: C266AE and C28800 walk them
  * while a record's wreckage or debris falls). Positions and velocities carry eight fraction bits; the cell

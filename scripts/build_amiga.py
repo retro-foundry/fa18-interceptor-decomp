@@ -245,6 +245,13 @@ def main(backend="rtg"):
         for header in sorted(directory.rglob('*.h')):
             settings.update(header.read_bytes())
     common_digest = settings.digest()
+    optimization_overrides = {}
+    if not gcc:
+        optimization_overrides[ROOT / 'src/data/game_data.c'] = (
+            '-O1', 'static data only, vbcc IPA workaround')
+    if args.platform_check and not gcc:
+        optimization_overrides[ROOT / 'tools/native/native_region_dispatch_test.c'] = (
+            '-O1', 'test fixture only, vbcc optimizer workaround')
 
     def compile_source(source):
         relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else (
@@ -255,10 +262,10 @@ def main(backend="rtg"):
         wrapper = obj / 'wrappers' / relative
         stamp = target.with_suffix('.sha256')
         unit_flags = list(flags)
-        # vbcc's interprocedural optimizer crashes on the large typed static
-        # initializer. This unit contains data only; hot game code keeps -O3.
-        if source == ROOT / 'src/data/game_data.c' and not (gcc and gcc.uses(source)):
-            unit_flags[unit_flags.index('-O3')] = '-O1'
+        # Limit vbcc optimizer workarounds to the affected initializer/test
+        # units. The linked game routines retain their normal optimization.
+        if source in optimization_overrides:
+            unit_flags[unit_flags.index('-O3')] = optimization_overrides[source][0]
         digest = hashlib.sha256(common_digest + json.dumps(unit_flags).encode() + source.read_bytes()).hexdigest()
         if not args.rebuild and target.is_file() and stamp.is_file() and stamp.read_text() == digest:
             return target, ''
@@ -421,6 +428,7 @@ def main(backend="rtg"):
     if args.platform_check:
         for name, source in (('Clock', 'native_amiga_clock_test.c'),
                              ('Sort', 'native_amiga_sort_test.c'),
+                             ('Region', 'native_region_dispatch_test.c'),
                              ('Route', 'native_mission_callbacks_test.c'),
                              ('Video', 'native_amiga_aga_test.c' if aga else 'native_amiga_rtg_display_test.c')):
             check_object, diagnostics = compile_source(ROOT / 'tools/native' / source)
@@ -449,7 +457,8 @@ def main(backend="rtg"):
     shutil.copy2(ROOT / 'src/platform/kalms_c2p/upstream-readme.txt', output / 'Kalms-C2P-ReadMe.txt')
     report = {'version': AMIGA_RTG_VERSION, 'target': f'm68k-amigaos-{cpu}-softfloat-{backend}',
               'compiler_flags': flags,
-              'compiler_overrides': {} if gcc else {'src/data/game_data.c': '-O1; static data only, vbcc IPA workaround'},
+              'compiler_overrides': {source.relative_to(ROOT).as_posix(): '; '.join(value)
+                                     for source, value in optimization_overrides.items()},
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,

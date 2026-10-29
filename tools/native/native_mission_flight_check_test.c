@@ -17,6 +17,7 @@
 static uint64_t now;
 static unsigned prefix_end;
 static int prefix_next;
+static unsigned trace_first,trace_last;
 #ifdef FA18_AMIGA
 static NativeTimeSample read_clock(void *unused) {
     (void)unused;return (NativeTimeSample){(uint32_t)(now/1000000),(uint32_t)(now%1000000)};
@@ -57,7 +58,8 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,uint16_t
     }
     if(stage!=e->stage || phase!=e->phase || contact!=e->contact || stock!=e->stock || gun!=e->gun ||
        expiries!=e->expiries || active!=e->active || destroyed!=e->destroyed ||
-       memcmp(hits,e->hits,sizeof hits) || g->ticks>=e->next_sample) {
+       memcmp(hits,e->hits,sizeof hits) || g->ticks>=e->next_sample ||
+       (trace_first && g->simulation_time.steps>=trace_first && g->simulation_time.steps<=trace_last)) {
         fprintf(e->trace,"{\"us\":%llu,\"tick\":%u,\"physics_steps\":%u,\"source_steps\":%u,\"stage\":%u,\"mode\":%u,\"phase\":%u,"
             "\"recorder\":%u,\"demo_guidance\":false,\"contact\":%u,\"stock\":%u,\"gun\":%u,\"hits\":[%u,%u,%u],"
             "\"expiries\":%u,\"admitted\":%u,\"created\":%u,\"completions\":%u,\"gate\":%d,\"records\":[",
@@ -112,8 +114,8 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
 
 int main(int argc,char **argv) {
     const char *prefix_path=NULL;int gun_only=0,salvo=0;unsigned initial_target=0;
-    if(argc<7 || argc>11) {
-        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [salvo] [prefix=FRAMES,E9K] [target=SLOT]\n",stderr);return 2;
+    if(argc<7 || argc>12) {
+        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [salvo] [prefix=FRAMES,E9K] [target=SLOT] [trace=FIRST,LAST-PHYSICS-STEP]\n",stderr);return 2;
     }
     for(int i=7;i<argc;++i) {
         if(!strcmp(argv[i],"gun") && !gun_only) gun_only=1;
@@ -126,6 +128,12 @@ int main(int argc,char **argv) {
             char *end;const unsigned long slot=strtoul(argv[i]+7,&end,10);
             if(!slot || slot>=16 || *end) return 2;
             initial_target=(unsigned)slot;
+        } else if(!strncmp(argv[i],"trace=",6) && !trace_first) {
+            char *stop;const unsigned long first=strtoul(argv[i]+6,&stop,10);
+            if(!first || *stop!=',') return 2;
+            const unsigned long last=strtoul(stop+1,&stop,10);
+            if(*stop || last<first || last-first>2000 || last>1000000) return 2;
+            trace_first=(unsigned)first;trace_last=(unsigned)last;
         } else return 2;
     }
     FILE *prefix=NULL;unsigned prefix_frame=0;int prefix_key=0,prefix_down=0,prefix_ready=0,prefix_finished=0;

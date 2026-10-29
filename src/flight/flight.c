@@ -290,8 +290,17 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     }
 }
 static void grant_security_clearance(void) {
-    /* The supplied original accepts its code-wheel prompt by itself: message 71 types
-     * "ENTER SECURITY COUNTERCODE: <challenge> -" and "- CLEARANCE CONFIRMED -", and C1075A goes on. */
+    /* Retain the native clearance enhancement, including its sequencer
+     * timing. Only the in-memory message changes; its row/style and the
+     * original disk remain intact. The request latch can reset per scene. */
+    static const char text[]="   SECURITY CLEARANCE GRANTED   ";
+    uint8_t *script=(uint8_t *)native_game_image.message_cracked_by_a_ha.line0.text;
+    if(sizeof text+2>sizeof native_game_image.message_cracked_by_a_ha.line0.text) {
+        fputs("Native clearance message exceeds its script storage\n",stderr);abort();
+    }
+    memcpy(script,text,sizeof text);
+    script[sizeof text]=20;
+    script[sizeof text+1]=0xff;
     native_game_image.context_request = 1;
 }
 static void stage(void *context,enum StageRoutine routine) {

@@ -20,11 +20,7 @@ static int16_t record_offset(uint16_t index) {
 }
 
 static uint8_t template_kind(const uint8_t *descriptor) {
-    int16_t selector = *(const int16_t *)descriptor;
-    uint16_t offset;
-
-    if (selector >= 0) selector = (selector & 0x4000) ? *(const int16_t *)(descriptor + 2) : *(const int16_t *)(descriptor + 4);
-    offset = (uint16_t)selector & 0x0FFFu;
+    const uint16_t offset = (uint16_t)model_header_selector(descriptor) & 0x0FFFu;
     return (*(const uint8_t *)((const uint8_t *)&((const SceneDescriptor *)descriptor)->attributes + (offset))) & 15u;
 }
 
