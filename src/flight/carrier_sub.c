@@ -8,6 +8,7 @@
 #include "game/game_image.h"
 #include "game/messages.h"
 #include "math/matrix.h"
+#include "math/integer.h"
 #include "render/projection.h"
 #include "render/render_line.h"
 #include <string.h>
@@ -90,8 +91,17 @@ static int project_spark(const int32_t world[3],int16_t screen[2]) {
     int32_t view[3];
     for(unsigned row=0;row<3;++row) {
         int64_t value=0;
-        for(unsigned axis=0;axis<3;++axis) value+=(int64_t)relative[axis]*native_game_image.view_angle_matrix.m[row][axis];
-        view[row]=(int32_t)(value>>8);
+        for(unsigned axis=0;axis<3;++axis) {
+#ifdef FA18_AMIGA
+            value+=(int64_t)native_mulu64_words((uint64_t)(int64_t)relative[axis],
+                (uint64_t)(int64_t)native_game_image.view_angle_matrix.m[row][axis]);
+#else
+            value+=(int64_t)relative[axis]*native_game_image.view_angle_matrix.m[row][axis];
+#endif
+        }
+        /* Only the low result long survives the arithmetic shift. Its top
+         * byte comes from the wide high word, including for negative values. */
+        view[row]=(int32_t)(((uint32_t)value>>8)|(native_u64_high((uint64_t)value)<<24));
     }
     while(view[0]>16383 || view[0]<-16383 || view[1]>16383 || view[1]<-16383 || view[2]>16383 || view[2]<-16383)
         for(unsigned axis=0;axis<3;++axis) view[axis]>>=1;

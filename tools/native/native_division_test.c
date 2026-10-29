@@ -10,6 +10,39 @@ static uint32_t signed_reference(int32_t n,int16_t d) {
         ((uint32_t)(uint16_t)(n-q*d)<<16)|(uint16_t)q;
 }
 int main(void) {
+    const uint32_t shifts[][5]={
+        {0,0x12345678u,0x9abcdef1u,0x12345678u,0x9abcdef1u},
+        {4,0x12345678u,0x9abcdef1u,0x23456789u,0xabcdef10u},
+        {32,0x12345678u,0x9abcdef1u,0x9abcdef1u,0},
+        {63,0x12345678u,0x9abcdef1u,0x80000000u,0}};
+    for(unsigned i=0;i<sizeof shifts/sizeof *shifts;++i) {
+        const uint32_t *p=shifts[i];
+        if(native_u64_left(native_u64_join(p[1],p[2]),p[0])!=native_u64_join(p[3],p[4])) return 20;
+    }
+    if(native_u64_right(native_u64_join(0x12345678u,0x9abcdef1u),4)!=native_u64_join(0x01234567u,0x89abcdefu) ||
+       native_u64_right(native_u64_join(0x12345678u,0x9abcdef1u),32)!=0x12345678u ||
+       native_u64_right(native_u64_join(0x80000000u,0),63)!=1) return 20;
+    const uint32_t products[][6]={
+        {0,0,0,1,0,0},{0,0xffffffffu,0,0xffffffffu,0xfffffffeu,1},
+        {0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu,0,1},
+        {0x80000000u,0,0,2,0,0},{0x12345678u,0,0,0x10000000u,0x80000000u,0}};
+    for(unsigned i=0;i<sizeof products/sizeof *products;++i) {
+        const uint32_t *p=products[i];
+        const uint64_t actual=native_mulu64_words(native_u64_join(p[0],p[1]),native_u64_join(p[2],p[3]));
+        if(native_u64_high(actual)!=p[4] || (uint32_t)actual!=p[5]) {
+            printf("Word-pair multiply failure %u\n",i);return 20;
+        }
+    }
+    const uint32_t wide[][5]={
+        {0,0,0,1,0},{0,0xffffffffu,0,1,0xffffffffu},
+        {1,0,0,2,0x80000000u},{1,0,1,0,1},
+        {0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu,1},
+        {0x80000000u,0,0,0xffffffffu,0x80000000u},
+        {0x7fffffffu,0xffffffffu,1,1,0x7fffffffu}};
+    for(unsigned i=0;i<sizeof wide/sizeof *wide;++i)
+        if(native_divu64_words32(wide[i][0],wide[i][1],wide[i][2],wide[i][3])!=wide[i][4]) {
+            printf("Word-pair division failure %u\n",i);return 20;
+        }
     uint32_t random=0x5912387au;
     for(unsigned d=1;d<=65535u;++d) {
         random=random*1664525u+1013904223u;
@@ -32,6 +65,6 @@ int main(void) {
             }
         }
     }
-    puts("Division: 262140 reciprocal, shift, signed and packed-word cases passed");
+    puts("Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed");
     return 0;
 }

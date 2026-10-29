@@ -12,6 +12,63 @@ static inline int native_add_sign32(int32_t a,int32_t b) {
     return a<0?-1:sum!=0;
 }
 static inline int native_sub_sign32(int32_t a,int32_t b) {return (a>b)-(a<b);}
+/* vbcc lowers even constant long-long shifts to CRT helpers. These views
+ * only apply to its big-endian 68k target; host/GCC retain ordinary C. */
+static inline uint32_t native_u64_high(uint64_t value) {
+#if defined(__VBCC__) && defined(__M68K__)
+    union {uint64_t value;uint32_t words[2];} bits;bits.value=value;return bits.words[0];
+#else
+    return (uint32_t)(value>>32);
+#endif
+}
+static inline uint64_t native_u64_join(uint32_t high,uint32_t low) {
+#if defined(__VBCC__) && defined(__M68K__)
+    union {uint64_t value;uint32_t words[2];} bits;bits.words[0]=high;bits.words[1]=low;return bits.value;
+#else
+    return ((uint64_t)high<<32)|low;
+#endif
+}
+static inline uint64_t native_u64_right(uint64_t value,unsigned shift) {
+    if(shift>=64) return 0;
+    if(!shift) return value;
+    const uint32_t high=native_u64_high(value),low=(uint32_t)value;
+    if(shift>=32) return native_u64_join(0,high>>(shift-32));
+    return native_u64_join(high>>shift,(high<<(32-shift))|(low>>shift));
+}
+static inline uint64_t native_u64_left(uint64_t value,unsigned shift) {
+    if(shift>=64) return 0;
+    if(!shift) return value;
+    const uint32_t high=native_u64_high(value),low=(uint32_t)value;
+    if(shift>=32) return native_u64_join(low<<(shift-32),0);
+    return native_u64_join((high<<shift)|(low>>(32-shift)),low<<shift);
+}
+/* Low 64 product bits using word products, including on a 68060 whose
+ * integer multiply does not produce a 64-bit result. */
+static inline uint64_t native_mulu64_words(uint64_t a,uint64_t b) {
+    const uint32_t al=(uint32_t)a,bl=(uint32_t)b;
+    const uint32_t low=(al&65535u)*(bl&65535u);
+    const uint32_t first=(al>>16)*(bl&65535u),second=(al&65535u)*(bl>>16);
+    const uint32_t carry=(low>>16)+(first&65535u)+(second&65535u);
+    const uint32_t high=(al>>16)*(bl>>16)+(first>>16)+(second>>16)+(carry>>16)+
+        native_u64_high(a)*bl+al*native_u64_high(b);
+    return native_u64_join(high,(carry<<16)|(low&65535u));
+}
+/* Divide two unsigned word pairs when the quotient fits one long. Geometry
+ * ratios need wide intermediates, but the Amiga CRT has no __divdi3. */
+static inline uint32_t native_divu64_words32(uint32_t high,uint32_t low,uint32_t divisor_high,uint32_t divisor_low) {
+    if(!(divisor_high|divisor_low) || (!divisor_high && high>=divisor_low)) abort();
+    uint32_t quotient=0;
+    for(unsigned bit=32;bit--;) {
+        if(bit && (divisor_high>>(32-bit))) continue;
+        const uint32_t upper=bit?(divisor_high<<bit)|(divisor_low>>(32-bit)):divisor_high;
+        const uint32_t lower=divisor_low<<bit;
+        if(high>upper || (high==upper && low>=lower)) {
+            const uint32_t borrow=low<lower;
+            low-=lower;high-=upper+borrow;quotient|=UINT32_C(1)<<bit;
+        }
+    }
+    return quotient;
+}
 static inline int32_t native_average32(int32_t a,int32_t b) {
     const uint32_t x=(uint32_t)a,y=(uint32_t)b,mixed=x^y;
     int32_t half=(int32_t)(mixed>>1);

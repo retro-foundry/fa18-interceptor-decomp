@@ -1,0 +1,1924 @@
+{
+  "date": "2026-10-29",
+  "scope": "Unfogged demo CPU comparison; WinUAE nominal speed, not physical hardware or new 060/AGA throughput qualification",
+  "before_commit": "2e5344893159de38a8145c02feb1350ff6e7f46d",
+  "diagnostic_current_base_commit": "c150787",
+  "final_current_base_commit": "0cc4f0585a8bc10ae330d1c3c68c1be66c6e92aa",
+  "final_source_sha256": {
+    "src/flight/carrier_sub.c": "15535d11411ac42760a9e9ad8d24a552bb260463d51671b102293b45ca380bb2",
+    "src/math/integer.h": "d96fde3ce85ccbf387966d9f2852d64668cce5719d8b1c4a80e2eb231f019a95",
+    "src/render/model_clip.c": "a2fbe32678d3cab1ff97a297d6350bcaf75c71dd7d62cf1a378f5ab4bb850cee",
+    "tools/native/native_division_test.c": "de51f7c99a15093b070190453427aa89afabb789f57d0588878880f01c4a380b",
+    "tools/native/native_integer_test.c": "19ced1b5dce15756be75970711cb2c4e4bb4f877192b8ad4ac6f5ce362f098d9"
+  },
+  "final_code_patch_sha256": "3a127d45e259d9183867deaebec8768768a15085d2d3a26af0bae820a6fd6a97",
+  "settings": {
+    "winuae": "5.3.1",
+    "cpu": "68040",
+    "cpu_hz": 25000000,
+    "jit_bytes": 0,
+    "motherboard_fast_mib": 8,
+    "ntsc": true,
+    "caches": true,
+    "eclock_hz": 715909,
+    "audio_emulation": true,
+    "host_sound_muted": true,
+    "pgo": false,
+    "normal_display_target_hz": 30,
+    "normal_physics_hz": 30
+  },
+  "identities": {
+    "identity-060": {
+      "source_config_sha256": "8c8deb2ddfcf5d4d7004b2cd5d467e93cd36b5cc566dee61358c14e25a050d48",
+      "derived_config_sha256": "150263d1110fa74b8bddbc3771e40c1fd86e1abd979f0b254f4e6ab5ba49ca22",
+      "derived_initial_disk_sha256": "7ed4f418ba0a774a3b1382cb0193f27755a0f2a833946dd5880556b8ecd91a2c",
+      "startup_sha256": "f4d9f5216fb859026a283be717f9a89be6475acfdbb6eb8375b0d0d0e1e62774",
+      "setpatch_sha256": "740df45e87051d5c18c4c255df1a785de1abfdd9f6ed468d0019f080b3b9b6e1",
+      "tests": [
+        [
+          "final-060-division",
+          "CPU060:FA18-RTG-060-DivisionCheck-0.9.2"
+        ],
+        [
+          "final-060-memory",
+          "CPU060:FA18-RTG-060-MemoryCheck-0.9.2"
+        ],
+        [
+          "final-060-storage",
+          "CPU060:FA18-RTG-060-StorageCheck-0.9.2"
+        ],
+        [
+          "final-060-demo",
+          "CPU060:FA18-RTG-060-0.9.2 --headless --demo --frames 1200 --adf CPU060:fa18.adf --save-dir PERF:final-060-save --log PERF:final-060-demo.log"
+        ]
+      ],
+      "performance_claim": false
+    },
+    "identity-aligned": {
+      "derived_config_sha256": "5d2beae158ba3c7cbf92d2f0be1ec013ced3273c9689a925e9bb104b19f08107",
+      "derived_initial_disk_sha256": "4321ed4f01fc961f7d20edfe62716fc87c5a4fc485caf6821566fbd9e041fc68",
+      "startup_sha256": "b685e6a9306d6993105e54d6e0ff5ddd9d565f66f13f4c1253267c01013c6830",
+      "tests": [
+        [
+          "division",
+          "CURRENT:FA18-RTG-040-DivisionCheck-0.9.2"
+        ],
+        [
+          "beforea-aligned-1",
+          "BEFOREA:FA18-RTG-040-Bench-0.9.2 BEFOREA:fa18.adf PERF:beforea-aligned-1-save 1"
+        ],
+        [
+          "currenta-aligned-1",
+          "CURRENTA:FA18-RTG-040-Bench-0.9.2 CURRENTA:fa18.adf PERF:currenta-aligned-1-save 1"
+        ],
+        [
+          "beforea-aligned-8",
+          "BEFOREA:FA18-RTG-040-Bench-0.9.2 BEFOREA:fa18.adf PERF:beforea-aligned-8-save 8"
+        ],
+        [
+          "currenta-aligned-8",
+          "CURRENTA:FA18-RTG-040-Bench-0.9.2 CURRENTA:fa18.adf PERF:currenta-aligned-8-save 8"
+        ],
+        [
+          "beforea-aligned-1-repeat",
+          "BEFOREA:FA18-RTG-040-Bench-0.9.2 BEFOREA:fa18.adf PERF:beforea-aligned-1-repeat-save 1"
+        ],
+        [
+          "currenta-aligned-1-repeat",
+          "CURRENTA:FA18-RTG-040-Bench-0.9.2 CURRENTA:fa18.adf PERF:currenta-aligned-1-repeat-save 1"
+        ]
+      ]
+    },
+    "identity-final": {
+      "config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+      "startup_sha256": "1b0129899be30246033531a44bc8b5d28a5ff0b85cec6310645167226c564dc3",
+      "disk_sha256_before_boot": "84c83b3f3ab0973fd65619fe39415d201e0e57f4a351e2c9eff434c2ff12e50a",
+      "tasks": [
+        [
+          "final-division",
+          "CURRENT:FA18-RTG-040-DivisionCheck-0.9.2"
+        ],
+        [
+          "final-bench-1",
+          "CURRENT:FA18-RTG-040-Bench-0.9.2 CURRENT:fa18.adf PERF:final-save-1 1"
+        ],
+        [
+          "final-bench-8",
+          "CURRENT:FA18-RTG-040-Bench-0.9.2 CURRENT:fa18.adf PERF:final-save-8 8"
+        ],
+        [
+          "final-profile",
+          "CURRENT:FA18-RTG-040-0.9.2 --demo --adf CURRENT:fa18.adf --profile --frames 1200 --save-dir PERF:final-profile-save --log PERF:final-profile.log"
+        ]
+      ]
+    },
+    "identity-portable040": {
+      "derived_config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+      "startup_sha256": "2fc0a142f1ebf39bbdde1afe4fb60d05b6469dd9b8fa3ee4ff4b1076f25a40ce",
+      "disk_sha256_before_boot": "e96c3f7f90044dd194cfbff508ac886da109470acbb916749909a322f30f79ec",
+      "tests": [
+        [
+          "portable-division",
+          "CURRENT:FA18-RTG-040-DivisionCheck-0.9.2"
+        ],
+        [
+          "portable-bench-1",
+          "CURRENT:FA18-RTG-040-Bench-0.9.2 CURRENT:fa18.adf PERF:portable-save-1 1"
+        ],
+        [
+          "portable-bench-8",
+          "CURRENT:FA18-RTG-040-Bench-0.9.2 CURRENT:fa18.adf PERF:portable-save-8 8"
+        ],
+        [
+          "portable-profile",
+          "CURRENT:FA18-RTG-040-0.9.2 --demo --adf CURRENT:fa18.adf --profile --frames 1200 --save-dir PERF:portable-profile-save --log PERF:portable-profile.log"
+        ]
+      ]
+    },
+    "identity-portable060-clean": {
+      "config_sha256": "150263d1110fa74b8bddbc3771e40c1fd86e1abd979f0b254f4e6ab5ba49ca22",
+      "startup_sha256": "5f7a3202a20065f44ba879255e00f8cfcef223387fcbc59f253fcccbecf894dc",
+      "derived_initial_disk_sha256": "bb2b602e533a27495ffab6042fce06bdc96547b566439eb8a441084c99a3f09f",
+      "source_disk_sha256": "db0e24b74d1dabe69f4cf0ffb51542de9965d497760d2cf61b4bb5ae7a3fe324",
+      "failed_additional_mount_disk_sha256": "989be519e18bc6ec182d2d6a450bc3c9e02f73722ea00edcaa88b3601116d93b",
+      "reason": "Prior derived boot stalled in C:Echo before target commands; retry with clean disk and original two host mounts."
+    },
+    "identity-portable060": {
+      "derived_config_sha256": "14bcf5d179f771896fe52771c92bba91a143e5a2c90a0ea009efd4f4766a33de",
+      "startup_sha256": "3caacab7a78c9d30d034766e57341db779c48c5720ef24b3d46cf0a5bc13fd0e",
+      "disk_sha256_before_boot": "989be519e18bc6ec182d2d6a450bc3c9e02f73722ea00edcaa88b3601116d93b",
+      "tests": [
+        [
+          "portable-060-division",
+          "CPU060:FA18-RTG-060-DivisionCheck-0.9.2"
+        ],
+        [
+          "portable-vbcc060-division",
+          "VBCC060:FA18-RTG-060-DivisionCheck-0.9.2"
+        ],
+        [
+          "portable-060-demo",
+          "CPU060:FA18-RTG-060-0.9.2 --demo --frames 300 --adf CPU060:fa18.adf --save-dir PERF:portable-060-save --log PERF:portable-060-demo.log"
+        ],
+        [
+          "portable-vbcc060-demo",
+          "VBCC060:FA18-RTG-060-0.9.2 --demo --frames 300 --adf VBCC060:fa18.adf --save-dir PERF:portable-vbcc060-save --log PERF:portable-vbcc060-demo.log"
+        ]
+      ],
+      "performance_claim": false
+    },
+    "identity": {
+      "source_config_sha256": "6dd76d7b6a14c0b8e2c0efa162387f1a468e7d1aee6016a56289c487417c1c68",
+      "derived_config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+      "source_disk_sha256": "db0e24b74d1dabe69f4cf0ffb51542de9965d497760d2cf61b4bb5ae7a3fe324",
+      "derived_initial_disk_sha256": "650db16a652b7140c6db7bb9056bca3a3c92d112ff7b144e5ac27ed6773d25cb",
+      "settings": {
+        "ntsc": "true",
+        "chipset_refreshrate": "60.000000",
+        "a3000mem_size": "8",
+        "cpu_speed": "real",
+        "cpu_frequency": "25000000",
+        "cpu_compatible": "true",
+        "cpu_cycle_exact": "true",
+        "cpu_memory_cycle_exact": "true",
+        "cpu_data_cache": "true",
+        "cachesize": "0",
+        "sound_output": "exact",
+        "sound_volume": "0",
+        "sound_volume_paula": "0",
+        "use_gui": "no",
+        "win32.start_minimized": "true",
+        "win32.iconified_pause": "false",
+        "win32.inactive_pause": "false",
+        "win32.active_not_captured_pause": "false"
+      },
+      "source_configs_modified": false,
+      "tests": [
+        "before-bench-1",
+        "before-bench-8",
+        "current-bench-1",
+        "current-bench-8",
+        "current-layers",
+        "current-profile"
+      ],
+      "startup_mount_wait_fix": true,
+      "startup_sha256": "8f727247aab084e3d9f40093e113c87ce6f74175f07212c8bed51406357a466f",
+      "startup_newline": "LF"
+    }
+  },
+  "binaries": {
+    "amiga-perf-before": {
+      "FA18-RTG-040-0.9.2": {
+        "bytes": 2206472,
+        "sha256": "620f77b62aa2cf231a394dda78ba88c592f025cb7cca846aac7c9e38e7eac230"
+      },
+      "FA18-RTG-040-Bench-0.9.2": {
+        "bytes": 2197028,
+        "sha256": "d462e128bd00f9809297dfb1b673488a95dd5d2ddb5b5e13a8fb5d83293b32ec"
+      },
+      "FA18-RTG-040-DisplayLayers-0.9.2": {
+        "bytes": 2200372,
+        "sha256": "b1c2a407fc3180cb60e5d07b8ee5e94f4be8051a1560471255b5d518a56f3438"
+      },
+      "FA18-RTG-040-DivisionCheck-0.9.2": {
+        "bytes": 271072,
+        "sha256": "31a01007f1ed1a61bbdce31c5584db5e8f7f69bd447ad1af24a1fd104daf7f58"
+      },
+      "FA18-RTG-040-MemoryCheck-0.9.2": {
+        "bytes": 12252,
+        "sha256": "6263ee1052cd7664db429e5519e0c775ad569c002fc989d0bfe8c80e04409431"
+      },
+      "FA18-RTG-040-StorageCheck-0.9.2": {
+        "bytes": 2195452,
+        "sha256": "65f477e3bc03ca35afcf190bff81222a7e3c5fd47110812ca8a537c630182891"
+      }
+    },
+    "amiga-perf-current": {
+      "FA18-RTG-040-0.9.2": {
+        "bytes": 1644648,
+        "sha256": "fa971988b99d1e8b78b2fbaa329d08cc6d010577c1ce0df32f43e91b40ca2d6c"
+      },
+      "FA18-RTG-040-Bench-0.9.2": {
+        "bytes": 1634008,
+        "sha256": "8403616d0f1bdb869cd368c2583d44b47a5379c02b94fb4e0e40e8f9ed5794fe"
+      },
+      "FA18-RTG-040-DisplayLayers-0.9.2": {
+        "bytes": 1637132,
+        "sha256": "5212c5e15904cc3b640c8536ec5cb3ee88f4f175601851837c3a1304781c895b"
+      },
+      "FA18-RTG-040-DivisionCheck-0.9.2": {
+        "bytes": 271288,
+        "sha256": "d460e8e71f0c6753b2f98a240db9091ba94fe482d79c31c9e2d6ce7393d422a7"
+      },
+      "FA18-RTG-040-MemoryCheck-0.9.2": {
+        "bytes": 12252,
+        "sha256": "6263ee1052cd7664db429e5519e0c775ad569c002fc989d0bfe8c80e04409431"
+      },
+      "FA18-RTG-040-StorageCheck-0.9.2": {
+        "bytes": 1632372,
+        "sha256": "42130b7913bfc6f434ee0eed2ab819baef6f5d155a4fa58977896d14be0fa869"
+      }
+    },
+    "amiga-perf-before-aligned": {
+      "FA18-RTG-040-0.9.2": {
+        "bytes": 2206320,
+        "sha256": "b3257fb63eb971861dcbb68deb9eb72bcb2b1a28830ff95f17d344988605a791"
+      },
+      "FA18-RTG-040-Bench-0.9.2": {
+        "bytes": 2197296,
+        "sha256": "c102218a50513db46a26969030d6cc1beb33ca2daff2801631c69edcd5eeab8a"
+      }
+    },
+    "amiga-perf-current-aligned": {
+      "FA18-RTG-040-0.9.2": {
+        "bytes": 1643068,
+        "sha256": "81f89fa520d5dbb15810e863e9accc0a109672f414ea73d3cda6732b9b96fa6b"
+      },
+      "FA18-RTG-040-Bench-0.9.2": {
+        "bytes": 1632748,
+        "sha256": "66662b7afada65e469ca900d0db1385a101f0d7c8b718356aae4b6f86d472e64"
+      }
+    },
+    "amiga-perf-060": {
+      "FA18-RTG-060-0.9.2": {
+        "bytes": 1635120,
+        "sha256": "96ea3ec00e90366979d2f4b9de97c71802dd0569bbaa233711439276bf879a73"
+      },
+      "FA18-RTG-060-DivisionCheck-0.9.2": {
+        "bytes": 271364,
+        "sha256": "1c0663b22df9e5885920ffffedb36e0d1cb86588e6407bbf5457ed577fa27a17"
+      },
+      "FA18-RTG-060-MemoryCheck-0.9.2": {
+        "bytes": 12080,
+        "sha256": "c1c4e516ae6a6eeea8b0f3435a6e12fbb48e06274f1c97ab66cc3d73f6932765"
+      },
+      "FA18-RTG-060-StorageCheck-0.9.2": {
+        "bytes": 1623416,
+        "sha256": "df8ea6b8089474ed11b130a17c7ab4cee1a1aa3afe5f650740e85f94a6251038"
+      }
+    },
+    "amiga-perf-vbcc060": {
+      "FA18-RTG-060-0.9.2": {
+        "bytes": 1530432,
+        "sha256": "9f5d5519a5d01c695b9695641a57ce4fbc155265460e097b7d93023d74ac3ac7"
+      },
+      "FA18-RTG-060-DivisionCheck-0.9.2": {
+        "bytes": 272840,
+        "sha256": "f047a381daf446f76b3fd5733e723fec80eee3cc8e8d0f6efb75dcac9c3ab08d"
+      },
+      "FA18-RTG-060-MemoryCheck-0.9.2": {
+        "bytes": 12080,
+        "sha256": "c1c4e516ae6a6eeea8b0f3435a6e12fbb48e06274f1c97ab66cc3d73f6932765"
+      }
+    },
+    "amiga-perf-current-measured": {
+      "FA18-RTG-040-0.9.2": {
+        "bytes": 1644712,
+        "sha256": "348645da1dfeb96eb1e1d77c95b8545b37e99021b3e408e30138a52c3e6e8da9"
+      },
+      "FA18-RTG-040-Bench-0.9.2": {
+        "bytes": 1634072,
+        "sha256": "4f7b835932116057c0ec004b2f1a771df6a1ae5d0da12f6659b5371f8a9319a5"
+      },
+      "FA18-RTG-040-DisplayLayers-0.9.2": {
+        "bytes": 1637196,
+        "sha256": "7155820d829d6fa8c08b295b350e2f6e750b13411907f896324fadd6155669ca"
+      },
+      "FA18-RTG-040-DivisionCheck-0.9.2": {
+        "bytes": 271588,
+        "sha256": "c071dc9f451552e721b7e557704f39835e0cbadbefb688fae23de5ce5463795f"
+      },
+      "FA18-RTG-040-MemoryCheck-0.9.2": {
+        "bytes": 12252,
+        "sha256": "6263ee1052cd7664db429e5519e0c775ad569c002fc989d0bfe8c80e04409431"
+      },
+      "FA18-RTG-040-StorageCheck-0.9.2": {
+        "bytes": 1632436,
+        "sha256": "a1e8740ee6adf4b4b2bacc4e433a4ebaa7dc152d39dc43cf3045f79f62277376"
+      }
+    },
+    "amiga-perf-060-measured": {
+      "FA18-RTG-060-0.9.2": {
+        "bytes": 1635172,
+        "sha256": "93e27688b675dd508b49b5645b0d7c10c898723b1ca5e76fba2079590121c5ef"
+      },
+      "FA18-RTG-060-DivisionCheck-0.9.2": {
+        "bytes": 271684,
+        "sha256": "120ab4d64cb2d43c4c1c4f2da051259bc54d8343e7c2238f3ea92eb3dd0eae9e"
+      },
+      "FA18-RTG-060-MemoryCheck-0.9.2": {
+        "bytes": 12080,
+        "sha256": "c1c4e516ae6a6eeea8b0f3435a6e12fbb48e06274f1c97ab66cc3d73f6932765"
+      },
+      "FA18-RTG-060-StorageCheck-0.9.2": {
+        "bytes": 1623468,
+        "sha256": "19d92a45e279a61978c8d504bc466385a3584c09dad322f6f82f14c2e3c1db36"
+      }
+    }
+  },
+  "build_reports": {
+    "current040": {
+      "target": "m68k-amigaos-68040-softfloat-rtg",
+      "compiler_flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68040",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\src",
+        "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+        "-IC:\\Users\\paula\\amiga-dev\\NDK_3.5\\INCLUDE\\INCLUDE_H",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-rtg-sdk\\include",
+        "-DFA18_AMIGA_RTG040"
+      ],
+      "executable_sha256": "fa971988b99d1e8b78b2fbaa329d08cc6d010577c1ce0df32f43e91b40ca2d6c",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+      "sources": 195,
+      "fast_ram": {
+        "FA18-RTG-040-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1046080,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2721128
+        },
+        "FA18-RTG-040-Bench-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1036180,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 195776,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2706544
+        },
+        "FA18-RTG-040-DisplayLayers-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1039012,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200988,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2714588
+        },
+        "FA18-RTG-040-DivisionCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 269088,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 140,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 716,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 276,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 444,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 16,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 24,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 270776
+        },
+        "FA18-RTG-040-MemoryCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 11264,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 32,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 11672
+        },
+        "FA18-RTG-040-StorageCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1033108,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 1196,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524296,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188400,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 195768,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2704836
+        }
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "full_report_sha256": "6a61ab3c08c36010565f322fa43b9ba13d03627ab4315e8e9da8abbd603ea408",
+      "gcc_core": {
+        "version": "15.2.0",
+        "target": "m68k-amiga-elf",
+        "flags": [
+          "-BC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\libexec\\gcc\\m68k-amiga-elf\\15.2.0/",
+          "-std=c11",
+          "-O3",
+          "-m68040",
+          "-msoft-float",
+          "-fleading-underscore",
+          "-freg-struct-return",
+          "-fno-strict-aliasing",
+          "-fwrapv",
+          "-fno-auto-inc-dec",
+          "-mno-strict-align",
+          "-fno-asynchronous-unwind-tables",
+          "-fno-unwind-tables",
+          "-fno-ident",
+          "-DFA18_NATIVE",
+          "-DFA18_AMIGA",
+          "-DFA18_COMPACT_VIDEO",
+          "-DFA18_AMIGA_PACKED_STORAGE",
+          "-DFA18_AMIGA_FAST_CORE",
+          "-D__NOINLINE__",
+          "-D__offsetof=__builtin_offsetof",
+          "-IC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\lib\\gcc\\m68k-amiga-elf\\15.2.0\\include",
+          "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+          "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\src",
+          "-DFA18_AMIGA_RTG040",
+          "-fno-builtin-vprintf",
+          "-fno-builtin-vfprintf",
+          "-fno-builtin-vsprintf",
+          "-fno-builtin-vsnprintf",
+          "-fno-builtin-vscanf",
+          "-fno-builtin-vfscanf",
+          "-fno-builtin-vsscanf"
+        ],
+        "profile": null,
+        "lto_flags": [
+          "-flto=4",
+          "-flto-partition=one",
+          "-fno-use-linker-plugin",
+          "-Werror=lto-type-mismatch"
+        ]
+      }
+    },
+    "current060": {
+      "target": "m68k-amigaos-68060-softfloat-rtg",
+      "compiler_flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68060",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\src",
+        "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+        "-IC:\\Users\\paula\\amiga-dev\\NDK_3.5\\INCLUDE\\INCLUDE_H",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-rtg-sdk\\include",
+        "-DFA18_AMIGA_RTG060"
+      ],
+      "executable_sha256": "96ea3ec00e90366979d2f4b9de97c71802dd0569bbaa233711439276bf879a73",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+      "sources": 195,
+      "fast_ram": {
+        "FA18-RTG-060-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1036868,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2711916
+        },
+        "FA18-RTG-060-DivisionCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 269088,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 208,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 724,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 276,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 444,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 16,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 24,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 270852
+        },
+        "FA18-RTG-060-MemoryCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 11140,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 32,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 11548
+        },
+        "FA18-RTG-060-StorageCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1024248,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 1196,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524296,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188400,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 195768,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2695976
+        }
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "full_report_sha256": "bed1acf35bb2bc82e994f45c7730f53ac4bc87540bfdcd1353a85c95002cb166",
+      "gcc_core": {
+        "version": "15.2.0",
+        "target": "m68k-amiga-elf",
+        "flags": [
+          "-BC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\libexec\\gcc\\m68k-amiga-elf\\15.2.0/",
+          "-std=c11",
+          "-O3",
+          "-m68060",
+          "-msoft-float",
+          "-fleading-underscore",
+          "-freg-struct-return",
+          "-fno-strict-aliasing",
+          "-fwrapv",
+          "-fno-auto-inc-dec",
+          "-mno-strict-align",
+          "-fno-asynchronous-unwind-tables",
+          "-fno-unwind-tables",
+          "-fno-ident",
+          "-DFA18_NATIVE",
+          "-DFA18_AMIGA",
+          "-DFA18_COMPACT_VIDEO",
+          "-DFA18_AMIGA_PACKED_STORAGE",
+          "-DFA18_AMIGA_FAST_CORE",
+          "-D__NOINLINE__",
+          "-D__offsetof=__builtin_offsetof",
+          "-IC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\lib\\gcc\\m68k-amiga-elf\\15.2.0\\include",
+          "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+          "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\src",
+          "-DFA18_AMIGA_RTG060",
+          "-fno-builtin-vprintf",
+          "-fno-builtin-vfprintf",
+          "-fno-builtin-vsprintf",
+          "-fno-builtin-vsnprintf",
+          "-fno-builtin-vscanf",
+          "-fno-builtin-vfscanf",
+          "-fno-builtin-vsscanf"
+        ],
+        "profile": null,
+        "lto_flags": [
+          "-flto=4",
+          "-flto-partition=one",
+          "-fno-use-linker-plugin",
+          "-Werror=lto-type-mismatch"
+        ]
+      }
+    },
+    "current_vbcc060": {
+      "target": "m68k-amigaos-68060-softfloat-rtg",
+      "compiler_flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68060",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\src",
+        "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+        "-IC:\\Users\\paula\\amiga-dev\\NDK_3.5\\INCLUDE\\INCLUDE_H",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-rtg-sdk\\include",
+        "-DFA18_AMIGA_RTG060"
+      ],
+      "executable_sha256": "9f5d5519a5d01c695b9695641a57ce4fbc155265460e097b7d93023d74ac3ac7",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+      "sources": 195,
+      "fast_ram": {
+        "FA18-RTG-060-0.9.2": {
+          "segments": [
+            {
+              "bytes": 970460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524612,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 480780,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 1975944
+        },
+        "FA18-RTG-060-DivisionCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 272052,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 276,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 16,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 24,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 272440
+        },
+        "FA18-RTG-060-MemoryCheck-0.9.2": {
+          "segments": [
+            {
+              "bytes": 11140,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 32,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 11548
+        }
+      },
+      "arithmetic": {
+        "objects_checked": 195,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "full_report_sha256": "f0f22ee79d64e00460603f87ef698358f7aa33c549b6186f690149cc63297ead"
+    },
+    "before_diagnostic": {
+      "target": "m68k-amigaos-68040-softfloat-rtg",
+      "compiler_flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68040",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\before-src\\src",
+        "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+        "-IC:\\Users\\paula\\amiga-dev\\NDK_3.5\\INCLUDE\\INCLUDE_H",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\before-src\\build\\amiga-rtg-sdk\\include",
+        "-DFA18_AMIGA_RTG040"
+      ],
+      "executable_sha256": "b3257fb63eb971861dcbb68deb9eb72bcb2b1a28830ff95f17d344988605a791",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+      "sources": 188,
+      "fast_ram": {
+        "FA18-RTG-040-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1907160,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 276,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 182580,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 4788,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 502576,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2597472
+        },
+        "FA18-RTG-040-Bench-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1898824,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 276,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 182580,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 116,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 502576,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2584464
+        }
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "full_report_sha256": "38fee8c4292b02282a94b2764a042feec95bb985b401ed0bbed58a5f381c7bd5",
+      "gcc_core": {
+        "version": "15.2.0",
+        "target": "m68k-amiga-elf",
+        "flags": [
+          "-BC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\libexec\\gcc\\m68k-amiga-elf\\15.2.0/",
+          "-std=c11",
+          "-O3",
+          "-m68040",
+          "-msoft-float",
+          "-fleading-underscore",
+          "-freg-struct-return",
+          "-fno-strict-aliasing",
+          "-fwrapv",
+          "-fno-auto-inc-dec",
+          "-DFA18_AMIGA_FAST_CORE",
+          "-mno-strict-align",
+          "-fno-asynchronous-unwind-tables",
+          "-fno-unwind-tables",
+          "-fno-ident",
+          "-DFA18_NATIVE",
+          "-DFA18_AMIGA",
+          "-DFA18_COMPACT_VIDEO",
+          "-DFA18_AMIGA_PACKED_STORAGE",
+          "-DFA18_AMIGA_RTG040",
+          "-D__NOINLINE__",
+          "-D__offsetof=__builtin_offsetof",
+          "-IC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\lib\\gcc\\m68k-amiga-elf\\15.2.0\\include",
+          "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+          "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\before-src\\src",
+          "-fno-builtin-vprintf",
+          "-fno-builtin-vfprintf",
+          "-fno-builtin-vsprintf",
+          "-fno-builtin-vsnprintf",
+          "-fno-builtin-vscanf",
+          "-fno-builtin-vfscanf",
+          "-fno-builtin-vsscanf"
+        ],
+        "profile": null,
+        "lto_flags": [
+          "-flto=4",
+          "-flto-partition=one",
+          "-fno-use-linker-plugin",
+          "-Werror=lto-type-mismatch"
+        ]
+      }
+    },
+    "current_diagnostic": {
+      "target": "m68k-amigaos-68040-softfloat-rtg",
+      "compiler_flags": [
+        "+aos68k",
+        "-c99",
+        "-O3",
+        "-speed",
+        "-no-alias-opt",
+        "-inline-depth=3",
+        "-inline-size=8",
+        "-unroll-size=0",
+        "-cpu=68040",
+        "-DFA18_NATIVE",
+        "-DFA18_AMIGA",
+        "-DFA18_COMPACT_VIDEO",
+        "-DFA18_AMIGA_PACKED_STORAGE",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\current-src\\src",
+        "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+        "-IC:\\Users\\paula\\amiga-dev\\NDK_3.5\\INCLUDE\\INCLUDE_H",
+        "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\current-src\\build\\amiga-rtg-sdk\\include",
+        "-DFA18_AMIGA_RTG040"
+      ],
+      "executable_sha256": "81f89fa520d5dbb15810e863e9accc0a109672f414ea73d3cda6732b9b96fa6b",
+      "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+      "sources": 195,
+      "fast_ram": {
+        "FA18-RTG-040-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1044504,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761716,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2719576
+        },
+        "FA18-RTG-040-Bench-0.9.2": {
+          "segments": [
+            {
+              "bytes": 1034892,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 195788,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761716,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2705292
+        }
+      },
+      "arithmetic": {
+        "objects_checked": 13,
+        "software_64_bit_references": [],
+        "double_precision_library_references": [],
+        "game_integer_bits": 32,
+        "simulation_scale_table_bytes": 24576,
+        "reciprocal_table_bytes": 262144,
+        "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+        "simulation_scale_runtime_divisions": 0,
+        "ground_fog_divisions_per_altitude_change": 6
+      },
+      "full_report_sha256": "3a7547a411e9db396c9511aa0033783c8962f7393bcc47edf6ec30e76d4488dc",
+      "gcc_core": {
+        "version": "15.2.0",
+        "target": "m68k-amiga-elf",
+        "flags": [
+          "-BC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\libexec\\gcc\\m68k-amiga-elf\\15.2.0/",
+          "-std=c11",
+          "-O3",
+          "-m68040",
+          "-msoft-float",
+          "-fleading-underscore",
+          "-freg-struct-return",
+          "-fno-strict-aliasing",
+          "-fwrapv",
+          "-fno-auto-inc-dec",
+          "-mno-strict-align",
+          "-fno-asynchronous-unwind-tables",
+          "-fno-unwind-tables",
+          "-fno-ident",
+          "-DFA18_NATIVE",
+          "-DFA18_AMIGA",
+          "-DFA18_COMPACT_VIDEO",
+          "-DFA18_AMIGA_PACKED_STORAGE",
+          "-DFA18_AMIGA_FAST_CORE",
+          "-D__NOINLINE__",
+          "-D__offsetof=__builtin_offsetof",
+          "-IC:\\Users\\paula\\amiga-dev\\gcc-bartman-15.2.0\\opt\\lib\\gcc\\m68k-amiga-elf\\15.2.0\\include",
+          "-IC:\\Users\\paula\\amiga-dev\\targets\\m68k-amigaos\\include",
+          "-IC:\\Users\\paula\\Documents\\Projects\\amiga-decomp\\projects\\fa18-interceptor\\native\\build\\amiga-profile\\current-src\\src",
+          "-DFA18_AMIGA_RTG040",
+          "-fno-builtin-vprintf",
+          "-fno-builtin-vfprintf",
+          "-fno-builtin-vsprintf",
+          "-fno-builtin-vsnprintf",
+          "-fno-builtin-vscanf",
+          "-fno-builtin-vfscanf",
+          "-fno-builtin-vsscanf"
+        ],
+        "profile": null,
+        "lto_flags": [
+          "-flto=4",
+          "-flto-partition=one",
+          "-fno-use-linker-plugin",
+          "-Werror=lto-type-mismatch"
+        ]
+      }
+    }
+  },
+  "unprofiled": {
+    "before-bench-1": {
+      "return_code": 20,
+      "log": "fog=0 interval=1 pal=1000 physics=955 worlds=965 us=27004925 draw_mean_us=27867 skip_mean_us=0 max_us=78662 ram=78797821161a04ff4237fee501d7e2405b887ec93c48a768b910ee967373cc17 pixels=73fb80c7404c3f8fc13ed8d11aeb146ed3c219474f479abfda38c0eed4c4ab40 violations=0 planes=0\n",
+      "measurements": [
+        {
+          "fog": 0,
+          "interval": 1,
+          "pal": 1000,
+          "physics": 955,
+          "worlds": 965,
+          "us": 27004925,
+          "draw_mean_us": 27867,
+          "skip_mean_us": 0,
+          "max_us": 78662,
+          "ram": "78797821161a04ff4237fee501d7e2405b887ec93c48a768b910ee967373cc17",
+          "pixels": "73fb80c7404c3f8fc13ed8d11aeb146ed3c219474f479abfda38c0eed4c4ab40",
+          "violations": 0,
+          "planes": 0
+        }
+      ]
+    },
+    "before-bench-8": {
+      "return_code": 20,
+      "log": "fog=0 interval=8 pal=1000 physics=955 worlds=130 us=22656109 draw_mean_us=27674 skip_mean_us=22688 max_us=78642 ram=78797821161a04ff4237fee501d7e2405b887ec93c48a768b910ee967373cc17 pixels=b1c0c7809b2d7a1841d970629a029e330467336db5cd65bd5fa1eea7ecf1b39c violations=0 planes=0\n",
+      "measurements": [
+        {
+          "fog": 0,
+          "interval": 8,
+          "pal": 1000,
+          "physics": 955,
+          "worlds": 130,
+          "us": 22656109,
+          "draw_mean_us": 27674,
+          "skip_mean_us": 22688,
+          "max_us": 78642,
+          "ram": "78797821161a04ff4237fee501d7e2405b887ec93c48a768b910ee967373cc17",
+          "pixels": "b1c0c7809b2d7a1841d970629a029e330467336db5cd65bd5fa1eea7ecf1b39c",
+          "violations": 0,
+          "planes": 0
+        }
+      ]
+    },
+    "portable-bench-1": {
+      "return_code": 0,
+      "log": "fog=0 interval=1 pal=1000 physics=955 worlds=965 us=20929157 draw_mean_us=21632 skip_mean_us=0 max_us=72151 ram=27f9686691fba535dc854f79e844a7e8cd405a4575f44ea43c3c28e59d902d3f pixels=73fb80c7404c3f8fc13ed8d11aeb146ed3c219474f479abfda38c0eed4c4ab40 violations=0 planes=0\n",
+      "measurements": [
+        {
+          "fog": 0,
+          "interval": 1,
+          "pal": 1000,
+          "physics": 955,
+          "worlds": 965,
+          "us": 20929157,
+          "draw_mean_us": 21632,
+          "skip_mean_us": 0,
+          "max_us": 72151,
+          "ram": "27f9686691fba535dc854f79e844a7e8cd405a4575f44ea43c3c28e59d902d3f",
+          "pixels": "73fb80c7404c3f8fc13ed8d11aeb146ed3c219474f479abfda38c0eed4c4ab40",
+          "violations": 0,
+          "planes": 0
+        }
+      ]
+    },
+    "portable-bench-8": {
+      "return_code": 0,
+      "log": "fog=0 interval=8 pal=1000 physics=955 worlds=130 us=16552371 draw_mean_us=21466 skip_mean_us=16415 max_us=71837 ram=27f9686691fba535dc854f79e844a7e8cd405a4575f44ea43c3c28e59d902d3f pixels=b1c0c7809b2d7a1841d970629a029e330467336db5cd65bd5fa1eea7ecf1b39c violations=0 planes=0\n",
+      "measurements": [
+        {
+          "fog": 0,
+          "interval": 8,
+          "pal": 1000,
+          "physics": 955,
+          "worlds": 130,
+          "us": 16552371,
+          "draw_mean_us": 21466,
+          "skip_mean_us": 16415,
+          "max_us": 71837,
+          "ram": "27f9686691fba535dc854f79e844a7e8cd405a4575f44ea43c3c28e59d902d3f",
+          "pixels": "b1c0c7809b2d7a1841d970629a029e330467336db5cd65bd5fa1eea7ecf1b39c",
+          "violations": 0,
+          "planes": 0
+        }
+      ]
+    }
+  },
+  "active_diagnostic": {
+    "beforea-aligned-1": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=1 physics=600 worlds=600 records=600 huds=600 us=17495121 draw_mean_us=29158 skip_mean_us=0 pixels=f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1894422 mean_us=3157\ncomponent=1 calls=600 total_us=14067991 mean_us=23446\ncomponent=2 calls=600 total_us=1255924 mean_us=2093\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 1,
+          "physics": 600,
+          "worlds": 600,
+          "records": 600,
+          "huds": 600,
+          "us": 17495121,
+          "draw_mean_us": 29158,
+          "skip_mean_us": 0,
+          "pixels": "f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1894422,
+          "mean_us": 3157
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 14067991,
+          "mean_us": 23446
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 1255924,
+          "mean_us": 2093
+        }
+      ]
+    },
+    "currenta-aligned-1": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=1 physics=600 worlds=600 records=600 huds=600 us=13620067 draw_mean_us=22700 skip_mean_us=0 pixels=f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1015246 mean_us=1692\ncomponent=1 calls=600 total_us=11511475 mean_us=19185\ncomponent=2 calls=600 total_us=964101 mean_us=1606\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 1,
+          "physics": 600,
+          "worlds": 600,
+          "records": 600,
+          "huds": 600,
+          "us": 13620067,
+          "draw_mean_us": 22700,
+          "skip_mean_us": 0,
+          "pixels": "f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1015246,
+          "mean_us": 1692
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 11511475,
+          "mean_us": 19185
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 964101,
+          "mean_us": 1606
+        }
+      ]
+    },
+    "beforea-aligned-8": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=8 physics=600 worlds=75 records=600 huds=600 us=14539386 draw_mean_us=29620 skip_mean_us=23462 pixels=c55309bc538a41c9841730997288e34279a145c483bb5330cd6e6547848c4d12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1893255 mean_us=3155\ncomponent=1 calls=600 total_us=11113475 mean_us=18522\ncomponent=2 calls=600 total_us=1255999 mean_us=2093\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 8,
+          "physics": 600,
+          "worlds": 75,
+          "records": 600,
+          "huds": 600,
+          "us": 14539386,
+          "draw_mean_us": 29620,
+          "skip_mean_us": 23462,
+          "pixels": "c55309bc538a41c9841730997288e34279a145c483bb5330cd6e6547848c4d12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1893255,
+          "mean_us": 3155
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 11113475,
+          "mean_us": 18522
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 1255999,
+          "mean_us": 2093
+        }
+      ]
+    },
+    "currenta-aligned-8": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=8 physics=600 worlds=75 records=600 huds=600 us=10644791 draw_mean_us=23200 skip_mean_us=16961 pixels=c55309bc538a41c9841730997288e34279a145c483bb5330cd6e6547848c4d12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1016753 mean_us=1694\ncomponent=1 calls=600 total_us=8537583 mean_us=14229\ncomponent=2 calls=600 total_us=962106 mean_us=1603\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 8,
+          "physics": 600,
+          "worlds": 75,
+          "records": 600,
+          "huds": 600,
+          "us": 10644791,
+          "draw_mean_us": 23200,
+          "skip_mean_us": 16961,
+          "pixels": "c55309bc538a41c9841730997288e34279a145c483bb5330cd6e6547848c4d12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1016753,
+          "mean_us": 1694
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 8537583,
+          "mean_us": 14229
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 962106,
+          "mean_us": 1603
+        }
+      ]
+    },
+    "beforea-aligned-1-repeat": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=1 physics=600 worlds=600 records=600 huds=600 us=17495079 draw_mean_us=29158 skip_mean_us=0 pixels=f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1894887 mean_us=3158\ncomponent=1 calls=600 total_us=14066444 mean_us=23444\ncomponent=2 calls=600 total_us=1256867 mean_us=2094\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 1,
+          "physics": 600,
+          "worlds": 600,
+          "records": 600,
+          "huds": 600,
+          "us": 17495079,
+          "draw_mean_us": 29158,
+          "skip_mean_us": 0,
+          "pixels": "f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1894887,
+          "mean_us": 3158
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 14066444,
+          "mean_us": 23444
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 1256867,
+          "mean_us": 2094
+        }
+      ]
+    },
+    "currenta-aligned-1-repeat": {
+      "return_code": 0,
+      "log": "warmup_services=365 physics=120 worlds=130\naligned interval=1 physics=600 worlds=600 records=600 huds=600 us=13620250 draw_mean_us=22700 skip_mean_us=0 pixels=f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12 violations=0 planes=0\ncomponent=0 calls=600 total_us=1016380 mean_us=1693\ncomponent=1 calls=600 total_us=11511496 mean_us=19185\ncomponent=2 calls=600 total_us=962970 mean_us=1604\n",
+      "measurements": [
+        {
+          "warmup_services": 365,
+          "physics": 120,
+          "worlds": 130
+        },
+        {
+          "interval": 1,
+          "physics": 600,
+          "worlds": 600,
+          "records": 600,
+          "huds": 600,
+          "us": 13620250,
+          "draw_mean_us": 22700,
+          "skip_mean_us": 0,
+          "pixels": "f2cf425b2260b76c91b3bef11da49fec16224194edbc871fedfa2ebed7b82a12",
+          "violations": 0,
+          "planes": 0
+        },
+        {
+          "component": 0,
+          "calls": 600,
+          "total_us": 1016380,
+          "mean_us": 1693
+        },
+        {
+          "component": 1,
+          "calls": 600,
+          "total_us": 11511496,
+          "mean_us": 19185
+        },
+        {
+          "component": 2,
+          "calls": 600,
+          "total_us": 962970,
+          "mean_us": 1604
+        }
+      ]
+    }
+  },
+  "normal_display": {
+    "return_code": 0,
+    "log": "F/A-18 Interceptor native Amiga RTG-040; 68040+, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-040 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 30 Hz, no interpolation; simulation 30 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG-040 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 722 deadlines, 29.58 Hz; service steps 1440; game ticks 1200; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 19575 us, RTG-040 963 us\nRTG-040: direct indexed pages; 608 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 643 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 598 complete flight steps at 30 Hz; music ticks 1220 at 50 Hz\nProfile per PAL game tick: frontend 11676 us, Paula controls 51 us, audio clock/requests 159 us; longest frontend step 72663 us\nActive flight: 20257534 us; 598 complete world draws; 598 world images transferred; 29.52 full world images/s\nPaula: 46 waveform submissions, Chip pool 0x6ac4; remaining Fast 2192216, Chip 1021520 bytes\n{\"result\":0,\"ticks\":1200,\"screen\":\"scene-setup\",\"scene_frames\":608,\"model_calls\":5404,\"ram_sha256\":\"2f182bd3f41f383d18466c87c8705d9068f2330cc5a53e18230f0fd4d6b6dd19\",\"bitmap_sha256\":\"83b0527c4293c3851ac012a6886d1a9af2a095fdcc72728385548d09c0db4ded\",\"heap_violations\":0}\n",
+    "result": {
+      "result": 0,
+      "ticks": 1200,
+      "screen": "scene-setup",
+      "scene_frames": 608,
+      "model_calls": 5404,
+      "ram_sha256": "2f182bd3f41f383d18466c87c8705d9068f2330cc5a53e18230f0fd4d6b6dd19",
+      "bitmap_sha256": "83b0527c4293c3851ac012a6886d1a9af2a095fdcc72728385548d09c0db4ded",
+      "heap_violations": 0
+    }
+  },
+  "target_checks": {
+    "portable-division": {
+      "return_code": 0,
+      "log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "measurements": []
+    },
+    "portable-060-division": {
+      "return_code": 0,
+      "log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "measurements": []
+    },
+    "portable-vbcc060-division": {
+      "return_code": 0,
+      "log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "measurements": []
+    },
+    "portable-060-demo": {
+      "return_code": 0,
+      "log": "F/A-18 Interceptor native Amiga RTG-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-060 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 60 Hz, no interpolation; simulation 60 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG-060 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 360 deadlines, 54.62 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nRTG-060: direct indexed pages; 125 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 161 pixel transfers, 16 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 115 complete flight steps at 60 Hz; music ticks 329 at 50 Hz\nPaula: 42 waveform submissions, Chip pool 0x6ac4; remaining Fast 10117184, Chip 1021520 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":125,\"model_calls\":750,\"ram_sha256\":\"96348f878b7a97fe1caef4a41128ce7fe08cd93583df092f3f4c01291958de6e\",\"bitmap_sha256\":\"42b1563c055a2a2a5f0e3b69ae3ffd3205943b29c3943b001d01d7e02bf13abe\",\"heap_violations\":0}\n",
+      "measurements": []
+    },
+    "portable-vbcc060-demo": {
+      "return_code": 0,
+      "log": "F/A-18 Interceptor native Amiga RTG-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-060 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 60 Hz, no interpolation; simulation 60 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG-060 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 352 deadlines, 37.25 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nRTG-060: direct indexed pages; 125 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 161 pixel transfers, 16 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 115 complete flight steps at 60 Hz; music ticks 472 at 50 Hz\nPaula: 42 waveform submissions, Chip pool 0xe9f4; remaining Fast 10849656, Chip 989216 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":125,\"model_calls\":750,\"ram_sha256\":\"96e2ad72b57327ad1a37602a19514b000dfdc83d4a651160afcbbdf0b5227999\",\"bitmap_sha256\":\"42b1563c055a2a2a5f0e3b69ae3ffd3205943b29c3943b001d01d7e02bf13abe\",\"heap_violations\":0}\n",
+      "measurements": []
+    }
+  },
+  "pre_shift_fix_gcc_checks": {
+    "final-division": {
+      "return_code": 0,
+      "log": "Arithmetic: 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "measurements": []
+    },
+    "final-060-division": {
+      "return_code": 0,
+      "log": "Arithmetic: 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "measurements": []
+    },
+    "final-060-memory": {
+      "return_code": 0,
+      "log": "Fast RAM allocations, overflow, realloc preservation, heap lock and Chip-to-Fast stack restoration passed\n1664 CPU copies and 1456 fills: return values, byte oracles, guards and alignments passed\n",
+      "measurements": []
+    },
+    "final-060-storage": {
+      "return_code": 0,
+      "log": "Storage: typed-view alias probes passed\nStorage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed\n",
+      "measurements": []
+    },
+    "final-060-demo": {
+      "return_code": 0,
+      "log": "F/A-18 Interceptor native Amiga RTG-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-060 0x0; original artwork at 1:1; direct indexed RTG\nStarting demo; audio disabled explicitly/diagnostic\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 4; Fast RAM required\nPaula: 0 waveform submissions, Chip pool 0; remaining Fast 11016032, Chip 2071240 bytes\n{\"result\":0,\"ticks\":1200,\"screen\":\"scene-setup\",\"scene_frames\":305,\"model_calls\":1828,\"ram_sha256\":\"3d0d772ed1ad1b05f4b7b03eede9fe7849c17f9953a451df9443935fd3e3ea0f\",\"bitmap_sha256\":\"463bc16dd3649be6a9efa7bde1049bb1b5dd405b13f66d959e63b98a932debe5\",\"heap_violations\":0}\n",
+      "measurements": []
+    }
+  },
+  "host_checks": {
+    "amiga-perf-host-integrated-check.log": {
+      "sha256": "5844e20b1fa9bd6babecd0b3428437e00bce5d58d98ef22421855b3ea9c6af40",
+      "tail": "t\u0000_\u0000d\u0000y\u0000n\u0000a\u0000m\u0000i\u0000c\u0000s\u0000.\u0000c\u0000(\u00005\u00008\u0000,\u00001\u00003\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000:\u0000 \u0000u\u0000n\u0000u\u0000s\u0000e\u0000d\u0000 \u0000f\u0000u\u0000n\u0000c\u0000t\u0000i\u0000o\u0000n\u0000 \u0000'\u0000l\u0000o\u0000n\u0000g\u0000w\u0000o\u0000r\u0000d\u0000'\u0000 \u0000[\u0000-\u0000W\u0000u\u0000n\u0000u\u0000s\u0000e\u0000d\u0000-\u0000f\u0000u\u0000n\u0000c\u0000t\u0000i\u0000o\u0000n\u0000]\u0000\n\u0000\n\u0000 \u0000 \u0000 \u00005\u00008\u0000 \u0000|\u0000 \u0000s\u0000t\u0000a\u0000t\u0000i\u0000c\u0000 \u0000v\u0000o\u0000i\u0000d\u0000 \u0000l\u0000o\u0000n\u0000g\u0000w\u0000o\u0000r\u0000d\u0000(\u0000c\u0000o\u0000n\u0000s\u0000t\u0000 \u0000D\u0000y\u0000n\u0000a\u0000m\u0000i\u0000c\u0000s\u0000H\u0000o\u0000o\u0000k\u0000s\u0000 \u0000*\u0000h\u0000,\u0000u\u0000i\u0000n\u0000t\u00003\u00002\u0000_\u0000t\u0000 \u0000*\u0000a\u0000,\u0000u\u0000i\u0000n\u0000t\u00003\u00002\u0000_\u0000t\u0000 \u0000v\u0000)\u0000 \u0000{\u0000 \u0000*\u0000a\u0000 \u0000=\u0000 \u0000v\u0000;\u0000 \u0000}\u0000\n\u0000\n\u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000|\u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000 \u0000^\u0000~\u0000~\u0000~\u0000~\u0000~\u0000~\u0000~\u0000\n\u0000\n\u00003\u00007\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000s\u0000 \u0000g\u0000e\u0000n\u0000e\u0000r\u0000a\u0000t\u0000e\u0000d\u0000.\u0000\n\u0000\n\u0000[\u00003\u00001\u0000/\u00003\u00003\u0000]\u0000 \u0000L\u0000i\u0000n\u0000k\u0000i\u0000n\u0000g\u0000 \u0000C\u0000 \u0000e\u0000x\u0000e\u0000c\u0000u\u0000t\u0000a\u0000b\u0000l\u0000e\u0000 \u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000c\u0000a\u0000r\u0000r\u0000i\u0000e\u0000r\u0000_\u0000s\u0000u\u0000b\u0000_\u0000t\u0000e\u0000s\u0000t\u0000.\u0000e\u0000x\u0000e\u0000\n\u0000\n\u0000[\u00003\u00002\u0000/\u00003\u00003\u0000]\u0000 \u0000L\u0000i\u0000n\u0000k\u0000i\u0000n\u0000g\u0000 \u0000C\u0000 \u0000e\u0000x\u0000e\u0000c\u0000u\u0000t\u0000a\u0000b\u0000l\u0000e\u0000 \u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000_\u0000t\u0000e\u0000s\u0000t\u0000.\u0000e\u0000x\u0000e\u0000\n\u0000\n\u0000T\u0000e\u0000s\u0000t\u0000 \u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000 \u0000C\u0000:\u0000/\u0000U\u0000s\u0000e\u0000r\u0000s\u0000/\u0000p\u0000a\u0000u\u0000l\u0000a\u0000/\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000/\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000/\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000/\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000/\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000/\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000/\u0000b\u0000u\u0000i\u0000l\u0000d\u0000/\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u00003\u00002\u0000-\u0000c\u0000m\u0000a\u0000k\u0000e\u0000\n\u0000\n\u0000 \u0000 \u0000 \u0000 \u0000S\u0000t\u0000a\u0000r\u0000t\u0000 \u00001\u00000\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000\n\u0000\n\u00001\u0000/\u00004\u0000 \u0000T\u0000e\u0000s\u0000t\u0000 \u0000#\u00001\u00000\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000 \u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000 \u0000 \u0000 \u0000P\u0000a\u0000s\u0000s\u0000e\u0000d\u0000 \u0000 \u0000 \u0000 \u00000\u0000.\u00000\u00005\u0000 \u0000s\u0000e\u0000c\u0000\n\u0000\n\u0000 \u0000 \u0000 \u0000 \u0000S\u0000t\u0000a\u0000r\u0000t\u0000 \u00001\u00001\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000c\u0000a\u0000r\u0000r\u0000i\u0000e\u0000r\u0000_\u0000s\u0000u\u0000b\u0000\n\u0000\n\u00002\u0000/\u00004\u0000 \u0000T\u0000e\u0000s\u0000t\u0000 \u0000#\u00001\u00001\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000c\u0000a\u0000r\u0000r\u0000i\u0000e\u0000r\u0000_\u0000s\u0000u\u0000b\u0000 \u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000 \u0000 \u0000 \u0000P\u0000a\u0000s\u0000s\u0000e\u0000d\u0000 \u0000 \u0000 \u0000 \u00000\u0000.\u00001\u00001\u0000 \u0000s\u0000e\u0000c\u0000\n\u0000\n\u0000 \u0000 \u0000 \u0000 \u0000S\u0000t\u0000a\u0000r\u0000t\u0000 \u00002\u00000\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000i\u0000n\u0000t\u0000e\u0000g\u0000e\u0000r\u0000\n\u0000\n\u00003\u0000/\u00004\u0000 \u0000T\u0000e\u0000s\u0000t\u0000 \u0000#\u00002\u00000\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000i\u0000n\u0000t\u0000e\u0000g\u0000e\u0000r\u0000 \u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000.\u0000 \u0000 \u0000 \u0000P\u0000a\u0000s\u0000s\u0000e\u0000d\u0000 \u0000 \u0000 \u0000 \u00000\u0000.\u00004\u00006\u0000 \u0000s\u0000e\u0000c\u0000\n\u0000\n\u0000 \u0000 \u0000 \u0000 \u0000S\u0000t\u0000a\u0000r\u0000t\u0000 \u00003\u00003\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000a\u0000r\u0000t\u0000i\u0000f\u0000a\u0000c\u0000t\u0000_\u0000c\u0000l\u0000e\u0000a\u0000n\u0000u\u0000p\u0000\n\u0000\n\u00004\u0000/\u00004\u0000 \u0000T\u0000e\u0000s\u0000t\u0000 \u0000#\u00003\u00003\u0000:\u0000 \u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000a\u0000r\u0000t\u0000i\u0000f\u0000a\u0000c\u0000t\u0000_\u0000c\u0000l\u0000e\u0000a\u0000n\u0000u\u0000p\u0000 \u0000.\u0000.\u0000.\u0000.\u0000.\u0000 \u0000 \u0000 \u0000P\u0000a\u0000s\u0000s\u0000e\u0000d\u0000 \u0000 \u0000 \u0000 \u00000\u0000.\u00005\u00008\u0000 \u0000s\u0000e\u0000c\u0000\n\u0000\n\u0000\n\u0000\n\u00001\u00000\u00000\u0000%\u0000 \u0000t\u0000e\u0000s\u0000t\u0000s\u0000 \u0000p\u0000a\u0000s\u0000s\u0000e\u0000d\u0000,\u0000 \u00000\u0000 \u0000t\u0000e\u0000s\u0000t\u0000s\u0000 \u0000f\u0000a\u0000i\u0000l\u0000e\u0000d\u0000 \u0000o\u0000u\u0000t\u0000 \u0000o\u0000f\u0000 \u00004\u0000\n\u0000\n\u0000\n\u0000\n\u0000T\u0000o\u0000t\u0000a\u0000l\u0000 \u0000T\u0000e\u0000s\u0000t\u0000 \u0000t\u0000i\u0000m\u0000e\u0000 \u0000(\u0000r\u0000e\u0000a\u0000l\u0000)\u0000 \u0000=\u0000 \u0000 \u0000 \u00001\u0000.\u00006\u00002\u0000 \u0000s\u0000e\u0000c\u0000\n\u0000\n\u0000"
+    },
+    "amiga-clip-host-integrated-check.log": {
+      "sha256": "4cf4ebb2ef4f3a49f7889307ffd15fbb95a78996c6f3503bb9d57e1a4cb64c3e",
+      "tail": "t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000f\u0000l\u0000i\u0000g\u0000h\u0000t\u0000/\u0000r\u0000e\u0000c\u0000o\u0000r\u0000d\u0000_\u0000l\u0000a\u0000y\u0000o\u0000u\u0000t\u0000s\u0000.\u0000h\u0000\n\u0000\n\u0000N\u0000o\u0000t\u0000e\u0000:\u0000 \u0000i\u0000n\u0000c\u0000l\u0000u\u0000d\u0000i\u0000n\u0000g\u0000 \u0000f\u0000i\u0000l\u0000e\u0000:\u0000 \u0000 \u0000C\u0000:\u0000\\\u0000U\u0000s\u0000e\u0000r\u0000s\u0000\\\u0000p\u0000a\u0000u\u0000l\u0000a\u0000\\\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000\\\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000\\\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000g\u0000a\u0000m\u0000e\u0000/\u0000g\u0000l\u0000o\u0000b\u0000a\u0000l\u0000s\u0000.\u0000h\u0000\n\u0000\n\u0000N\u0000o\u0000t\u0000e\u0000:\u0000 \u0000i\u0000n\u0000c\u0000l\u0000u\u0000d\u0000i\u0000n\u0000g\u0000 \u0000f\u0000i\u0000l\u0000e\u0000:\u0000 \u0000 \u0000 \u0000C\u0000:\u0000\\\u0000U\u0000s\u0000e\u0000r\u0000s\u0000\\\u0000p\u0000a\u0000u\u0000l\u0000a\u0000\\\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000\\\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000\\\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000g\u0000a\u0000m\u0000e\u0000/\u0000s\u0000t\u0000a\u0000g\u0000e\u0000_\u0000r\u0000o\u0000u\u0000t\u0000i\u0000n\u0000e\u0000s\u0000.\u0000h\u0000\n\u0000\n\u0000N\u0000o\u0000t\u0000e\u0000:\u0000 \u0000i\u0000n\u0000c\u0000l\u0000u\u0000d\u0000i\u0000n\u0000g\u0000 \u0000f\u0000i\u0000l\u0000e\u0000:\u0000 \u0000C\u0000:\u0000\\\u0000U\u0000s\u0000e\u0000r\u0000s\u0000\\\u0000p\u0000a\u0000u\u0000l\u0000a\u0000\\\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000\\\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000\\\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000m\u0000a\u0000t\u0000h\u0000/\u0000i\u0000n\u0000t\u0000e\u0000g\u0000e\u0000r\u0000.\u0000h\u0000\n\u0000\n\u0000N\u0000o\u0000t\u0000e\u0000:\u0000 \u0000i\u0000n\u0000c\u0000l\u0000u\u0000d\u0000i\u0000n\u0000g\u0000 \u0000f\u0000i\u0000l\u0000e\u0000:\u0000 \u0000 \u0000C\u0000:\u0000\\\u0000U\u0000s\u0000e\u0000r\u0000s\u0000\\\u0000p\u0000a\u0000u\u0000l\u0000a\u0000\\\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000\\\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000\\\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000m\u0000a\u0000t\u0000h\u0000/\u0000d\u0000i\u0000v\u0000i\u0000s\u0000i\u0000o\u0000n\u0000.\u0000h\u0000\n\u0000\n\u0000n\u0000i\u0000n\u0000j\u0000a\u0000:\u0000 \u0000E\u0000n\u0000t\u0000e\u0000r\u0000i\u0000n\u0000g\u0000 \u0000d\u0000i\u0000r\u0000e\u0000c\u0000t\u0000o\u0000r\u0000y\u0000 \u0000`\u0000C\u0000:\u0000\\\u0000U\u0000s\u0000e\u0000r\u0000s\u0000\\\u0000p\u0000a\u0000u\u0000l\u0000a\u0000\\\u0000D\u0000o\u0000c\u0000u\u0000m\u0000e\u0000n\u0000t\u0000s\u0000\\\u0000P\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000a\u0000m\u0000i\u0000g\u0000a\u0000-\u0000d\u0000e\u0000c\u0000o\u0000m\u0000p\u0000\\\u0000p\u0000r\u0000o\u0000j\u0000e\u0000c\u0000t\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000-\u0000i\u0000n\u0000t\u0000e\u0000r\u0000c\u0000e\u0000p\u0000t\u0000o\u0000r\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000b\u0000u\u0000i\u0000l\u0000d\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u00003\u00002\u0000-\u0000c\u0000m\u0000a\u0000k\u0000e\u0000'\u0000\n\u0000\n\u0000[\u00000\u0000/\u00002\u0000]\u0000 \u0000R\u0000e\u0000-\u0000c\u0000h\u0000e\u0000c\u0000k\u0000i\u0000n\u0000g\u0000 \u0000g\u0000l\u0000o\u0000b\u0000b\u0000e\u0000d\u0000 \u0000d\u0000i\u0000r\u0000e\u0000c\u0000t\u0000o\u0000r\u0000i\u0000e\u0000s\u0000.\u0000.\u0000.\u0000\n\u0000\n\u0000[\u00001\u0000/\u00003\u0000]\u0000 \u0000B\u0000u\u0000i\u0000l\u0000d\u0000i\u0000n\u0000g\u0000 \u0000C\u0000 \u0000o\u0000b\u0000j\u0000e\u0000c\u0000t\u0000 \u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000C\u0000M\u0000a\u0000k\u0000e\u0000F\u0000i\u0000l\u0000e\u0000s\u0000\\\u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000_\u0000t\u0000e\u0000s\u0000t\u0000.\u0000d\u0000i\u0000r\u0000\\\u0000_\u0000_\u0000\\\u0000t\u0000o\u0000o\u0000l\u0000s\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000_\u0000t\u0000e\u0000s\u0000t\u0000.\u0000c\u0000.\u0000o\u0000b\u0000j\u0000\n\u0000\n\u0000[\u00002\u0000/\u00003\u0000]\u0000 \u0000L\u0000i\u0000n\u0000k\u0000i\u0000n\u0000g\u0000 \u0000C\u0000 \u0000e\u0000x\u0000e\u0000c\u0000u\u0000t\u0000a\u0000b\u0000l\u0000e\u0000 \u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000\\\u0000f\u0000a\u00001\u00008\u0000_\u0000n\u0000a\u0000t\u0000i\u0000v\u0000e\u0000_\u0000m\u0000o\u0000d\u0000e\u0000l\u0000_\u0000c\u0000l\u0000i\u0000p\u0000_\u0000t\u0000e\u0000s\u0000t\u0000.\u0000e\u0000x\u0000e\u0000\n\u0000\n\u0000S\u0000e\u0000a\u0000 \u0000c\u0000l\u0000i\u0000p\u0000p\u0000i\u0000n\u0000g\u0000 \u0000p\u0000r\u0000e\u0000s\u0000e\u0000r\u0000v\u0000e\u0000s\u0000 \u0000a\u0000b\u0000o\u0000v\u0000e\u0000-\u0000w\u0000a\u0000t\u0000e\u0000r\u0000 \u0000g\u0000e\u0000o\u0000m\u0000e\u0000t\u0000r\u0000y\u0000 \u0000a\u0000c\u0000r\u0000o\u0000s\u0000s\u0000 \u0000p\u0000i\u0000t\u0000c\u0000h\u0000,\u0000 \u0000y\u0000a\u0000w\u0000,\u0000 \u0000b\u0000a\u0000n\u0000k\u0000,\u0000 \u0000s\u0000c\u0000a\u0000l\u0000e\u0000,\u0000 \u0000L\u0000O\u0000D\u0000 \u0000a\u0000n\u0000d\u0000 \u0000r\u0000e\u0000f\u0000l\u0000e\u0000c\u0000t\u0000e\u0000d\u0000 \u0000v\u0000i\u0000e\u0000w\u0000s\u0000\n\u0000\n\u0000"
+    }
+  },
+  "diagnostic_sources": {
+    "benchmark": "/* Derived fixed-active-work diagnostic; retained with the measurement. */\n#include \"platform/amiga.h\"\n#include \"render/chunky.h\"\n#include \"render/widescreen.h\"\n#include \"game/clock.h\"\n#include \"assets/sha256.h\"\n#include \"math/integer.h\"\n#include \"platform/runtime_memory.h\"\n#include \"platform/amiga_memory.h\"\n#include <exec/memory.h>\n#include <proto/exec.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nlong __stack=262144;\nextern uint32_t fa18_profile_ticks[3],fa18_profile_calls[3];\nstatic NativeTimeSample simulation_time;\nstatic uint32_t simulation_us;\nstatic unsigned time_phase,pal_phase;\nstatic NativeTimeSample clock_read(void *context) {(void)context;return simulation_time;}\nstatic uint32_t us(uint32_t ticks,uint32_t frequency) {\n    uint32_t remainder;return native_muldiv32(ticks,1000000u,frequency,&remainder);\n}\nstatic void step(NativeFrontend *g) {\n    uint32_t delta=16666u;time_phase+=40u;\n    if(time_phase>=60u) {time_phase-=60u;++delta;}\n    simulation_us+=delta;simulation_time.microseconds+=delta;\n    if(simulation_time.microseconds>=1000000u) {simulation_time.microseconds-=1000000u;++simulation_time.seconds;}\n    pal_phase+=50;const int pal=pal_phase>=60;if(pal) pal_phase-=60;\n    native_frontend_step(g,pal,simulation_us);\n    if(pal) native_audio_advance(&g->audio,960,48000);\n}\nstatic int benchmark_main(int argc,char **argv) {\n    if(argc!=4) return 20;\n    unsigned interval=(unsigned)strtoul(argv[3],NULL,10);\n    if(interval!=1 && interval!=8) return 20;\n    int opened=0,attached=0,result=20;\n    NativeFrontend *g=AllocVec(sizeof *g,MEMF_FAST|MEMF_CLEAR);\n    NativeChunky *o=AllocVec(sizeof *o,MEMF_FAST|MEMF_CLEAR);\n    NativeWidescreen *w=AllocVec(sizeof *w,MEMF_FAST|MEMF_CLEAR);\n    NativeAmigaClock clock={0};char error[256];\n    if(!g || !o || !w || !native_amiga_clock_open(&clock)) goto done;\n    native_clock_set_source(clock_read,NULL);\n    if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {puts(error);goto done;}\n    opened=1;native_chunky_attach(g,o,w,g);attached=1;o->defer_publication=1;\n    g->flight_cadence.enabled=1;native_simulation_time_init(&g->simulation_time,60);\n    native_frontend_start_demo(g);amiga_runtime_memory_lock(1);g->simulation_draw=1;\n    unsigned warmup=0;\n    while(g->simulation_time.steps<120 && warmup<2000) {step(g);++warmup;}\n    printf(\"warmup_services=%u physics=%u worlds=%u\\n\",warmup,g->simulation_time.steps,o->worlds);fflush(stdout);\n    if(g->simulation_time.steps!=120) goto done;\n    const unsigned physics=g->simulation_time.steps,worlds=o->worlds,records=g->record_updates,huds=g->hud_frames;\n    memset(fa18_profile_ticks,0,sizeof fa18_profile_ticks);memset(fa18_profile_calls,0,sizeof fa18_profile_calls);\n    uint32_t cost=0,draw_cost=0,skip_cost=0;unsigned draws=0,skips=0;\n    for(unsigned i=0;i<600;++i) {\n        g->simulation_draw=i%interval==interval-1;\n        const unsigned before=o->worlds;const uint32_t started=native_amiga_clock_now();\n        step(g);const uint32_t elapsed=native_amiga_clock_now()-started;cost+=elapsed;\n        if(o->worlds!=before) {draw_cost+=elapsed;++draws;} else {skip_cost+=elapsed;++skips;}\n    }\n    char pixels[65];amiga_sha256_hex(o->pages,sizeof o->pages,pixels);\n    printf(\"aligned interval=%u physics=%u worlds=%u records=%u huds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu pixels=%s violations=%lu planes=%u\\n\",\n        interval,g->simulation_time.steps-physics,o->worlds-worlds,g->record_updates-records,g->hud_frames-huds,\n        (unsigned long)us(cost,clock.frequency),(unsigned long)(draws?us(draw_cost,clock.frequency)/draws:0),\n        (unsigned long)(skips?us(skip_cost,clock.frequency)/skips:0),pixels,\n        (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);\n    for(unsigned i=0;i<3;++i) printf(\"component=%u calls=%lu total_us=%lu mean_us=%lu\\n\",i,\n        (unsigned long)fa18_profile_calls[i],(unsigned long)us(fa18_profile_ticks[i],clock.frequency),\n        (unsigned long)(fa18_profile_calls[i]?us(fa18_profile_ticks[i],clock.frequency)/fa18_profile_calls[i]:0));\n    result=g->simulation_time.steps-physics==600 && g->record_updates-records==600 && g->hud_frames-huds==600 &&\n        o->worlds-worlds==600/interval && !amiga_runtime_memory_violations() && !o->plane_accesses?0:20;\ndone:\n    amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);\n    if(opened) native_frontend_close(g);if(attached) native_chunky_detach(o);\n    native_storage_bind(NULL);native_amiga_clock_close(&clock);\n    if(w) FreeVec(w);if(o) FreeVec(o);if(g) FreeVec(g);return result;\n}\nint main(int argc,char **argv) {return native_amiga_fast_main(benchmark_main,argc,argv);}\n",
+    "before_flight_patch": "--- 2e5344893159de38a8145c02feb1350ff6e7f46d/src/flight/flight.c\n+++ diagnostic/src/flight/flight.c\n@@ -1,3 +1,5 @@\n+extern unsigned int fa18_profile_ticks[3],fa18_profile_calls[3];\n+extern unsigned int native_amiga_clock_now(void);\n /* Connected source stage C0FECE and its scene constructors. */\n #include \"flight/flight.h\"\n #include \"flight/demo_corrections.h\"\n@@ -483,7 +485,7 @@\n      * replaces the panel, so request that redraw before building its scene\n      * inputs; doing it after C1CCBC cleared every contact between refreshes. */\n     if(presented) native_hud_present_redraw(1);\n-    if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;\n+    { unsigned int start=native_amiga_clock_now(); int result=draw_scene(game,0,0,presented,0); fa18_profile_ticks[1]+=native_amiga_clock_now()-start; ++fa18_profile_calls[1]; if(result!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT; }\n     if(game->chunky && presented) wr_u16(LINE_LAST_ROW,game->chunky->canonical_last_row);\n     update_message(); /* C11BFC at C0F12C, before instruments. */\n     update_control_actions(NULL,NULL); /* C12950 at C0F132. */\n@@ -510,7 +512,7 @@\n     if(!presented && game->presentation && !game->chunky)\n         native_text_coverage_begin(&game->presentation->hud_text,1);\n #endif\n-    game->completed_input_return=native_hud_draw(saved_tick);\n+    { unsigned int start=native_amiga_clock_now(); game->completed_input_return=native_hud_draw(saved_tick); fa18_profile_ticks[2]+=native_amiga_clock_now()-start; ++fa18_profile_calls[2]; }\n     if(presented) native_simulation_time_bind(hud_time);\n     if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));\n     ++game->hud_frames;\n@@ -575,8 +577,8 @@\n     if(rd_u8(POST_INPUT_AUX)) {\n         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;\n         update_view_controls(); /* C0F002, before the C1C63E record pass. */\n-        if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);\n-        else native_records_update(game->presentation);\n+        { unsigned int start=native_amiga_clock_now(); if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);\n+        else native_records_update(game->presentation); fa18_profile_ticks[0]+=native_amiga_clock_now()-start; ++fa18_profile_calls[0]; }\n         ++game->record_updates;\n         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;\n         /* C25312/C2548A precede C0EFD4's game counter increment. Polls\n@@ -596,3 +598,5 @@\n     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);\n     return 1;\n }\n+\n+unsigned int fa18_profile_ticks[3],fa18_profile_calls[3];\n",
+    "current_flight_patch": "--- c150787/src/flight/flight.c\n+++ diagnostic/src/flight/flight.c\n@@ -1,3 +1,5 @@\n+extern unsigned int fa18_profile_ticks[3],fa18_profile_calls[3];\n+extern unsigned int native_amiga_clock_now(void);\n /* Connected source stage C0FECE and its scene constructors. */\n #include \"flight/flight.h\"\n #include \"render/presentation.h\"\n@@ -490,7 +492,7 @@\n      * replaces the panel, so request that redraw before building its scene\n      * inputs; doing it after C1CCBC cleared every contact between refreshes. */\n     if(presented) native_hud_present_redraw(1);\n-    if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;\n+    { unsigned int start=native_amiga_clock_now(); int result=draw_scene(game,0,0,presented,0); fa18_profile_ticks[1]+=native_amiga_clock_now()-start; ++fa18_profile_calls[1]; if(result!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT; }\n     if(game->chunky && presented) native_game_image.line_last_row = game->chunky->canonical_last_row;\n     update_message(); /* C11BFC at C0F12C, before instruments. */\n     update_control_actions(NULL,NULL); /* C12950 at C0F132. */\n@@ -514,7 +516,7 @@\n #ifndef FA18_AMIGA\n     if(!presented && game->presentation) native_text_coverage_begin(&game->presentation->hud_text,1);\n #endif\n-    game->completed_input_return=native_hud_draw(saved_tick);\n+    { unsigned int start=native_amiga_clock_now(); game->completed_input_return=native_hud_draw(saved_tick); fa18_profile_ticks[2]+=native_amiga_clock_now()-start; ++fa18_profile_calls[2]; }\n     if(presented) native_simulation_time_bind(hud_time);\n     if(game->chunky && presented) native_game_image.redraw_first = (uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode);\n     ++game->hud_frames;\n@@ -588,8 +590,8 @@\n #ifndef FA18_AMIGA\n         NativePresentation *previous_presentation=native_records_presentation_bind(game->presentation);\n #endif\n-        if(game->demo_corrections) native_records_update_with_pose(demo_pose,game);\n-        else native_records_update();\n+        { unsigned int start=native_amiga_clock_now(); if(game->demo_corrections) native_records_update_with_pose(demo_pose,game);\n+        else native_records_update(); fa18_profile_ticks[0]+=native_amiga_clock_now()-start; ++fa18_profile_calls[0]; }\n #ifndef FA18_AMIGA\n         native_records_presentation_bind(previous_presentation);\n #endif\n@@ -613,3 +615,5 @@\n     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);\n     return 1;\n }\n+\n+unsigned int fa18_profile_ticks[3],fa18_profile_calls[3];\n",
+    "before_gcc_flags_patch": "--- 2e5344893159de38a8145c02feb1350ff6e7f46d/scripts/amiga_gcc.py\n+++ diagnostic/scripts/amiga_gcc.py\n@@ -45,6 +45,7 @@\n         self.flags = [\n             '-B' + str(libexec) + '/', '-std=c11', '-O3', '-m68040', '-msoft-float',\n             '-fleading-underscore', '-freg-struct-return', '-fno-strict-aliasing', '-fwrapv',\n+            '-fno-auto-inc-dec', '-DFA18_AMIGA_FAST_CORE',\n             '-mno-strict-align', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables', '-fno-ident',\n             '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO', '-DFA18_AMIGA_PACKED_STORAGE',\n             '-DFA18_AMIGA_RTG040', '-D__NOINLINE__', '-D__offsetof=__builtin_offsetof',\n",
+    "current_integer_patch": "--- c150787/src/math/integer.h\n+++ diagnostic/src/math/integer.h\n@@ -12,6 +12,22 @@\n     return a<0?-1:sum!=0;\n }\n static inline int native_sub_sign32(int32_t a,int32_t b) {return (a>b)-(a<b);}\n+/* Divide two unsigned word pairs when the quotient fits one long. Geometry\n+ * ratios need wide intermediates, but the Amiga CRT has no __divdi3. */\n+static inline uint32_t native_divu64_words32(uint32_t high,uint32_t low,uint32_t divisor_high,uint32_t divisor_low) {\n+    if(!(divisor_high|divisor_low) || (!divisor_high && high>=divisor_low)) abort();\n+    uint32_t quotient=0;\n+    for(unsigned bit=32;bit--;) {\n+        if(bit && (divisor_high>>(32-bit))) continue;\n+        const uint32_t upper=bit?(divisor_high<<bit)|(divisor_low>>(32-bit)):divisor_high;\n+        const uint32_t lower=divisor_low<<bit;\n+        if(high>upper || (high==upper && low>=lower)) {\n+            const uint32_t borrow=low<lower;\n+            low-=lower;high-=upper+borrow;quotient|=UINT32_C(1)<<bit;\n+        }\n+    }\n+    return quotient;\n+}\n static inline int32_t native_average32(int32_t a,int32_t b) {\n     const uint32_t x=(uint32_t)a,y=(uint32_t)b,mixed=x^y;\n     int32_t half=(int32_t)(mixed>>1);\n",
+    "current_clip_patch": "--- c150787/src/render/model_clip.c\n+++ diagnostic/src/render/model_clip.c\n@@ -1,5 +1,6 @@\n #include \"render/model_clip.h\"\n #include \"game/game_image.h\"\n+#include \"math/integer.h\"\n #include <stdlib.h>\n \n static const NativeModelClipPlane *active;\n@@ -20,7 +21,12 @@\n }\n static void finish_plane(NativeModelClipPlane *plane,int64_t determinant,int shift) {\n     if(!determinant || shift<-16 || shift>40) abort();\n-    if(shift>=0) plane->offset/=(INT64_C(1)<<shift);\n+    if(shift>=0) {\n+        const int negative=plane->offset<0;\n+        const uint64_t magnitude=negative?UINT64_C(0)-(uint64_t)plane->offset:(uint64_t)plane->offset;\n+        const uint64_t scaled=magnitude>>shift;\n+        plane->offset=negative?(int64_t)(UINT64_C(0)-scaled):(int64_t)scaled;\n+    }\n     else plane->offset*=INT64_C(1)<<-shift;\n     if(determinant<0) {\n         for(unsigned i=0;i<3;++i) plane->normal[i]=-plane->normal[i];\n@@ -61,9 +67,23 @@\n }\n static Point3 crossing(Point3 a,Point3 b,int64_t da,int64_t db) {\n     const int64_t denominator=da-db;\n+#ifdef FA18_AMIGA\n+    const int16_t first[]={a.x,a.y,a.z},second[]={b.x,b.y,b.z};Point3 point;int16_t *out=(int16_t *)&point;\n+    const uint64_t divisor=denominator<0?UINT64_C(0)-(uint64_t)denominator:(uint64_t)denominator;\n+    for(unsigned axis=0;axis<3;++axis) {\n+        const int64_t numerator=((int64_t)second[axis]-first[axis])*da;\n+        const uint64_t magnitude=numerator<0?UINT64_C(0)-(uint64_t)numerator:(uint64_t)numerator;\n+        const uint32_t quotient=native_divu64_words32((uint32_t)(magnitude>>32),(uint32_t)magnitude,\n+            (uint32_t)(divisor>>32),(uint32_t)divisor);\n+        const int32_t increment=(numerator<0)!=(denominator<0)?-(int32_t)quotient:(int32_t)quotient;\n+        out[axis]=(int16_t)(first[axis]+increment);\n+    }\n+    return point;\n+#else\n     return (Point3){(int16_t)(a.x+((int64_t)b.x-a.x)*da/denominator),\n         (int16_t)(a.y+((int64_t)b.y-a.y)*da/denominator),\n         (int16_t)(a.z+((int64_t)b.z-a.z)*da/denominator)};\n+#endif\n }\n unsigned native_model_clip_polygon(Point3 *output,unsigned capacity,const Point3 *input,unsigned count) {\n     if(!count) return 0;\n"
+  },
+  "retained_rejections": {
+    "before_benchmark": "Return code 20: stale 752-step assertion; observed 955 steps. Superseded qualification by common active-work diagnostic.",
+    "display_layers": {
+      "return_code": 20,
+      "log": "backend=RTG-040 eclock=715909 cache_flags=80001111 game_memory=00000505 pixels_memory=00000505\ntimer_checks=pass completed=64 cancelled=65 zero_wait=1 break_signal=1\nlayer=empty-paced frames=60 elapsed_us=983704 rate=60.99 compute_us=20 transfer_us=307 max_us=7822 transfers=0 worlds=0 waits=59 loops=60 services=59\nlayer=blank-raw frames=60 elapsed_us=59672 rate=1005.49 compute_us=16 transfer_us=937 max_us=1223 transfers=60 worlds=0 waits=0 loops=60 services=0\nlayer=blank-paced frames=60 elapsed_us=984454 rate=60.94 compute_us=20 transfer_us=927 max_us=968 transfers=60 worlds=0 waits=59 loops=60 services=59\nvblank_waits=60 elapsed_us=995917\npose physics=355 worlds=365 panel_visible=0\nresult=20 violations=0 planes=0\n",
+      "measurements": [
+        {
+          "backend": "RTG-040",
+          "eclock": 715909,
+          "cache_flags": 80001111,
+          "game_memory": 505,
+          "pixels_memory": 505
+        },
+        {
+          "timer_checks": "pass",
+          "completed": 64,
+          "cancelled": 65,
+          "zero_wait": 1,
+          "break_signal": 1
+        },
+        {
+          "layer": "empty-paced",
+          "frames": 60,
+          "elapsed_us": 983704,
+          "rate": "60.99",
+          "compute_us": 20,
+          "transfer_us": 307,
+          "max_us": 7822,
+          "transfers": 0,
+          "worlds": 0,
+          "waits": 59,
+          "loops": 60,
+          "services": 59
+        },
+        {
+          "layer": "blank-raw",
+          "frames": 60,
+          "elapsed_us": 59672,
+          "rate": "1005.49",
+          "compute_us": 16,
+          "transfer_us": 937,
+          "max_us": 1223,
+          "transfers": 60,
+          "worlds": 0,
+          "waits": 0,
+          "loops": 60,
+          "services": 0
+        },
+        {
+          "layer": "blank-paced",
+          "frames": 60,
+          "elapsed_us": 984454,
+          "rate": "60.94",
+          "compute_us": 20,
+          "transfer_us": 927,
+          "max_us": 968,
+          "transfers": 60,
+          "worlds": 0,
+          "waits": 59,
+          "loops": 60,
+          "services": 59
+        },
+        {
+          "vblank_waits": 60,
+          "elapsed_us": 995917
+        },
+        {
+          "physics": 355,
+          "worlds": 365,
+          "panel_visible": 0
+        },
+        {
+          "result": 20,
+          "violations": 0,
+          "planes": 0
+        }
+      ]
+    },
+    "failed_builds": {
+      "amiga-perf-current-build.log": {
+        "sha256": "9f78728abd0267b75030989e47bb02de4884f9ceef970c198e480ba9f4dfd717",
+        "errors": []
+      },
+      "amiga-perf-060-build.log": {
+        "sha256": "47a2379d1932bff0cf9b038b20bb1999642a0310839d5f1bd7bdf00d18833800",
+        "errors": []
+      },
+      "amiga-perf-060-final-build.log": {
+        "sha256": "de8c2eaf45f2359f6447f51a1d16f2d213a14c84ddc58e16b0794d3deacbacb7",
+        "errors": []
+      },
+      "amiga-perf-060-rebuild.log": {
+        "sha256": "03b3d5d9fe482544297f4484261b555c9c9c6d4d84b0f88abc836280c074973f",
+        "errors": []
+      },
+      "amiga-perf-vbcc060-build.log": {
+        "sha256": "372da1eb1251056483231a797f78576eebd46a4358013607438989119cae384a",
+        "errors": []
+      }
+    },
+    "startup": "CRLF in derived Shell script caused redirection/argument failures; corrected to LF. A later derived 060 boot stalled in C:Echo before target commands; retried with a clean disk and the original two host mounts. Failed scripts/screenshots/disk retained; original source disk/config not modified."
+  },
+  "local_evidence": [
+    "build/amiga-perf-machine",
+    "build/amiga-perf-before",
+    "build/amiga-perf-current",
+    "build/amiga-perf-before-aligned",
+    "build/amiga-perf-current-aligned",
+    "build/amiga-perf-060",
+    "build/amiga-profile"
+  ],
+  "limits": [
+    "Before/current source revisions include intervening fixes; not an isolated endian-conversion microbenchmark.",
+    "Wide arithmetic fixes affect the optional submarine effect; no mission or cadence changes.",
+    "Core benchmark excludes RTG transfer; original benchmark also times audio advance outside the step.",
+    "Active diagnostic times audio advance within each service; EClock brackets add diagnostic overhead.",
+    "Scene timing includes computation on steps without new pixels; skipped-service timing is not pure physics.",
+    "No cross-layout RAM equality claim.",
+    "No new measured 060/AGA game frame rate."
+  ]
+}

@@ -1,5 +1,10 @@
 # RTG performance checks
 
+The [2026-10-29 matched before/after comparison](amiga-typed-comparison.md)
+measures about 22% less core CPU time after the typed reconstruction/current
+fixes, with matching update counts and indexed pages. It separates the 040's
+30 Hz display policy from CPU headroom and records scene/records/HUD timings.
+
 The [2026-10-28 typed-core qualification](amiga-qualification.md) is the current
 build/runtime/performance record. It recommends unprofiled GCC/LTO across all
 five Amiga targets. The 040 RTG build measures 29.50 fresh frames/s; the 060

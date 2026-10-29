@@ -25,6 +25,23 @@ static void check(int32_t a,int32_t b) {
     }
 }
 int main(void) {
+    uint32_t wide_random=0x6b719c23u;
+    for(unsigned i=0;i<100000;++i) {
+        uint32_t words[4];
+        for(unsigned j=0;j<4;++j) {wide_random=wide_random*1664525u+1013904223u;words[j]=wide_random;}
+        if(i&1u) words[2]&=31u;
+        if(!(words[2]|words[3])) words[3]=1;
+        if(!words[2] && words[0]>=words[3]) words[0]%=words[3];
+        const uint64_t numerator=((uint64_t)words[0]<<32)|words[1];
+        const uint64_t divisor=((uint64_t)words[2]<<32)|words[3];
+        const unsigned shift=i&63u;
+        assert(native_u64_join(words[0],words[1])==numerator);
+        assert(native_u64_high(numerator)==words[0]);
+        assert(native_u64_left(numerator,shift)==numerator<<shift);
+        assert(native_u64_right(numerator,shift)==numerator>>shift);
+        assert(native_mulu64_words(numerator,divisor)==numerator*divisor);
+        assert(native_divu64_words32(words[0],words[1],words[2],words[3])==numerator/divisor);
+    }
     for(unsigned d=1;d<=65535u;++d) {
         const uint32_t values[]={0,1,d-1,d,d+1,65535u,65536u,2147483647u,2147483648u,UINT32_MAX};
         for(unsigned i=0;i<sizeof values/sizeof *values;++i) {
