@@ -6,6 +6,7 @@
  * C22AC0/C22ADE starts destroyed-aircraft expiry before its descriptor draw.
  * Reached missing children fail explicitly, never substitute geometry. */
 #include "render/model.h"
+#include "render/model_clip.h"
 #include "render/frame_layouts.h"
 #include "game/frontend.h"
 #include "game/globals.h"
@@ -39,6 +40,7 @@
 #include "game/stream.h"
 
 #define MODEL_FRAME (((uint8_t *)(native_storage_buffers + NATIVE_SCENE_MODEL_FRAME)))
+static int clip_sinking_sub;
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* C1F000's remaining hull rotations have no callbacks after the first
  * vertex/marker gate. Retain that first vertex and all source writes, then
@@ -640,7 +642,16 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(flags&1) {
         int vertices=record_vertices(bound, frame_bytes);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(drawn)):0;
-        return control(parameters,frame_bytes);
+        NativeModelClipPlane sea;
+        const NativeModelClipPlane *previous=native_model_clip_current();
+        if(clip_sinking_sub) {
+            if(camera_flags&1) native_model_clip_sea_attached(&sea,control_record_at(native_game_image.script_record),bound_shift,extra+bound_shift);
+            else native_model_clip_sea(&sea,bound_shift+8-difference);
+            native_model_clip_bind(&sea);
+        }
+        const int result=control(parameters,frame_bytes);
+        native_model_clip_bind(previous);
+        return result;
     }
     int flat=!!(flags&2),count=bound->hull_count;
     const uint8_t *input=(const uint8_t *)bound+10;
@@ -833,7 +844,13 @@ int32_t native_scene_placement(void *context,const ScenePlacementCall *call) {
     /* Only an actual model caller materialises the retained value in its
      * ordinary native scratch frame. Startup updates publish host state. */
     *(GameWord *)(MODEL_FRAME - 124) = (int16_t)native_model_retained_result();
+    const NativeFrontend *game=context;
+    const int previous=clip_sinking_sub;
+    clip_sinking_sub=game && game->enhanced && !game->flight_cadence.external &&
+        game->carrier_sub.sinking && native_game_image.mode_select==8 &&
+        native_game_image.script_record==NATIVE_CARRIER_SUB_SLOT*512u;
     const int32_t result=scene_placement(context,call);
+    clip_sinking_sub=previous;
     native_model_retain_result((uint16_t)*(const GameWord *)(MODEL_FRAME - 124));
     return result;
 }

@@ -29,6 +29,7 @@ set(FA18_CORE_SOURCES
     render/raster.c
     world/scene.c
     render/model.c
+    render/model_clip.c
     render/model_state.c
     render/display.c
     cockpit/cockpit_assets.c

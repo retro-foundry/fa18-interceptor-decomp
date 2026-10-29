@@ -1,5 +1,6 @@
 /* Blitter line drawing. */
 #include "render/render_line.h"
+#include "render/model_clip.h"
 #include "render/chunky.h"
 
 #include "render/clip.h"
@@ -165,6 +166,16 @@ static int project_point(Point3 *p, int16_t *x, int16_t *y) {
 }
 
 int draw_projected_segment(void) {
+    if(native_model_clip_current()) {
+        const Point3 saved[2]={*(Point3 *)&native_game_image.segment_points,*(Point3 *)&native_game_image.segment_points.x1};
+        Point3 points[2]={saved[0],saved[1]};
+        if(!native_model_clip_segment(&points[0],&points[1])) return 0;
+        const NativeModelClipPlane *plane=native_model_clip_bind(NULL);
+        *(Point3 *)&native_game_image.segment_points=points[0];*(Point3 *)&native_game_image.segment_points.x1=points[1];
+        const int result=draw_projected_segment();
+        *(Point3 *)&native_game_image.segment_points=saved[0];*(Point3 *)&native_game_image.segment_points.x1=saved[1];
+        native_model_clip_bind(plane);return result;
+    }
     if(native_canvas_current()) {
         int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*i)));
         return native_canvas_segment(points,0);
@@ -203,6 +214,16 @@ int draw_clipped_segment(void) {
 }
 
 SegmentDrawResult draw_clipped_segment_result(void) {
+    if(native_model_clip_current()) {
+        const Point3 saved[2]={*(Point3 *)&native_game_image.segment_points,*(Point3 *)&native_game_image.segment_points.x1};
+        Point3 points[2]={saved[0],saved[1]};
+        if(!native_model_clip_segment(&points[0],&points[1])) return (SegmentDrawResult){0};
+        const NativeModelClipPlane *plane=native_model_clip_bind(NULL);
+        *(Point3 *)&native_game_image.segment_points=points[0];*(Point3 *)&native_game_image.segment_points.x1=points[1];
+        const SegmentDrawResult result=draw_clipped_segment_result();
+        *(Point3 *)&native_game_image.segment_points=saved[0];*(Point3 *)&native_game_image.segment_points.x1=saved[1];
+        native_model_clip_bind(plane);return result;
+    }
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
         int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*i)));

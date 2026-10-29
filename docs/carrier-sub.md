@@ -88,3 +88,29 @@ the camera and projectile contact are controlled diagnostic inputs.
 <carrier-sub-test> local/media/fa18.adf <scratch-pilot-directory> <existing-output-directory>/frame
 ffmpeg -framerate 12 -i <output-directory>/frame-%03d.ppm -c:v libx264 -pix_fmt yuv420p <output-directory>/sinking.mp4
 ```
+
+## Sea-plane clipping
+
+The sinking hull is clipped against world height zero before perspective
+projection. Polygons gain intersection vertices at the waterline, crossing
+segments are shortened, and submerged point primitives are rejected. This is
+bound only around the enhanced sinking sub's model commands, so it applies to
+both indexed/planar and canvas rendering without masking unrelated scenery or
+the friendly carrier. The original hull and its collision cache stay intact.
+
+`render/model_clip.c` derives the plane using camera cofactors, including the
+nonuniform row scales, pitch, yaw, bank and model LOD scale. Attached model
+views use C1F158 / `view_transform`'s camera matrix and eye pivot, combined with
+the record's actual orientation and height. No horizontal screen-space cutoff
+or ocean-colour overpainting is used. Bindings and shared polygon/segment input
+storage are restored at the end of each operation.
+
+The analytic regression checks polygon and segment intersections, above/below
+classification for multiple camera angles, row scales, LODs, reflected views
+and attached cameras. The disk-backed scene test requires a fully submerged
+hull to produce exactly the same image as hiding that hull; disabling the
+enhancement exposes the underwater geometry and must produce a different
+image. The refreshed preview shows the hull disappearing through the sea
+instead of remaining visible underwater. Full F6 completion after controlled
+sub damage still passes at both 50 and 60 Hz, including landing and saved
+progress. Only focused checks were run.

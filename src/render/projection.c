@@ -1,5 +1,6 @@
 /* The bounded screen projection used by the HUD ($C2EC90). */
 #include "render/projection.h"
+#include "render/model_clip.h"
 
 #include "render/circle.h"
 #include "game/fault.h"
@@ -20,6 +21,8 @@
  * $C2EC82, whose MOVE.L #-1 leaves the negative flag that makes a model
  * command stream give up (BLT after the dispatch at $C1F944). */
 static int project_view_point_flags(int16_t x, int16_t y, int16_t depth) {
+    const Point3 point={x,y,depth};
+    if(native_model_clip_distance(&point)<0) return 0;
     int16_t sx, sy;
     if(native_canvas_current()) {
         if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.x = -1;native_game_image.projected_pair.y = -1;return 0;}

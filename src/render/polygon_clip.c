@@ -1,5 +1,6 @@
 #include "render/storage_view.h"
 #include "render/polygon_clip.h"
+#include "render/model_clip.h"
 
 #include "game/fault.h"
 #include "game/globals.h"
@@ -12,6 +13,7 @@
 #include "render/widescreen.h"
 #include "render/chunky.h"
 #include <string.h>
+#include <stdlib.h>
 #include "game/game_image.h"
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
@@ -406,6 +408,26 @@ static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess 
 
 extern void native_lockstep_draw_op(void);
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
+    if(native_model_clip_current()) {
+        /* Keep the shared input owner intact. Sub faces are convex; allow
+         * one extra crossing vertex within the original bounded workspace. */
+        static Point3 saved[255],clipped[255];
+        const unsigned count=native_game_image.clip_input.count;
+        if(count>255u) abort();
+        memcpy(saved,native_game_image.clip_input.vertex,sizeof saved);
+        const unsigned size=native_model_clip_polygon(clipped,255,saved,count);
+        const NativeModelClipPlane *plane=native_model_clip_bind(NULL);
+        int result=0;
+        if(size>=3) {
+            native_game_image.clip_input.count=(uint16_t)size;
+            memcpy(native_game_image.clip_input.vertex,clipped,size*sizeof *clipped);
+            result=clip_and_draw_polygon_retained(model_carry);
+        }
+        native_game_image.clip_input.count=(uint16_t)count;
+        memcpy(native_game_image.clip_input.vertex,saved,sizeof saved);
+        native_model_clip_bind(plane);
+        return result;
+    }
     native_lockstep_draw_op();
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
