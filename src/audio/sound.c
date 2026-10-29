@@ -278,7 +278,9 @@ void play_scripted_sound(int32_t volume) {
     free_voice(2);
     voice = sound_voice(SOUND_SCRIPTED);
     voice->delay = 0;
-    voice->program = SCRIPTED_SOUND_PROGRAM;
+    /* Match the native program pointers installed by the other sound
+     * owners. A numeric $C50C00 can overlap the host image under ASLR. */
+    voice->program = (uint32_t)(uintptr_t)&native_game_image.sound_programs[17];
     voice->position = 0;
     voice->delay = 1;
     play_sound(SOUND_SCRIPTED, 2, volume);

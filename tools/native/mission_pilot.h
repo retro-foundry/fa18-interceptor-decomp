@@ -6,6 +6,7 @@
 
 typedef struct {
     unsigned gun_only;
+    int avoid_cruise_region; /* Test route: leave final-patrol admission for fighters. */
     unsigned salvo; /* Diagnostic input: permit two concurrent player missiles. */
     double home[3], forward[3], previous_x, previous_y;
     double feedback_scale;

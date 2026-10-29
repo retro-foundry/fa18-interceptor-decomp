@@ -429,6 +429,7 @@ def main(backend="rtg"):
         for name, source in (('Clock', 'native_amiga_clock_test.c'),
                              ('Sort', 'native_amiga_sort_test.c'),
                              ('Region', 'native_region_dispatch_test.c'),
+                             ('Voice', 'native_voice_program_test.c'),
                              ('Route', 'native_mission_callbacks_test.c'),
                              ('Video', 'native_amiga_aga_test.c' if aga else 'native_amiga_rtg_display_test.c')):
             check_object, diagnostics = compile_source(ROOT / 'tools/native' / source)

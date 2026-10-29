@@ -666,6 +666,35 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     held(pilot,game,&pilot->fire,0);
     return 1;
 }
+/* Test pilot only. Entering the cruise-missile rectangle before the patrol
+ * quota is full admits a transient missile instead of the fourth fighter.
+ * Turn toward a waypoint outside that rectangle and let the fighter follow.
+ * All bounds and admission counts are read from the running game. */
+static int avoid_final_cruise_region(MissionPilot *pilot,NativeFrontend *game) {
+    if(!pilot->avoid_cruise_region || pilot->objective ||
+       pilot_read_u8(SCENE_DISPATCH_CREATED)>=pilot_read_u8(SCENE_DISPATCH_ADMITTED)) return 0;
+    const OriginalAddress area=pilot_read_u32(0xc29720u+12);
+    const double west=pilot_read_s16(area)*16384.0,south=pilot_read_s16(area+4)*16384.0;
+    const double x=pilot_read_s32(CONTROL_RECORDS+20)/256.0,z=pilot_read_s32(CONTROL_RECORDS+28)/256.0;
+    if(x<west-16384 || z<south-16384) return 0;
+    const double yaw=pilot_read_u16(CONTROL_RECORDS+104)*6.283185307179586/28800;
+    const double attitude=angle_delta(pilot_read_u16(CONTROL_RECORDS+102)*6.283185307179586/28800,0);
+    const double bank=angle_delta(pilot_read_u16(CONTROL_RECORDS+106)*6.283185307179586/28800,0);
+    const double wanted=atan2(-(west-24576-x),south-24576-z);
+    if(pilot->gun_aiming || !pilot->combat_started) {pilot->previous_x=yaw;pilot->previous_y=attitude;}
+    const double rudder=angle_delta(wanted,yaw)-10*feedback_delta(pilot,yaw,pilot->previous_x);
+    const double speed=pilot_read_s16(CONTROL_RECORDS+110)/64.0;
+    const double slope=clamp((pilot->home[1]+2000-pilot_read_s32(CONTROL_RECORDS+24)/256.0)/6000-
+        pilot_read_s32(CONTROL_RECORDS+66)/256.0/fmax(speed,30),-.12,.12);
+    const double elevator=attitude+atan(slope)+10*feedback_delta(pilot,attitude,pilot->previous_y);
+    pilot->previous_x=yaw;pilot->previous_y=attitude;pilot->gun_aiming=0;pilot->combat_started=1;
+    command_throttle(pilot,game,288);
+    held(pilot,game,&pilot->roll,bank>.02?275:bank<-.02?276:0);
+    held(pilot,game,&pilot->rudder,rudder>.006?46:rudder<-.006?44:0);
+    held(pilot,game,&pilot->pitch,elevator>.006?274:elevator<-.006?273:0);
+    held(pilot,game,&pilot->fire,0);
+    return 1;
+}
 void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
     pilot_observe(game);
     if(game->flight_timer_pending || game->scene_frames==pilot->scene) return;
@@ -809,6 +838,7 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         return;
     }
     if(rescue_flight(pilot,game)) return;
+    if(avoid_final_cruise_region(pilot,game)) return;
     if(follow_stolen_aircraft(pilot,game)) return;
     if(combat_flight(pilot,game)) return;
     if(return_flight(pilot,game)) return;

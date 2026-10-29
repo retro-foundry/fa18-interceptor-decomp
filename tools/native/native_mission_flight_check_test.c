@@ -180,6 +180,7 @@ int main(int argc,char **argv) {
     p.mode=e.mode=mode;p.target=initial_target;p.manage_gear=1;p.timed_feedback=1;p.complete_flight=1;p.escort_flight=mode==4;
     p.force_return=mode==5;p.tour_flight=mode==5;p.rescue_flight=mode==6;p.cruise_flight=mode==7;
     p.new_final_flight=p.final_flight=p.final_sequence=mode==8;
+    p.avoid_cruise_region=mode==8 && rate==50;
     p.campaign_flight=1;p.patrol_flight=mode==3;
     p.carrier_wire_return=p.wait_for_approach_height=p.mission_check_route=mode!=3;
     p.touchdown_approach=p.approach_at_standoff_height=mode!=3;

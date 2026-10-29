@@ -21,7 +21,7 @@ typedef struct GAME_PACKED Voice {
     uint8_t *next_voice; /* +20 */
     uint32_t loop_counters[2]; /* +24: the program's loop counters (VOICE_LOOP_COUNTERS) */
     uint32_t delay; /* +2C */
-    uint32_t program; /* +30 */
+    uint32_t program; /* +30: native pointer, stored in a 32-bit cell */
     uint32_t position; /* +34 */
     uint32_t period_ticks; /* +38 */
     uint32_t volume_ticks; /* +3C */

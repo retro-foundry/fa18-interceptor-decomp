@@ -306,7 +306,9 @@ def main():
                 frame(page, 'stick.buttons[29]={pressed:true,value:1}')
                 page.wait_for_timeout(200)
                 frame(page, 'stick.buttons[29]={pressed:false,value:0}')
-            page.wait_for_function("Module.FS.analyzePath('/data/flight.bin').exists", timeout=35000)
+            # The live run lasts 3,200 PAL ticks (64 seconds). Briefing
+            # completion can leave more than 35 seconds before export.
+            page.wait_for_function("Module.FS.analyzePath('/data/flight.bin').exists", timeout=65000)
             source = page.evaluate("Array.from(Module.FS.readFile('/data/flight.bin').slice(0x80000))")
             thrust, pause = source[0x46184+0x2b], source[0x457ae]
             stats = [json.loads(m) for m in messages if m.startswith('{') and '"frame_owner_exit":' in m]
