@@ -28,7 +28,6 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
 }
 
-static int viewer_drawn;
 static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks, int viewer) {
     NativeModelViewerSaved saved;
     if(viewer && !native_model_viewer_begin(record,&header,&saved)) return;
@@ -110,7 +109,6 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
 void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     int32_t negated;
-    viewer_drawn=0;
     int16_t comparison;
     native_game_image.refresh_alternate = alternate ? 1 : 0;
     native_game_image.hud_line_index = ((alternate) ? native_game_image.alternate_offset : native_game_image.primary_offset);
@@ -131,11 +129,10 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     }
 }
 
-/* The model viewer's placement (diagnostics/model_viewer.c): drawn after the scene's own models and followups, from an entry of its own. */
+/* The model viewer's placement (diagnostics/model_viewer.c): drawn from an entry of its own. */
 void visit_viewer_placement(const ScenePlacementHooks *hooks) {
     PlacementEntry entry;
-    if(!native_model_viewer_active() || viewer_drawn) return;
-    viewer_drawn=1; /* once for each scene frame: the primary placements reset it */
+    if(!native_model_viewer_active()) return;
     native_model_viewer_clear();
     memset(&entry,0,sizeof entry);
     entry.visit_counter=2;

@@ -191,7 +191,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_FLAGGED_SCENE: case UPDATE_TRUE_SCENE: case UPDATE_FALSE_SCENE:
         native_control_effects(); break;
     case UPDATE_TRUE_FOLLOWUP: case UPDATE_FALSE_FOLLOWUP:
-        visit_followup_placements(&followups); visit_viewer_placement(&placements); break;
+        visit_followup_placements(&followups); break;
     case UPDATE_DISPLAY_END:
         result.value=(uint32_t)prepare_full_display_selection();
         result.owner_finished=1; break; /* C0DA90/C0DA9C: both unlink C0EFD4. */
@@ -236,4 +236,13 @@ int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     native_canvas_bind(NULL);
     wide->world_passes=(unsigned)(result!=0);
     return result;
+}
+/* The model viewer's frame (diagnostics/model_viewer.c): no records, terrain or HUD, only the renderer's own steps. */
+int native_scene_draw_viewer(NativeFrontend *game) {
+    SceneDraw draw={.game=game};
+    const ScenePlacementHooks placements={native_scene_placement,game,PLACEMENT_VISIBILITY_CACHED};
+    scene_child(&draw,UPDATE_LIST_RESET);
+    scene_child(&draw,UPDATE_DISPLAY_PLANES);
+    visit_viewer_placement(&placements);
+    return 1;
 }

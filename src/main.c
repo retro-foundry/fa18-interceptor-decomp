@@ -22,7 +22,6 @@
 #include "diagnostics/frame_capture.h"
 #include "diagnostics/flight_trace.h"
 #include "diagnostics/frame_delta.h"
-#include "diagnostics/model_viewer.h"
 #include "diagnostics/audio_trace.h"
 #include "platform/host_input.h"
 #include "platform/sdl_gamepad.h"
@@ -387,17 +386,12 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
         else if(i+1<argc && !strcmp(argv[i],"--mem-path")) lockstep_mem_path=argv[++i];
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(i+1<argc && !strcmp(argv[i],"--model-viewer")) {
-            /* The renderer needs a running scene; the viewer draws one model over it (diagnostics/model_viewer.c). */
-            if(!native_model_viewer_parse(argv[++i])) {fputs("Model viewer needs INDEX[,DISTANCE[,SHIFT[,YAW,PITCH,ROLL]]], index 0-133\n",stderr);goto done;}
-            start_demo=1;
-        }
         else if(!strcmp(argv[i],"--menu")) start_menu=1;
         else if(!strcmp(argv[i],"--bot")) bot=1;
         else if(!strcmp(argv[i],"--no-gamepad")) disable_gamepad=1;
         else if(!strcmp(argv[i],"--input-debug")) input_debug=1;
         else if(i+1<argc && !strcmp(argv[i],"--gamepad-config")) controller_config_path=argv[++i];
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--profile vanilla|enhanced (default enhanced)] [--adf PATH] [--gamepad-config PATH] [--no-gamepad] [--input-debug] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--model-viewer INDEX[,DISTANCE[,SHIFT[,YAW,PITCH,ROLL]]] (draw one model descriptor alone; window keys [ ] model, +/- zoom, arrows and , . turn, S shift, R reset)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9,48:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--profile vanilla|enhanced (default enhanced)] [--adf PATH] [--gamepad-config PATH] [--no-gamepad] [--input-debug] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9,48:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -665,7 +659,6 @@ int main(int argc,char **argv) {
 #endif
             );
         if(!window) goto sdl_error;
-        if(native_model_viewer_active()) {char title[200];native_model_viewer_title(title,sizeof title);SDL_SetWindowTitle(window,title);}
         if(native_window_prepare(window)) goto sdl_error;
         if(aspect_screen) {
             display=SDL_GetDisplayForWindow(window);
@@ -843,10 +836,6 @@ int main(int argc,char **argv) {
                 }
                 const int handled=native_window_event(window,&event);
                 if(handled<0) goto sdl_error;
-                if(native_model_viewer_active() && event.type==SDL_EVENT_KEY_DOWN && native_model_viewer_key(event.key.key)) {
-                    char title[200];native_model_viewer_title(title,sizeof title);SDL_SetWindowTitle(window,title);
-                    continue;
-                }
                 if(!handled && !native_host_event(game,&event,recorded_input_only)) running=0;
             }
             if(native_sdl_gamepad_poll(&controller,game,SDL_GetTicks())) goto sdl_error;

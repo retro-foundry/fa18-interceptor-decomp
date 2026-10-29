@@ -42,15 +42,27 @@ A model is a self-contained block (the "parameters") that `draw_model` interpret
 - `visible_count` is read by no routine seen so far.
 
 ## Seeing the models
-`fa18_native --model-viewer INDEX[,DISTANCE[,SHIFT[,YAW,PITCH,ROLL]]]` (host builds; `diagnostics/model_viewer.c`) draws one
-model descriptor alone on a black background with the real renderer. INDEX is 0-133 (-1: background only), DISTANCE the zoom
-in view units (default 40), SHIFT the placement's scale shift, YAW/PITCH/ROLL degrees about the world axes.
-In a window: `[` `]` or PageUp/PageDown change the model, `+` `-` zoom, arrows turn (yaw, pitch), `,` `.` roll, `S` the shift, `R`
-resets; the title shows the state.
+`fa18_model_viewer [INDEX[,DISTANCE[,SHIFT[,YAW,PITCH,ROLL]]]]` (host builds; `src/model_viewer_main.c`, `diagnostics/model_viewer.c`) is
+a separate executable that draws one model descriptor alone on a black background with the real renderer. INDEX is 0-133
+(-1: background only), DISTANCE the zoom in view units (default 40), SHIFT the placement's scale shift, YAW/PITCH/ROLL degrees
+about the world axes. `--adf` and `--save-dir` are as for `fa18_native`; `--ppm PATH` writes the first frame without a window.
+Navigation follows Blender's viewport: middle button drag orbits (turntable: yaw about the vertical, pitch about the screen's
+horizontal), with Shift pans, with Ctrl zooms; the left button does the same (Blender's Alt+left emulation is often taken by the window manager); the wheel zooms, with Ctrl
+or Shift it pans sideways or up and down. Numpad 1/3/7 are the front, right and top views and with Ctrl the opposite ones (axis views
+of the viewer's own frame, not of each model's nose: the unturned model is "front"); numpad 4/6/8/2 orbit by 15 degrees and with Ctrl
+pan; numpad 9 flips to the opposite side; numpad +/- zoom; Home or numpad . frames the model again (pan and zoom reset, the turn
+stays). Not in Blender: `[` `]` or PageUp/PageDown change the model, `,` `.` roll, `S` steps the scale shift, Esc quits. The title
+shows the state. Pan is in view units (PANX,PANY in the command line spec); the pan scale was measured against the picture (a view unit moves a model 160/distance picture pixels
+across, 1.6 times fewer up). `fa18_native` has no viewer option.
 
-The renderer needs a running scene for its state, so the viewer starts the demo's carrier scene and, after the scene's own models
-and followups of each frame (game state is unchanged), clears the draw page's 3D rows to black and draws its descriptor from a
-placement of its own with the view matrix times the chosen rotation. The first frames are the intro (scene frames start after
-about 280 frames). Aircraft (draw flag 1) take their position from the scene's control record, so only zoom and rotation move
-them. 79 of the 134 descriptors draw; 17-25, 27-29, 31-33, 38, 43-47, 55-57, 59-60, 66-85, 87-88 and 91-97 draw nothing here
-(ground strips and terrain pieces that need the terrain pass or a ground plane this scene does not give them).
+No scene, demo or game loop runs. After the game data is loaded, each frame sets the renderer's state directly
+(`native_model_viewer_prepare`): the flight palette (the first row of `fade_palettes`, as the viewport loads it), the player's record as
+the script record, the view matrix as the identity (256 = 1.0), the observer, target point and position level at the origin and no pan
+or rotation. It then selects the draw page, clears the 3D rows (`native_scene_draw_viewer`: list reset and display planes only, no
+records, terrain or HUD) and draws its descriptor from a placement of its own with the view matrix times the chosen rotation.
+Aircraft (draw flag 1) take their pose from the player's record. Descriptors 16-20 and any
+other without a placement routine are skipped (the renderer aborts on them). The state was found by overlaying a carrier-scene
+snapshot on a freshly loaded game and reducing the overlay until the picture stayed identical: it came down to the palette, the script
+record, pan/rotate, the observer and position level, and a few words of the player's record.
+At distance 40 and shift 0, 58 of the 134 descriptors draw; others need a different distance or shift, and the ground strips and
+terrain pieces need the terrain pass or a ground plane that is not drawn here.
