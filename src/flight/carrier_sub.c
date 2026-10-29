@@ -114,7 +114,9 @@ void native_carrier_sub_draw(const NativeFrontend *game) {
         if(age<0) continue;
         start+=age/(18*256)*(18*256);age%=18*256;
         if(start>65*256 || age>14*256) continue;
-        int32_t local[3]={(int32_t)((bits>>8)%181)-90,50,(int32_t)((bits>>17)%1201)-600};
+        /* Each burst starts on the hull at its emission time. Already
+         * emitted sparks keep their ballistic motion as the hull descends. */
+        int32_t local[3]={(int32_t)((bits>>8)%181)-90,50-start*6/256,(int32_t)((bits>>17)%1201)-600};
         int32_t velocity[3]={(int32_t)((bits>>3)%41)-20,30+(int32_t)((bits>>12)%35),(int32_t)((bits>>22)%41)-20};
         int16_t ends[2][2];int visible=1;
         for(unsigned end=0;end<2;++end) {
@@ -125,6 +127,7 @@ void native_carrier_sub_draw(const NativeFrontend *game) {
                 for(unsigned k=0;k<3;++k) value+=rotation.m[axis][k]*offset[k];
                 point[axis]=(state->position[axis]>>8)+(value>>14);
             }
+            if(point[1]<0) {visible=0;break;}
             if(!project_spark(point,ends[end])) {visible=0;break;}
         }
         if(visible) {

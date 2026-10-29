@@ -68,3 +68,23 @@ The pilot directory needs the corresponding retained qualification's initial
 playable game requires actual weapon contacts. Browser execution and physical
 Amiga hardware were not newly qualified for this effect. No full suite or CI
 workflow was run.
+
+## Rendered sinking preview
+
+The visual follow-up corrected the original effect insertion point:
+`UPDATE_DISPLAY_END` is an alternate buffer return, not completion of an
+ordinary world draw. The shared scene wrapper now submits sparks after every
+successful world pass, before canvas unbinding, and skips terrain-only passes.
+The regression also compares ordinary world output with/without the effect,
+so a manually invoked particle-only draw cannot qualify that integration.
+Each burst starts at the hull's height at emission time; its subsequent
+ballistic motion is independent, and underwater sparks are hidden.
+
+The hull-contact diagnostic optionally captures 157 rendered frames at 12 Hz
+from a fixed side camera. It uses the real damage, sinking and world renderer;
+the camera and projectile contact are controlled diagnostic inputs.
+
+```console
+<carrier-sub-test> local/media/fa18.adf <scratch-pilot-directory> <existing-output-directory>/frame
+ffmpeg -framerate 12 -i <output-directory>/frame-%03d.ppm -c:v libx264 -pix_fmt yuv420p <output-directory>/sinking.mp4
+```

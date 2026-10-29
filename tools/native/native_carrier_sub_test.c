@@ -31,9 +31,19 @@ static DynamicsState collision(void *context,enum DynamicsChild child,DynamicsSt
         motion.root,motion.record,(uint8_t *)(uintptr_t)motion.ref_x,motion.scene,motion.table,(PlacementEntry *)motion.face,motion.child_equal};
 }
 
+static void preview_frame(const NativeFrontend *game,const NativeWidescreen *wide,const char *prefix,unsigned frame) {
+    char path[4096];snprintf(path,sizeof path,"%s-%03u.ppm",prefix,frame);
+    FILE *image=fopen(path,"wb");assert(image);fprintf(image,"P6\n%u %u\n255\n",wide->width,NATIVE_WIDE_HEIGHT);
+    for(unsigned i=0;i<wide->width*NATIVE_WIDE_HEIGHT;++i) {
+        unsigned colour=game->palette[wide->indices[i]&15];
+        fputc(((colour>>8)&15)*17,image);fputc(((colour>>4)&15)*17,image);fputc((colour&15)*17,image);
+    }
+    assert(!fclose(image));
+}
+
 int main(int argc,char **argv) {
     setbuf(stdout,NULL);
-    assert(argc==3);
+    assert(argc==3 || argc==4);
     NativeFrontend *game=calloc(1,sizeof *game);assert(game);char error[256];
     assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
     native_frontend_start_demo(game);
@@ -68,6 +78,25 @@ int main(int argc,char **argv) {
         assert(game->carrier_sub.hits==i && game->carrier_sub.sinking==(i==3));
     }
     puts("Original hull geometry accepts three cannon contacts; vanilla remains immune");
+    if(argc==4) {
+        NativeSimulationTime time;native_simulation_time_init(&time,60);
+        NativeSimulationTime *old_time=native_simulation_time_bind(&time);
+        native_record_pose_position(player,sub->position[0]-2000*256,220*256,sub->position[2]);
+        set_record_orientation(player,0,21600,0);
+        native_game_image.post_input_event=0;
+        native_simulation_time_step(&time);native_carrier_sub_step();
+        for(unsigned i=0;i<3;++i) assert(native_flight_draw_canvas(game,wide)==NATIVE_FLIGHT_COMPLETE);
+        for(unsigned frame=0;frame<=156;++frame) {
+            if(frame) for(unsigned step=0;step<5;++step) {
+                native_simulation_time_step(&time);native_carrier_sub_step();
+            }
+            assert(native_flight_draw_canvas(game,wide)==NATIVE_FLIGHT_COMPLETE);
+            if(frame%25==0) printf("preview frame=%u age=%u sinking=%u height=%d\n",frame,game->carrier_sub.age,game->carrier_sub.sinking,sub->position[1]);
+            preview_frame(game,wide,argv[3],frame);
+        }
+        native_simulation_time_bind(old_time);native_carrier_sub_bind(previous);
+        free(wide);native_frontend_close(game);free(game);return 0;
+    }
     native_carrier_sub_reset();
     ControlRecord *missile=&native_game_image.control[1];
     memset(missile,0,sizeof *missile);missile->head=0x1048;
@@ -97,6 +126,16 @@ int main(int argc,char **argv) {
     }
     assert(!fclose(image));free(before);
     missile->head=0;native_game_image.script_record=0;native_game_image.stream_mode=0;
+    game->carrier_sub.sinking=0;
+    for(unsigned i=0;i<3;++i) assert(native_flight_draw_canvas(game,wide)==NATIVE_FLIGHT_COMPLETE);
+    before=malloc((size_t)wide->width*NATIVE_WIDE_HEIGHT);assert(before);
+    memcpy(before,wide->indices,(size_t)wide->width*NATIVE_WIDE_HEIGHT);
+    game->carrier_sub=effect;
+    assert(native_flight_draw_canvas(game,wide)==NATIVE_FLIGHT_COMPLETE);
+    changed=0;
+    for(unsigned i=0;i<wide->width*NATIVE_WIDE_HEIGHT;++i) changed+=before[i]!=wide->indices[i];
+    assert(changed>50);free(before);
+    printf("Ordinary world pass draws %u spark pixels without a manual effect call\n",changed);
     NativePresentation *presentation=malloc(sizeof *presentation);assert(presentation);
     NativeFrontend *saved=malloc(sizeof *saved);struct GameImage *saved_image=malloc(sizeof *saved_image);
     assert(saved && saved_image);native_presentation_init(presentation);
