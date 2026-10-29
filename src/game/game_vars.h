@@ -334,7 +334,7 @@ typedef struct GAME_PACKED GameImage {
     int16_t matrix_angle_table_coarse[255]; /* $C3E3E8 */
     uint8_t matrix_angle_table_coarse_01FE[2];
     int16_t sine_table[908]; /* $C3E5E8 */
-    uint8_t menu_available_codes[10]; /* $C3ED00 */
+    uint16_t menu_available_codes[5]; /* $C3ED00: native words for the F2-F6 selectors */
     int16_t message_directory[110]; /* +ED0A */
     int16_t menu_selector_directory[37]; /* +EDE6: signed relative words in C24FA4 */
     /* The message texts the sequencer plays (game/main_loop_control_messages.c): per message a row byte and a signed column byte, then

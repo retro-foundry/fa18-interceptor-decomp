@@ -27,6 +27,10 @@ int main(void) {
     assert(bytes[102]==0x70 && bytes[103]==0x7d);
     assert(native_lockstep_copy_dump(pointer,RECORDER_START-0xc00000u,4));
     assert(!memcmp(pointer,"\0\2\0\0",4));
+    uint8_t menu[12];
+    const uint8_t selectors[]={0,'M',0,'N',0,'O',0,'P',0,'Q',4,0x24};
+    assert(native_lockstep_copy_dump(menu,0x3ed00,sizeof menu));
+    assert(!memcmp(menu,selectors,sizeof selectors));
     FILE *file=tmpfile();assert(file);control_record_trace_hex(file,r);rewind(file);
     assert(fgetc(file)=='"');
     for(unsigned i=0;i<sizeof bytes;++i) {unsigned value;assert(fscanf(file,"%2x",&value)==1 && value==bytes[i]);}

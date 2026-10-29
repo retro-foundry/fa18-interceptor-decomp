@@ -1,0 +1,545 @@
+{
+  "native": [
+    {
+      "case": "unlocked-vanilla",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "stats": {
+        "simulation_hz": 7.201322056965101,
+        "simulation_us": 0,
+        "interpolation_enabled": false,
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6564,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12359,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3141,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635358,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "config_unchanged": true
+    },
+    {
+      "case": "unlocked-enhanced",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6564,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12359,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3142,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635361,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "config_unchanged": true
+    },
+    {
+      "case": "complete-tour-vanilla",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "fd5325b2f1262dca81e91d167fae41c46db4405773b223dfd191997721eabdc6",
+      "stats": {
+        "simulation_hz": 7.201322056965101,
+        "simulation_us": 0,
+        "interpolation_enabled": false,
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6588,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12362,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3166,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635352,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "config_unchanged": true
+    },
+    {
+      "case": "complete-tour-enhanced",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "fd5325b2f1262dca81e91d167fae41c46db4405773b223dfd191997721eabdc6",
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6588,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12362,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3167,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635354,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f1",
+      "mode": 3,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f2",
+      "mode": 4,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f3",
+      "mode": 5,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f4",
+      "mode": 6,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f5",
+      "mode": 7,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    },
+    {
+      "case": "key-f6",
+      "mode": 8,
+      "screen": "scene-setup",
+      "config_unchanged": true
+    }
+  ],
+  "browser": [
+    {
+      "case": "unlocked",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6564,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12359,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3142,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635361,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "errors": [],
+      "config_unchanged": true,
+      "local_storage_unchanged": true
+    },
+    {
+      "case": "complete-tour",
+      "rows": [
+        498,
+        541,
+        468,
+        523,
+        596,
+        382
+      ],
+      "ppm_sha256": "fd5325b2f1262dca81e91d167fae41c46db4405773b223dfd191997721eabdc6",
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 6000,
+        "screen": "missions",
+        "mode": 0,
+        "glyphs": 6588,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 0,
+        "scene_selected": false,
+        "stage": "C0FCB4",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 0,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 0,
+        "input_events": 0,
+        "input_queued": 0,
+        "update_iterations": 21152,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6000,
+        "voice_publications": 12362,
+        "voice_levels": [
+          [
+            358,
+            31
+          ],
+          [
+            358,
+            31
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3167,
+        "sample_frames": 5760000,
+        "nonzero_sample_frames": 5635354,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "errors": [],
+      "config_unchanged": true,
+      "local_storage_unchanged": true
+    }
+  ],
+  "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+  "web_sha256": {
+    "fa18.html": "5308654139dd3b18de0c1b76044167d4eec396983c2e27049bc3c14cf57b0035",
+    "fa18.js": "790028a0e149541dcb7b21f110bd9490d16319ace3ef8b7b06e5e2dd69d0623a",
+    "fa18.wasm": "d81a6fccc73f3e31243888c0717b6ba705290bea2202702cb4af4a5b96f3e166"
+  },
+  "date": "2026-10-29",
+  "scope": "C1017E menu labels and selection; no new full-flight qualification",
+  "focused_tests": [
+    "fa18_native_menu_available: all 64 availability masks",
+    "fa18_native_diagnostic_image: original selector bytes"
+  ],
+  "source_sha256": {
+    "src/menu/menu_available.c": "0529e20d71897a6b5aaa630e9fefb6ac45faba29830b99f0ab31d20e1de45568",
+    "src/game/game_vars.h": "83daae33d103dab393bbf95147e696c767bda1f3098934386be78e383c13301c",
+    "src/data/game_data.c": "62ec3ea69b53910e1f4e901651ce77ecc9962ecfa515d34356e41a5706a0e47c",
+    "src/diagnostics/game_data_layout.c": "918b6f74e219c3abf90af238e35270742d9afd0a192a2319b51746aa9f939526"
+  },
+  "local_evidence": "build/mission-menu-labels",
+  "amiga_build": {
+    "target": "m68k-amigaos-68040-softfloat-rtg",
+    "executable_sha256": "fb701f75a1cd600ccad79d1ac94a61e62146e7db1f33cc8f9f34c421b3e1f065",
+    "sources": 195,
+    "compiler": "15.2.0",
+    "arithmetic": {
+      "objects_checked": 13,
+      "software_64_bit_references": [],
+      "double_precision_library_references": [],
+      "game_integer_bits": 32,
+      "simulation_scale_table_bytes": 24576,
+      "reciprocal_table_bytes": 262144,
+      "reciprocal_table_memory": "constant CPU data; no Chip allocation",
+      "simulation_scale_runtime_divisions": 0,
+      "ground_fog_divisions_per_altitude_change": 6
+    },
+    "build_report_sha256": "e1954ba07f455e8cf98488604686a934201ded96d8834e75028329b04e561083"
+  }
+}

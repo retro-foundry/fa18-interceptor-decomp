@@ -21,6 +21,8 @@ retain their recorded revisions; they do not qualify the newly merged core.
 The [mission regression repair](docs/mission-regression.md) records the fixes
 and successful complete flights for all six missions at both 50 and 60 Hz,
 including saves, callbacks, playable replay and next-mission selection.
+The [mission-menu label repair](docs/mission-menu-labels.md) restores the
+unlocked F2–F6 labels while preserving mission selection and saved progress.
 
 The recommended way to build on Linux is the nix flake, which supplies the
 compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix)).
