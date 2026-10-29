@@ -27,7 +27,8 @@ compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix
 Without nix you need CMake, a C11 compiler, Git, Python 3.10 or newer and SDL3
 3.2 or newer. SDL3 is never downloaded: an installed copy is found automatically,
 otherwise set `FA18_SDL3_SOURCE_DIR` (CMake or environment variable) to an SDL3
-source tree. Windows builds use the script below with LLVM and the Visual Studio x86 SDK.
+source tree. Windows supports MSVC directly through Visual Studio, or the optional
+LLVM build script below.
 
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
@@ -46,7 +47,31 @@ nix build .#native
 result/bin/fa18_native --adf local/media/fa18.adf
 ```
 
-On Windows, or on Linux without nix:
+For Visual Studio 2022, install the Desktop development with C++ workload and
+CMake 3.21 or newer. From this repository's root, generate and build the Win32
+solution with MSVC:
+
+```powershell
+cmake --preset windows-msvc-win32
+cmake --build --preset windows-msvc-debug
+cmake --build --preset windows-msvc-release
+```
+
+If SDL3 is not installed, add `-DFA18_SDL3_SOURCE_DIR=C:/dependencies/SDL3`
+to the configure command. Open `build/native-vs32-msvc/fa18_interceptor.sln`
+in Visual Studio, select **Win32** and **Debug** or **Release**, and set
+`fa18_native` as the startup project. F5 uses the repository root as its working
+directory, so it finds `local/media/fa18.adf`. Executables are under
+`build/native-vs32-msvc/native/Debug` and `native/Release`.
+An older x64 solution in `build/native-cmake` cannot be retargeted in place;
+open the new Win32 solution. No LLVM toolset is needed for this route.
+
+MSVC 19.44 Win32 Debug and Release were checked on 2026-10-29. Each matched
+the validated desktop executable's normalized aircraft records and rendered
+image after 1,750 demo ticks at both 50 and 60 Hz. The diagnostic-image,
+region-dispatch and voice-program tests also passed under MSVC Debug.
+
+For the optional LLVM script on Windows, or on Linux without nix:
 
 ```powershell
 python scripts/build_native.py

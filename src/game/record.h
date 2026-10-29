@@ -36,9 +36,12 @@
 #else
 #define GAME_PACKED
 #endif
-/* Scope vbcc's documented packing pragma to record declarations. Restore it
+/* Scope compiler packing pragmas to record declarations. Restore alignment
  * before including AmigaOS structures, whose ABI needs its normal alignment. */
-#if defined(__VBCC__)
+#if defined(_MSC_VER) && !defined(__clang__)
+#define GAME_PACK_BEGIN __pragma(pack(push,1))
+#define GAME_PACK_END __pragma(pack(pop))
+#elif defined(__VBCC__)
 #define GAME_PACK_BEGIN _Pragma("pack(push,1)")
 #define GAME_PACK_END _Pragma("pack(pop)")
 #else
@@ -46,7 +49,7 @@
 #define GAME_PACK_END
 #endif
 /* A word view of a long's first half: the 68000 holds the high half first, so on a little-endian target it follows the low half. */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
 #define GAME_HIGH_WORD(type, name) struct GAME_PACKED { uint16_t name##_low; type name; }
 #else
 #define GAME_HIGH_WORD(type, name) type name
@@ -54,7 +57,7 @@
 
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 /* Offsets are the 68000 layout (32-bit pointers); a host with wider pointers lays structs out differently. */
-#if defined(__m68k__) || defined(__M68K__) || __SIZEOF_POINTER__ == 4
+#if defined(__m68k__) || defined(__M68K__) || __SIZEOF_POINTER__ == 4 || (defined(_MSC_VER) && !defined(_WIN64))
 #define GAME_STATIC_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]
 #else
 #define GAME_STATIC_CHECK(name, condition) typedef char name[1]
@@ -62,7 +65,7 @@
 #define GAME_RECORD_SIZE(T, bytes) \
     GAME_STATIC_CHECK(T##_size_check, sizeof(T) == (bytes))
 /* Field offsets are the 68000's, where a word view of a long's half is at its big-endian position. */
-#if (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__) || defined(__M68K__)
+#if GAME_BIG_ENDIAN
 #define GAME_FIELD_AT(T, field, member, bytes) \
     GAME_STATIC_CHECK(T##_##field##_check, offsetof(T, member) == (bytes))
 #define GAME_ELEMENT_AT(T, field, member, index, bytes) \

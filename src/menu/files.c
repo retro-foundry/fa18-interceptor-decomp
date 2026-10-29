@@ -48,7 +48,7 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
         uint8_t *const info=native_storage_range((uint32_t)(uintptr_t)native_game_image.mode_file_info_pointer,36);
         const int filled=amiga_host_info(host,calls->lock,info,36);
         /* The InfoData longs are the host layer's big-endian bytes; the game reads them as longs. */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
         if(filled) for(unsigned i=0;i<36;i+=4) {uint8_t t=info[i];info[i]=info[i+3];info[i+3]=t;t=info[i+1];info[i+1]=info[i+2];info[i+2]=t;}
 #endif
         return filled?-1:0;

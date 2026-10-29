@@ -48,7 +48,7 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
             /* Recorder words are converted once to native values at load.
              * Identify the same original byte stream on either endian. */
             uint8_t byte=starts[lane][i];
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
             if(lane) byte=starts[lane][i^1u];
 #endif
             fingerprint=(fingerprint^byte)*16777619u;

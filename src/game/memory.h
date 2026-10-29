@@ -10,6 +10,7 @@
  * original's code addresses (`fnaddr`) are only compared. */
 
 #include <stdint.h>
+#include "game/byte_order.h"
 #include "game/storage.h"
 
 typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */

@@ -45,7 +45,7 @@ GAME_FIELD_AT(PlayerLog, crashes, crashes, 0x46);
 GAME_FIELD_AT(PlayerLog, unused_4A, unused_4A, 0x4A);
 
 static inline void native_player_log_swap(uint8_t *log) {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     unsigned i;
     uint8_t t;
     for(i=0;i<6;i+=2) { t=log[i]; log[i]=log[i+1]; log[i+1]=t; }

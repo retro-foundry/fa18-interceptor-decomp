@@ -13,7 +13,9 @@ endif()
 # The game's data (src/data/game_data.c) and structure layouts are the 68000's, with 32-bit pointers.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "This build needs 32-bit pointers. On Linux configure with -DCMAKE_C_FLAGS=-m32 "
-        "(scripts/build_native.py does this); on Windows use a Win32 generator (-A Win32).")
+        "(scripts/build_native.py does this); on Windows use a Win32 generator (-A Win32). "
+        "For Visual Studio/MSVC use: cmake --preset windows-msvc-win32. "
+        "An existing x64 cache cannot be retargeted in place.")
 endif()
 # Keep the Linux executable layout stable for retained diagnostic recordings.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

@@ -285,7 +285,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         size_t limit=(size_t)native_game_image.recorder_size*(buffer?4u:1u);
         memcpy(((buffer) ? native_game_image.recorder_words : native_game_image.recorder_start),
             bytes,size<limit?size:limit);
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
         /* textctl is a stream of big-endian words; the game reads them as 16-bit values of the target. */
         if(buffer) for(uint8_t *at=native_game_image.recorder_words,*end=at+(size<limit?size:limit)-1;at<end;at+=2) {const uint8_t high=at[0];at[0]=at[1];at[1]=high;}
 #endif

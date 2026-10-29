@@ -39,14 +39,14 @@ GAME_RECORD_SIZE(Matrix3, 0x12);
  * their offset as name. */
 typedef struct GAME_PACKED ControlRecord {
     /* The two words are the halves of one long (head high); the host keeps that long's value, so the words swap places there. */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     uint16_t f02w; /* state word (high byte, low byte) */
     uint16_t head; /* the model index / flags word (high byte, low byte) */
 #else
     uint16_t head; /* +00: the model index / flags word (high byte, low byte) */
     uint16_t f02w; /* +02: state word (high byte, low byte) */
 #endif
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     uint8_t kind;
     uint8_t state;
     uint16_t cell_z;
@@ -57,7 +57,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t cell_x; /* +06 */
     uint16_t cell_z; /* +08 */
 #endif
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     int16_t x_fraction;
     uint8_t region_square; /* the square of the cell in its region (15: refresh) */
     uint8_t cell_square;

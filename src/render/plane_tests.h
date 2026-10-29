@@ -17,7 +17,7 @@
  * ending long either way ($C27456). */
 /* A list's end: a negative first word on the 68000, where a face pointer's high half comes first; with native
  * little-endian longs the pointers' first word is their low half, so the end is the word of ones itself. */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
 #define FACE_LIST_END(at) (*(const uint16_t *)(at) == 0xFFFFu)
 #else
 #define FACE_LIST_END(at) (*(const GameWord *)(at) < 0)

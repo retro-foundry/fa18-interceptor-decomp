@@ -27,7 +27,7 @@ static void record_prefix(uint8_t copy[14],const ControlRecord *record) {
     original_word(copy+12,(uint16_t)record->x_fraction);
 }
 static void original_leaves(uint8_t *copy,uint32_t offset,uint32_t length) {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     for (uint32_t r = 0; r < native_game_leaf_run_count; ++r) {
         const uint32_t first = native_game_leaf_runs[r][0], size = native_game_leaf_runs[r][1], count = native_game_leaf_runs[r][2];
         if(first>=offset+length || first+size*count<=offset) continue;
@@ -76,7 +76,7 @@ int native_lockstep_write_dump(const char *path, uint32_t offset, uint32_t lengt
 void native_lockstep_inject(uint32_t offset, const uint8_t *bytes, uint32_t length) {
     if (offset > 0x80000u || length > 0x80000u - offset) return;
     memcpy((uint8_t *)&native_game_image + offset, bytes, length);
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#if GAME_LITTLE_ENDIAN
     for (uint32_t r = 0; r < native_game_leaf_run_count; ++r) {
         const uint32_t first = native_game_leaf_runs[r][0], size = native_game_leaf_runs[r][1], count = native_game_leaf_runs[r][2];
         for (uint32_t i = 0; i < count; ++i) {
