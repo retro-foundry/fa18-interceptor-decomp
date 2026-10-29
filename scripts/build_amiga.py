@@ -16,7 +16,7 @@ from amiga_fast_ram import linker_config, audit as audit_fast_ram
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-AMIGA_RTG_VERSION = '0.9.2'
+AMIGA_RTG_VERSION = '0.9.3'
 AMIGA_TARGETS = {
     'rtg': {'cpu': '68020', 'label': 'RTG'},
     'aga060': {'cpu': '68060', 'label': 'AGA-060', 'define': 'FA18_AMIGA_AGA060',
@@ -139,7 +139,7 @@ def main(backend="rtg"):
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
     if not aga:
         parser.add_argument('--cpu', choices=('68020', '68040', '68060'), default=cpu,
-                            help='RTG CPU target; 040 selects30Hz with60Hz RTG;060 selects PAL50/NTSC60Hz')
+                            help='RTG CPU target; 040/060 select 30 Hz with a 60 Hz RTG screen mode')
         parser.add_argument('--benchmark', action='store_true',
                             help='Also build the deterministic indexed-renderer benchmark')
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
@@ -475,9 +475,9 @@ def main(backend="rtg"):
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
-                        'presentation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
-                        'service_hz': {'pal':50,'ntsc':60} if aga or cpu=='68060' else 60,
-                        'simulation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
+                        'presentation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu in ('68040','68060') else 60,
+                        'service_hz': {'pal':50,'ntsc':60} if aga else 60,
+                        'simulation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu in ('68040','68060') else 60,
                         'pal_services_hz': 50, 'audio_timing_hz': 50,
                         'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},

@@ -13,10 +13,11 @@ frontend/indexed-buffer copies previously made for interpolated images.
 Desktop/browser use 60 Hz physics with interpolation; Amiga uses the rates
 below without interpolation. See [the shared timing contract](timing.md).
 
-The 040 builds select **25 Hz flight simulation and presentation on PAL AGA**,
+The 040 and 060 builds select **25 Hz flight simulation and presentation on PAL AGA**,
 and **30 Hz on NTSC AGA or 60 Hz RTG screen modes**.
-The 060 RTG/AGA builds select **50 Hz PAL or 60 Hz NTSC**. The legacy 020 RTG
-build retains 60 Hz. Input/service scheduling runs at 50/60 Hz independently;
+Release 0.9.3 applies this policy to 060 as well as 040; RTG uses its 60 Hz
+screen/service clock even on a PAL chipset. The legacy 020 RTG build retains
+60 Hz. Input/service scheduling runs at 50/60 Hz independently;
 PAL services and Paula keep their 50 Hz owners. The service clock is never
 lowered to 25/30 Hz: its single PAL-due flag cannot represent multiple PAL ticks.
 `native_frontend_service()` skips only a flight update that is not yet due.

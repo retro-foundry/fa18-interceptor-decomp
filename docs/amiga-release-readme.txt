@@ -42,14 +42,18 @@ the Paula pool and Workbench resources. An RTG driver is not needed for AGA.
 
 TIMING
 
-040: PAL AGA uses 25 Hz; NTSC AGA uses 30 Hz; RTG uses 30 Hz with a 60 Hz mode.
-060: PAL uses 50 Hz; NTSC uses 60 Hz.
+040 and 060: PAL AGA uses 25 Hz; NTSC AGA uses 30 Hz.
+RTG/040 and RTG/060 use 30 Hz with a 60 Hz screen mode, including on PAL systems.
 The legacy 68020 RTG executable uses 60 Hz.
 PAL game services and Paula music keep their independent 50 Hz clock.
 These are simulation/display targets; physical accelerator frame rates depend
 on the machine and scene. Amiga rendering uses live frames without interpolation.
 
 THIS RELEASE
+
+All five variants use the current typed game core with unprofiled GCC/LTO.
+Includes the latest mission/runtime fixes and selectable-mission word table
+repair. Shared submarine-effect code builds without wide-arithmetic CRT helpers.
 
 Security clearance displays SECURITY CLEARANCE GRANTED and continues
 automatically. No countercode or extra Return press is required.
@@ -60,7 +64,8 @@ for each executable are listed in Manifest.json.
 The typed reconstruction includes target layout/clock fixes and Fast RAM
 placement/sorting fixes. Unprofiled GCC/LTO is the recommended compiler mode.
 Recorded WinUAE results: RTG-040 about 29.5 fresh frames/s, RTG-060 36-37,
-AGA 22-23. The 060's 50/60 Hz targets are not attained in those configurations.
+AGA 22-23. Those 060 figures used its previous 50/60 Hz policy, not this
+release's 25/30 Hz policy, and are not new release throughput measurements.
 Fog remains CPU-heavy and is off by default.
 Mission, demo, display, audio, input and save qualification is documented in
 the source repository. Physical accelerator throughput still needs testing.

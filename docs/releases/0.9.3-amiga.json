@@ -1,0 +1,507 @@
+{
+  "version": "0.9.3",
+  "date": "2026-10-29",
+  "base_commit": "e77d2084aa307dec013a041cb7fe09b4752642a8",
+  "archive": "FA18-0.9.3-retrofoundry.zip",
+  "archive_sha256": "fc3cfab95303d3e1707bc601b30bfeec13b5ab8d7fd86476ab92dd6dd3a4d54f",
+  "archive_bytes": 4016885,
+  "package": {
+    "version": "0.9.3",
+    "game_media_included": true,
+    "game_media": {
+      "file": "fa18.adf",
+      "bytes": 901120,
+      "sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+    },
+    "builds": [
+      {
+        "executable": "FA18-RTG-0.9.3",
+        "cpu": "68020",
+        "display": "rtg",
+        "sha256": "dc28267200bcb58af198b2c73285a449ef7ad87d6ab59f91cda46e1e9181bdd9",
+        "bytes": 1642192,
+        "core_compiler": "GCC with LTO",
+        "simulation_hz": 60,
+        "fast_ram": {
+          "segments": [
+            {
+              "bytes": 1044352,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2719400
+        },
+        "arithmetic": {
+          "objects_checked": 13,
+          "software_64_bit_references": [],
+          "double_precision_library_references": [],
+          "game_integer_bits": 32
+        }
+      },
+      {
+        "executable": "FA18-RTG-040-0.9.3",
+        "cpu": "68040",
+        "display": "rtg",
+        "sha256": "fb701f75a1cd600ccad79d1ac94a61e62146e7db1f33cc8f9f34c421b3e1f065",
+        "bytes": 1644904,
+        "core_compiler": "GCC with LTO",
+        "simulation_hz": 30,
+        "fast_ram": {
+          "segments": [
+            {
+              "bytes": 1046308,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2721356
+        },
+        "arithmetic": {
+          "objects_checked": 13,
+          "software_64_bit_references": [],
+          "double_precision_library_references": [],
+          "game_integer_bits": 32
+        }
+      },
+      {
+        "executable": "FA18-RTG-060-0.9.3",
+        "cpu": "68060",
+        "display": "rtg",
+        "sha256": "bdbfdb1760cba8c23f93dc6e8cc64410f72223c7a3b729afa20a1c3b75b09386",
+        "bytes": 1635340,
+        "core_compiler": "GCC with LTO",
+        "simulation_hz": 30,
+        "fast_ram": {
+          "segments": [
+            {
+              "bytes": 1037064,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200460,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2712112
+        },
+        "arithmetic": {
+          "objects_checked": 13,
+          "software_64_bit_references": [],
+          "double_precision_library_references": [],
+          "game_integer_bits": 32
+        }
+      },
+      {
+        "executable": "FA18-AGA-040-0.9.3",
+        "cpu": "68040",
+        "display": "aga040",
+        "sha256": "b4dbbe29e623d7386643afe4953627a0aa3f820446a142a0f47e3fd4e7a0da18",
+        "bytes": 1642484,
+        "core_compiler": "GCC with LTO",
+        "simulation_hz": {
+          "pal": 25,
+          "ntsc": 30
+        },
+        "fast_ram": {
+          "segments": [
+            {
+              "bytes": 1043900,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200456,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 8,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2718952
+        },
+        "arithmetic": {
+          "objects_checked": 17,
+          "software_64_bit_references": [],
+          "double_precision_library_references": [],
+          "game_integer_bits": 32
+        }
+      },
+      {
+        "executable": "FA18-AGA-060-0.9.3",
+        "cpu": "68060",
+        "display": "aga060",
+        "sha256": "ca37ab82d736f95e5593c4a89a10315582534039df56a5c4bbc0ff36f1fa19a9",
+        "bytes": 1637468,
+        "core_compiler": "GCC with LTO",
+        "simulation_hz": {
+          "pal": 25,
+          "ntsc": 30
+        },
+        "fast_ram": {
+          "segments": [
+            {
+              "bytes": 1039148,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 60,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 284,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 188232,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 524288,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 12,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 20,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 200456,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 761692,
+              "memory": "Fast"
+            },
+            {
+              "bytes": 16,
+              "memory": "Fast"
+            }
+          ],
+          "bytes": 2714208
+        },
+        "arithmetic": {
+          "objects_checked": 16,
+          "software_64_bit_references": [],
+          "double_precision_library_references": [],
+          "game_integer_bits": 32
+        }
+      }
+    ]
+  },
+  "checks": {
+    "entries": 21,
+    "file_checksums": 19,
+    "zip_integrity": true,
+    "identical_reproduction": true,
+    "filenames_at_most_30_characters": true,
+    "private_home_paths": false,
+    "empty_saves_directory": true
+  },
+  "source_hash_format": "SHA256 after C newline normalization to LF",
+  "source_sha256": {
+    "scripts/build_amiga.py": "1ba718425a16624e33a4a820a9f300c894c8b2db9e86a01ec27ab333de80831a",
+    "src/platform/amiga.h": "ac8c79a98d5cedb8f16e70a48cc1c859eb5d605b5a533319b580a92e578cd89a",
+    "src/platform/amiga_rtg.c": "37a1c40e86520f1ff16308e99e511ed572f887951bf8f76c0f4af431f99c096b"
+  },
+  "compiler": "unprofiled GCC 15.2.0 with LTO; vbcc OS/CRT boundary",
+  "focused_host_checks": [
+    "five compiled Amiga cadence policies",
+    "fa18_native_simulation_time",
+    "fa18_host_frame_pacing"
+  ],
+  "source_workbench_sha256": "db0e24b74d1dabe69f4cf0ffb51542de9965d497760d2cf61b4bb5ae7a3fe324",
+  "runtime_cases": [
+    {
+      "case": "rtg020-ntsc",
+      "cpu": "68020",
+      "display": "RTG",
+      "pal": false,
+      "expected_hz": 60,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 125,
+        "model_calls": 750,
+        "ram_sha256": "10cca07e5e84b26e122bcc68005b5b2a0a08e2bb5c1c56a377591f6bb894c5cc",
+        "bitmap_sha256": "42b1563c055a2a2a5f0e3b69ae3ffd3205943b29c3943b001d01d7e02bf13abe",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga RTG; 68020+, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 60 Hz, no interpolation; simulation 60 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 329 deadlines, 24.45 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 29420 us, RTG 3237 us\nRTG: direct indexed pages; 125 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 161 pixel transfers, 13 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 115 complete flight steps at 60 Hz; music ticks 672 at 50 Hz\nProfile per PAL game tick: frontend 31532 us, Paula controls 314 us, audio clock/requests 891 us; longest frontend step 254631 us\nActive flight: 9303988 us; 115 complete world draws; 115 world images transferred; 12.36 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x5ec4; remaining Fast 2277152, Chip 1024592 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":125,\"model_calls\":750,\"ram_sha256\":\"10cca07e5e84b26e122bcc68005b5b2a0a08e2bb5c1c56a377591f6bb894c5cc\",\"bitmap_sha256\":\"42b1563c055a2a2a5f0e3b69ae3ffd3205943b29c3943b001d01d7e02bf13abe\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "dc28267200bcb58af198b2c73285a449ef7ad87d6ab59f91cda46e1e9181bdd9",
+      "identities": {
+        "source_config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+        "derived_config_sha256": "1cbeb1127822247de33da53c92ad8d4c5a9f493d1efd8fe2402913f269077636",
+        "startup_sha256": "426f009e93edd6f1cb1a6f58a1c426b9deda05fd47932c6c649b45b5042a8fa0",
+        "disk_sha256_before_boot": "7f2f32aadb20bfc2865aa65210be5d41ff9ef339c8ef1f15926563dd2ee9ff45"
+      }
+    },
+    {
+      "case": "rtg040-ntsc",
+      "cpu": "68040",
+      "display": "RTG",
+      "pal": false,
+      "expected_hz": 30,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 68,
+        "model_calls": 408,
+        "ram_sha256": "938a9f7a7607b44b090cfbcebc550f2af8a1a66f68a081993cb10945d312f3fd",
+        "bitmap_sha256": "0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga RTG-040; 68040+, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-040 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 30 Hz, no interpolation; simulation 30 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG-040 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 182 deadlines, 29.59 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 7218 us, RTG-040 849 us\nRTG-040: direct indexed pages; 68 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 103 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 58 complete flight steps at 30 Hz; music ticks 307 at 50 Hz\nProfile per PAL game tick: frontend 4239 us, Paula controls 51 us, audio clock/requests 297 us; longest frontend step 69425 us\nActive flight: 2042825 us; 58 complete world draws; 58 world images transferred; 28.39 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x6ac4; remaining Fast 2198632, Chip 1021520 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":68,\"model_calls\":408,\"ram_sha256\":\"938a9f7a7607b44b090cfbcebc550f2af8a1a66f68a081993cb10945d312f3fd\",\"bitmap_sha256\":\"0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "fb701f75a1cd600ccad79d1ac94a61e62146e7db1f33cc8f9f34c421b3e1f065",
+      "identities": {
+        "source_config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+        "derived_config_sha256": "ecba40c178b0c3d7b47028510f8bb2492af5ac8e753976f0fbba2f34bd3a2719",
+        "startup_sha256": "d96e4c676642a645df3911b1a3be739cb9dda886c0dd645f0a9654b1d5a5af92",
+        "disk_sha256_before_boot": "4bc3b37ff88a527ba8248924cc2cc3d0645e44478ddf33536ed15a87ae982f91"
+      }
+    },
+    {
+      "case": "rtg060-pal",
+      "cpu": "68060",
+      "display": "RTG",
+      "pal": true,
+      "expected_hz": 30,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 68,
+        "model_calls": 408,
+        "ram_sha256": "550ebea256a7d512ff17fdf6596d19913266212e2f83ce94f34d27385f7e23a7",
+        "bitmap_sha256": "0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga RTG-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed RTG-060 320x200; original artwork at 1:1; direct indexed RTG\nPresentation: 30 Hz, no interpolation; simulation 30 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; RTG-060 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 182 deadlines, 29.57 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 8694 us, RTG-060 896 us\nRTG-060: direct indexed pages; 68 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 103 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 58 complete flight steps at 30 Hz; music ticks 307 at 50 Hz\nProfile per PAL game tick: frontend 5060 us, Paula controls 54 us, audio clock/requests 352 us; longest frontend step 68533 us\nActive flight: 2046822 us; 58 complete world draws; 58 world images transferred; 28.33 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x6ac4; remaining Fast 10116960, Chip 1021520 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":68,\"model_calls\":408,\"ram_sha256\":\"550ebea256a7d512ff17fdf6596d19913266212e2f83ce94f34d27385f7e23a7\",\"bitmap_sha256\":\"0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "bdbfdb1760cba8c23f93dc6e8cc64410f72223c7a3b729afa20a1c3b75b09386",
+      "identities": {
+        "source_config_sha256": "150263d1110fa74b8bddbc3771e40c1fd86e1abd979f0b254f4e6ab5ba49ca22",
+        "derived_config_sha256": "849a4b0edc2896a0f5669cc7a9d9ccef61d369626d8b988f758aaa7ddeeef0cf",
+        "startup_sha256": "ea50904363d171c9da8da8bc8ffd307279c2ef53c0a31071b7b06461677bd4aa",
+        "disk_sha256_before_boot": "4dd09a0231d3a454a67f60cd21637d2bab36b608eefa77a320611b6d63e7604f"
+      }
+    },
+    {
+      "case": "aga040-pal",
+      "cpu": "68040",
+      "display": "AGA",
+      "pal": true,
+      "expected_hz": 25,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 58,
+        "model_calls": 348,
+        "ram_sha256": "df24fb07671bac8a3e0303993763ded6113740b4164b85b57dedb1e83e57a0ff",
+        "bitmap_sha256": "0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga AGA-040; 68040+, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed AGA-040 320x200; original artwork at 1:1; Kalms C2P to double buffered AGA\nPresentation: 25 Hz, no interpolation; simulation 25 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; AGA-040 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 151 deadlines, 24.44 Hz; service steps 300; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 9114 us, AGA-040 12124 us\nAGA-040: direct indexed pages; 58 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 94 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 48 complete flight steps at 25 Hz; music ticks 307 at 50 Hz\nProfile per PAL game tick: frontend 4420 us, Paula controls 54 us, audio clock/requests 338 us; longest frontend step 77117 us\nActive flight: 1985824 us; 48 complete world draws; 48 world images transferred; 24.17 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x267bc; remaining Fast 2644008, Chip 891312 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":58,\"model_calls\":348,\"ram_sha256\":\"df24fb07671bac8a3e0303993763ded6113740b4164b85b57dedb1e83e57a0ff\",\"bitmap_sha256\":\"0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "b4dbbe29e623d7386643afe4953627a0aa3f820446a142a0f47e3fd4e7a0da18",
+      "identities": {
+        "source_config_sha256": "4c415e8ed3c5957eb4bce28708e72f070bb90f77ee7902f0ba3a202efc473b86",
+        "derived_config_sha256": "c2d9a0bc479f83467efb47fa2212bd4bc31d770c83876943e6a72e7a4ab27e30",
+        "startup_sha256": "1123b9f924c28d61ada6d717924c736013c1541c9ea6761e410dc64fea55e6d8",
+        "disk_sha256_before_boot": "54f1f6d13fbdd92eefc071440735bedffada4a5a6034ce2391b5d2cfdf79ae89"
+      }
+    },
+    {
+      "case": "aga060-pal",
+      "cpu": "68060",
+      "display": "AGA",
+      "pal": true,
+      "expected_hz": 25,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 58,
+        "model_calls": 348,
+        "ram_sha256": "2badc80574fbaace8cd9af9d4d4e55a7c9df2c74c04746c7db0be844b736227c",
+        "bitmap_sha256": "0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga AGA-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed AGA-060 320x200; original artwork at 1:1; Kalms C2P to double buffered AGA\nPresentation: 25 Hz, no interpolation; simulation 25 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; AGA-060 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 151 deadlines, 23.61 Hz; service steps 300; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 9202 us, AGA-060 15829 us\nAGA-060: direct indexed pages; 58 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 94 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 48 complete flight steps at 25 Hz; music ticks 318 at 50 Hz\nProfile per PAL game tick: frontend 4419 us, Paula controls 87 us, audio clock/requests 442 us; longest frontend step 74265 us\nActive flight: 2267218 us; 48 complete world draws; 48 world images transferred; 21.17 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x267bc; remaining Fast 10738600, Chip 891312 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":58,\"model_calls\":348,\"ram_sha256\":\"2badc80574fbaace8cd9af9d4d4e55a7c9df2c74c04746c7db0be844b736227c\",\"bitmap_sha256\":\"0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "ca37ab82d736f95e5593c4a89a10315582534039df56a5c4bbc0ff36f1fa19a9",
+      "identities": {
+        "source_config_sha256": "150263d1110fa74b8bddbc3771e40c1fd86e1abd979f0b254f4e6ab5ba49ca22",
+        "derived_config_sha256": "e1910a4980c73bcb7bfd7de89c3f9c7d3ec20a38cf25c769ed8bcc0498e66ab7",
+        "startup_sha256": "1e60eb9df5890a70955dc59b0bd9b3394d3c2b8246af8ca28264b4ae57b31fc5",
+        "disk_sha256_before_boot": "ccacbb3326fc266833085123f7f16b61c02b9d6d42a86ba13c0b444480988ff6"
+      }
+    },
+    {
+      "case": "aga060-ntsc",
+      "cpu": "68060",
+      "display": "AGA",
+      "pal": false,
+      "expected_hz": 30,
+      "return_code": 0,
+      "division_return_code": 0,
+      "result": {
+        "result": 0,
+        "ticks": 300,
+        "screen": "scene-setup",
+        "scene_frames": 68,
+        "model_calls": 408,
+        "ram_sha256": "f373d2193a7d4eea0949b51b50de5c91807529b80cef57ddeb06b33cd4add95b",
+        "bitmap_sha256": "0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa",
+        "heap_violations": 0
+      },
+      "log": "F/A-18 Interceptor native Amiga AGA-060; 68060, no FPU required; SDL/CPU emulation: none\nStartup ready; game 778500 bytes; indexed AGA-060 320x200; original artwork at 1:1; Kalms C2P to double buffered AGA\nPresentation: 30 Hz, no interpolation; simulation 30 Hz; PAL services/audio 50 Hz; fog canvas 533806 bytes; AGA-060 256 colours\nStarting demo; audio Paula/audio.device\nCPU memory: code 505, globals 505, stack 505, assets 505, heap 505, indexed pages 505; Fast RAM required\nPresentation completed: 180 deadlines, 26.14 Hz; service steps 360; game ticks 300; interpolation disabled\nFog: off; 0 atmosphere images; indexed palette 256 entries\nMean presentation cost: game services/scene/HUD 9057 us, AGA-060 14988 us\nAGA-060: direct indexed pages; 68 world draws; renderer bitplane accesses 0; page owner 256106 bytes\nDisplay work: 102 pixel transfers, 14 palette loads, 1 bitmap publications; unchanged images retain the displayed bitmap\nSimulation: 58 complete flight steps at 30 Hz; music ticks 342 at 50 Hz\nProfile per PAL game tick: frontend 5180 us, Paula controls 87 us, audio clock/requests 473 us; longest frontend step 68417 us\nActive flight: 2777304 us; 58 complete world draws; 58 world images transferred; 20.88 full world images/s\nPaula: 42 waveform submissions, Chip pool 0x267bc; remaining Fast 10738592, Chip 891312 bytes\n{\"result\":0,\"ticks\":300,\"screen\":\"scene-setup\",\"scene_frames\":68,\"model_calls\":408,\"ram_sha256\":\"f373d2193a7d4eea0949b51b50de5c91807529b80cef57ddeb06b33cd4add95b\",\"bitmap_sha256\":\"0011864b552671585e010fcb2e9b7dfa4fb7681f4e25ee807585463040cc66fa\",\"heap_violations\":0}\n",
+      "division_log": "Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed\n",
+      "executable_sha256": "ca37ab82d736f95e5593c4a89a10315582534039df56a5c4bbc0ff36f1fa19a9",
+      "identities": {
+        "source_config_sha256": "150263d1110fa74b8bddbc3771e40c1fd86e1abd979f0b254f4e6ab5ba49ca22",
+        "derived_config_sha256": "52bf586594cedecead28b915ec7e5d5d54941cbbe878d610184a953becd5a68f",
+        "startup_sha256": "ecaceb12ea92458d6013c48197a15f5837f55e0bfb2acd5bc3177d5e45ce8b1c",
+        "disk_sha256_before_boot": "929ee46996467e5cfa0492db6eacc7c267e060ebde39935eaf8fff7a746d8a2d"
+      }
+    }
+  ],
+  "scope": "Six 300-PAL-tick packaged-game boots and arithmetic checks. Not a full mission/campaign or physical hardware performance qualification.",
+  "local_evidence": "build/amiga-release-0.9.3"
+}
