@@ -1,9 +1,15 @@
 F/A-18 Interceptor - Amiga release @VERSION@
 
+GAME DATA REQUIRED - NOT INCLUDED
+
+This archive does NOT include fa18.adf or any original game disk image.
+You must supply your own supported F/A-18 Interceptor ADF to play.
+
 INSTALL
 
-Extract the complete folder to a writable Amiga drive. The supported game
-disk is included as fa18.adf alongside the executables.
+Extract the complete folder to a writable Amiga drive. Copy your supported
+game disk image into that folder and name it fa18.adf, alongside the executables.
+The game cannot start until you provide this file.
 Use your existing Kickstart and Workbench installation.
 
 Open an Amiga Shell and assign FA18: to the extracted folder, for example:
@@ -34,7 +40,7 @@ Code, game data, stack, assets and indexed render pages require Fast RAM.
 Paula reserves a separate 1 MiB Chip RAM pool.
 
 RTG requires Picasso96/uaegfx or CyberGraphX and an exact 320x200, 8-bit mode.
-Use a 60 Hz RTG screen mode with the 040 executable.
+Use a 60 Hz RTG screen mode with the 040 or 060 executable.
 
 AGA requires an A1200/A4000-class AGA machine with a 040/060 and 2 MiB Chip RAM.
 It also needs 128,000 bytes of Chip RAM for two screen buffers, in addition to
@@ -82,8 +88,9 @@ https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/README-AMIGA.
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-regression.md
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-qualification.md
 
-SHA256SUMS lists the packaged files, including fa18.adf. Manifest.json identifies
-the disk and each executable, its CPU/display target, rate, hash and build audits.
+SHA256SUMS lists only the packaged files; your own fa18.adf is not listed.
+Manifest.json marks the game ADF as required and user-supplied, and identifies
+each executable, its CPU/display target, rate, hash and build audits.
 The AGA converter credit and public-domain notice are in Kalms-C2P-ReadMe.txt.
 
 Support the project: https://www.patreon.com/c/retrofoundry

@@ -3,15 +3,15 @@
   "date": "2026-10-29",
   "base_commit": "e77d2084aa307dec013a041cb7fe09b4752642a8",
   "archive": "FA18-0.9.3-retrofoundry.zip",
-  "archive_sha256": "fc3cfab95303d3e1707bc601b30bfeec13b5ab8d7fd86476ab92dd6dd3a4d54f",
-  "archive_bytes": 4016885,
+  "archive_sha256": "4bd08bb522f423bba702a3d780043d8d5394e53270b7fdfd2bcd28306c8eb3e1",
+  "archive_bytes": 3576825,
   "package": {
     "version": "0.9.3",
-    "game_media_included": true,
+    "game_media_included": false,
     "game_media": {
       "file": "fa18.adf",
-      "bytes": 901120,
-      "sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2"
+      "required": true,
+      "supplied_by": "user"
     },
     "builds": [
       {
@@ -311,13 +311,17 @@
     ]
   },
   "checks": {
-    "entries": 21,
-    "file_checksums": 19,
+    "entries": 20,
+    "file_checksums": 18,
     "zip_integrity": true,
     "identical_reproduction": true,
     "filenames_at_most_30_characters": true,
     "private_home_paths": false,
-    "empty_saves_directory": true
+    "empty_saves_directory": true,
+    "game_media_excluded": true,
+    "packaging_without_local_adf": true,
+    "identical_with_and_without_input_adf": true,
+    "original_local_media_unchanged": true
   },
   "source_hash_format": "SHA256 after C newline normalization to LF",
   "source_sha256": {
@@ -503,5 +507,12 @@
     }
   ],
   "scope": "Six 300-PAL-tick packaged-game boots and arithmetic checks. Not a full mission/campaign or physical hardware performance qualification.",
-  "local_evidence": "build/amiga-release-0.9.3"
+  "local_evidence": "build/amiga-release-0.9.3",
+  "packaging_revision": "Original game media excluded; users must supply their own supported fa18.adf.",
+  "packaging_source_sha256": {
+    "scripts/package_amiga_release.py": "03d39a77b4bb6d2ca6a60d11f3f82e750e5e1cf9ef25c1296c190496ea695513",
+    "docs/amiga-release-readme.txt": "631e716ebe3b0091bca9118b8b516a8ca5ff84e850baaf6538c96809693f637e"
+  },
+  "runtime_validation_archive_sha256": "fc3cfab95303d3e1707bc601b30bfeec13b5ab8d7fd86476ab92dd6dd3a4d54f",
+  "runtime_validation_scope": "Six earlier packaged-game boots apply to byte-identical executable files. This media-free packaging revision has no game-code change or new emulator run."
 }

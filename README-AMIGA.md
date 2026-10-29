@@ -39,10 +39,11 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 
 ## Release ZIP
 
-The Amiga distribution contains all five executables, the validated `fa18.adf`,
-game/demo launchers, an empty saves directory, an Amiga-readable setup guide,
-converter credits and checksums. Assign the extracted folder to `FA18:` and
-use the matching launcher.
+The Amiga distribution **does not include an ADF or other original game media**.
+It contains all five executables, game/demo launchers, an empty saves directory,
+an Amiga-readable setup guide, converter credits and checksums. Supply your own
+supported F/A-18 Interceptor disk image: copy it into the extracted folder as
+`fa18.adf`, assign that folder to `FA18:`, and use the matching launcher.
 See the [0.9.3 release checks and hashes](docs/releases/0.9.3-amiga.md).
 
 After building all five variants into one output directory, package them with:
@@ -53,9 +54,10 @@ python scripts/package_amiga_release.py --input build/amiga-rtg --report <RTG-02
 
 Each report is the `build-report.json` in that variant's object directory.
 The packager requires matching versions, executable hashes, launchers and
-Fast RAM/arithmetic audits. The included `fa18.adf` must match the disk hash in
-all five build reports. Its explicit file list excludes other media, existing
-saves, emulator settings and diagnostic executables.
+Fast RAM/arithmetic audits. Packaging does not read or require a local ADF.
+Its explicit file list excludes all game media, existing saves, emulator
+settings and diagnostic executables. The manifest marks `fa18.adf` as required
+and user-supplied.
 
 ## Requirements
 

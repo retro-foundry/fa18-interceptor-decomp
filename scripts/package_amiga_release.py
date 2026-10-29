@@ -1,4 +1,4 @@
-"""Package the five audited Amiga builds and their game ADF, excluding user data."""
+"""Package five audited Amiga builds without original game media or user data."""
 from __future__ import annotations
 
 import argparse
@@ -71,17 +71,11 @@ def package(directory, reports, output):
                        'arithmetic': {key: arithmetic[key] for key in
                                       ('objects_checked', 'software_64_bit_references',
                                        'double_precision_library_references', 'game_integer_bits')}})
-    adf = (directory / 'fa18.adf').read_bytes()
-    adf_sha256 = digest(adf)
-    if len(adf) != 901120 or any(report['adf_sha256'] != adf_sha256
-                               for report in by_target.values()):
-        raise ValueError('fa18.adf: disk size or hash differs from the five build reports')
-    files['fa18.adf'] = (adf, 0o644)
     readme = (ROOT / 'docs/amiga-release-readme.txt').read_text(encoding='ascii')
     files['ReadMe.txt'] = (readme.replace('@VERSION@', AMIGA_RTG_VERSION).encode('ascii'), 0o644)
     files['Kalms-C2P-ReadMe.txt'] = ((ROOT / 'src/platform/kalms_c2p/upstream-readme.txt').read_bytes(), 0o644)
-    manifest = {'version': AMIGA_RTG_VERSION, 'game_media_included': True,
-                'game_media': {'file': 'fa18.adf', 'bytes': len(adf), 'sha256': adf_sha256},
+    manifest = {'version': AMIGA_RTG_VERSION, 'game_media_included': False,
+                'game_media': {'file': 'fa18.adf', 'required': True, 'supplied_by': 'user'},
                 'builds': builds}
     files['Manifest.json'] = ((json.dumps(manifest, indent=2) + '\n').encode('ascii'), 0o644)
     checksums = ''.join(f'{digest(data)}  {name}\n' for name, (data, _) in sorted(files.items()))
