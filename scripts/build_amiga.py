@@ -73,7 +73,7 @@ def hardware_core_sources():
                'diagnostics/replay.c', 'diagnostics/frame_capture.c',
                'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c',
                'diagnostics/lockstep_dump.c', 'diagnostics/game_data_layout.c',
-               'diagnostics/practice_bot.c'}
+               'diagnostics/practice_bot.c', 'diagnostics/model_viewer.c'}
     return [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted]
 
 

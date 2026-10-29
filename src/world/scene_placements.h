@@ -29,4 +29,6 @@ typedef struct {
 } ScenePlacementHooks;
 
 void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks);
+/* The host-only model viewer's extra placement (a no-op unless it is active). */
+void visit_viewer_placement(const ScenePlacementHooks *hooks);
 #endif
