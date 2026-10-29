@@ -1,6 +1,7 @@
 /* The scene template stream and its control-record creation ($C28B34). */
 #include <string.h>
 #include "world/scene_dispatch.h"
+#include "flight/carrier_sub.h"
 
 #include "game/globals.h"
 #include "math/matrix.h"
@@ -148,6 +149,7 @@ int dispatch_scene_records(const SceneStreamEntry *entry, uint16_t count, int8_t
         previous_status = -1;
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
         if (((uint8_t)record->head) & 0x40u) continue;
+        if (native_carrier_sub_removed(record)) continue;
 
         slot = &native_game_image.model_descriptors[16 + index];
         template_slot = (const ModelDescriptor *)((const uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset);
@@ -205,6 +207,7 @@ static void initialize_special_scene_record(void) {
 }
 
 void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
+    native_carrier_sub_reset();
     uint8_t raw_mode;
     int16_t mode, variant, shift;
     const uint8_t *block;

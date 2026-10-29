@@ -200,6 +200,14 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     return result;
 }
 int native_exact_raster;
+static int draw_scene_sequence(SceneDraw *draw) {
+    const UpdateSequenceHooks hooks={scene_child,draw};
+    const int result=run_game_scene_sequence(&hooks);
+    /* UPDATE_DISPLAY_END is an alternate buffer-return branch, not the
+     * end of an ordinary world pass. Effects belong after that pass. */
+    if(result && !draw->terrain_only) native_carrier_sub_draw(draw->game);
+    return result;
+}
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
     if(game->chunky) {
@@ -210,28 +218,24 @@ int native_scene_draw(NativeFrontend *game,int off_axis) {
         if(!native_exact_raster) {draw.terrain=game->chunky->canvas;draw.canvas=1;}
         if(game->chunky->presented && !native_exact_raster) draw.off_axis=1;
     }
-    const UpdateSequenceHooks hooks={scene_child,&draw};
-    const int result=run_game_scene_sequence(&hooks);
+    const int result=draw_scene_sequence(&draw);
     native_material_sync();
     if(game->chunky) native_canvas_bind(NULL);
     return result;
 }
 int native_scene_draw_full(NativeFrontend *game) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1};
-    const UpdateSequenceHooks hooks={scene_child,&draw};
-    return run_game_scene_sequence(&hooks);
+    return draw_scene_sequence(&draw);
 }
 int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.terrain_only=1};
-    const UpdateSequenceHooks hooks={scene_child,&draw};
-    return run_game_scene_sequence(&hooks);
+    return draw_scene_sequence(&draw);
 }
 int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     if(native_canvas_current()) abort();
     wide->world_passes=wide->polygons=wide->segments=wide->points=0;
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.canvas=1};
-    const UpdateSequenceHooks hooks={scene_child,&draw};
-    const int result=run_game_scene_sequence(&hooks);
+    const int result=draw_scene_sequence(&draw);
     native_material_sync();
     native_canvas_bind(NULL);
     wide->world_passes=(unsigned)(result!=0);

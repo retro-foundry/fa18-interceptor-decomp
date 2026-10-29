@@ -6,6 +6,7 @@
 #include "flight/record_steering.h"
 #include "math/fixed_math.h"
 #include "flight/simulation_time.h"
+#include "flight/carrier_sub.h"
 #include "flight/frame_layouts.h"
 #include "flight/record_layouts.h"
 #include "game/records.h"
@@ -534,6 +535,10 @@ if((uint16_t)w.rate_z) goto component_hit;
     if(decrement(&w.rate_x,DY_RATE_X,h)) goto component_retry;
     load_longs(&w,w.scene+offsetof(RecordSlot,velocity),7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+offsetof(RecordSlot,y),w.detail); subtract_scene_motion(h,w.scene+offsetof(RecordSlot,z),w.x); goto next_descriptor;
 component_hit:
+    if((frame_ref->model_flags&16u) && native_game_image.script_record_02<16 && scene->record<16 &&
+       native_carrier_sub_hit(&native_game_image.control[native_game_image.script_record_02],&native_game_image.control[scene->record],1)) {
+        add_word(h,&native_game_image.player_log->cannon_hits,1);goto hit;
+    }
     w.primary=low_byte(w.primary,(uint8_t)(frame_ref->model_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(16))); if((uint8_t)w.primary) goto hit;
     add_word(h,&native_game_image.player_log->cannon_hits,1); w.primary=low_word(w.primary,(uint16_t)(native_game_image.script_record_02)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.primary)); w.rate_z=swapped(w.rate_z);
     w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.record->damage_hits)); w.primary=low_byte(w.primary,(uint8_t)(w.rate_z)); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(15))); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); 
@@ -660,6 +665,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         /* C28B34 BTST #6,1(A4) tests HEAD's active bit, independently of
          * the state word's native position and byte order. */
         if(((ControlRecord *)w.table)->head&0x40u) goto skipped;
+        if(native_carrier_sub_removed((ControlRecord *)w.table)) goto skipped;
         w.y=low_word(w.y,(uint16_t)(w.detail)); w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.model_descriptors[16]))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.z=low_word(w.z,(uint16_t)(w.y)); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.z))); w.root=indexed(w.root,w.y);
         load_longs(&w,(uint8_t *)w.record,0x7c,h); store_values(w,w.root,0x7c,1,h); w.record=(ControlRecord *)(uintptr_t)((*(uint32_t *)((uint8_t *)(((ControlRecord *)w.root)) + 4)));
         w.x=low_word(w.x,(uint16_t)model_header_selector((const uint8_t *)w.record));

@@ -1,5 +1,6 @@
-/* Complete mission diagnostic. Game RAM is observed, never seeded.
- * The validation pilot publishes ordinary host keys; demo guidance is absent. */
+/* Complete mission diagnostic. The validation pilot publishes ordinary host
+ * keys; demo guidance is absent. Optional sink-sub injects controlled
+ * damage events to qualify completion after the enhanced sub is removed. */
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "game/game_image.h"
@@ -113,12 +114,13 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
 }
 
 int main(int argc,char **argv) {
-    const char *prefix_path=NULL;int gun_only=0,salvo=0;unsigned initial_target=0;
-    if(argc<7 || argc>12) {
-        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [salvo] [prefix=FRAMES,E9K] [target=SLOT] [trace=FIRST,LAST-PHYSICS-STEP]\n",stderr);return 2;
+    const char *prefix_path=NULL;int gun_only=0,salvo=0,sink_sub=0,sub_hit=0,sub_sunk=0;unsigned initial_target=0;
+    if(argc<7 || argc>13) {
+        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [salvo] [sink-sub (controlled damage)] [prefix=FRAMES,E9K] [target=SLOT] [trace=FIRST,LAST-PHYSICS-STEP]\n",stderr);return 2;
     }
     for(int i=7;i<argc;++i) {
         if(!strcmp(argv[i],"gun") && !gun_only) gun_only=1;
+        else if(!strcmp(argv[i],"sink-sub") && !sink_sub) sink_sub=1;
         else if(!strcmp(argv[i],"salvo") && !salvo) salvo=1;
         else if(!strncmp(argv[i],"prefix=",7) && !prefix_path) {
             char *end;const unsigned long frames=strtoul(argv[i]+7,&end,10);
@@ -142,6 +144,7 @@ int main(int argc,char **argv) {
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
     if(!legacy && !x7 && (*end || (rate!=25 && rate!=30 && rate!=50 && rate!=60))) return 2;
     unsigned mode=(unsigned)strtoul(argv[4],&end,10);if(*end || mode<3 || mode>8) return 2;
+    if(sink_sub && mode!=8) return 2;
     if(salvo && (mode!=4 || gun_only)) return 2;
     unsigned seconds=(unsigned)strtoul(argv[5],&end,10);if(*end || seconds<180 || seconds>3600) return 2;
     /* Low flight rates retain every PAL service, matching the Amiga entry. */
@@ -262,6 +265,16 @@ int main(int argc,char **argv) {
         int due=1;
         if(rate==25 || rate==30) {flight_phase+=rate;due=flight_phase>=numerator;if(due)flight_phase-=numerator;}
         native_frontend_service(g,pal,due,(NativeCounter)now);if(pal) native_audio_advance(&g->audio,960,48000);
+        if(sink_sub && p.started && !sub_hit) {
+            NativeCarrierSub *old=native_carrier_sub_bind(&g->carrier_sub);
+            ControlRecord *sub=&native_game_image.control[NATIVE_CARRIER_SUB_SLOT];
+            sub_hit=native_carrier_sub_hit(sub,&native_game_image.control[0],3);
+            native_carrier_sub_bind(old);
+            if(sub_hit) fprintf(e.trace,"{\"controlled_sub_damage\":true,\"tick\":%u}\n",g->ticks);
+        }
+        if(sink_sub && g->carrier_sub.sunk && !sub_sunk) {
+            sub_sunk=1;fprintf(e.trace,"{\"sub_sunk\":true,\"tick\":%u,\"expired_aircraft\":%u}\n",g->ticks,native_game_image.scene_dispatch_aux);
+        }
         pilot_observe(g);
         if(g->demo_corrections || amiga_runtime_memory_violations() || ferror(e.trace) ||
            ftell(e.trace)>32L*1024*1024 || g->postflight_resets) break;
@@ -272,6 +285,7 @@ int main(int argc,char **argv) {
         if(earned && escape && g->ticks>escape+2 && g->screen==NATIVE_MENU && pilot_read_u32(STAGE_CALLBACK)==0xc0fcb4) {menu=1;break;}
     }
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
+    if(sink_sub && (!sub_hit || !sub_sunk)) {fputs("Submarine damage/removal did not execute\n",stderr);goto done;}
     uint8_t saved[78];int saved_equal=0,reloaded=0;
     FILE *file=fopen(g->config_path,"rb");
     if(file) {saved_equal=fread(saved,1,sizeof saved,file)==sizeof saved && fgetc(file)==EOF;if(fclose(file)) saved_equal=0;}

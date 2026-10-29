@@ -10,6 +10,7 @@
 #include "flight/cadence.h"
 #include "flight/simulation_time.h"
 #include "input/analog_flight.h"
+#include "flight/carrier_sub.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
@@ -103,6 +104,7 @@ struct NativeFrontend {
     char graphics_path[4096];
     int fog_enabled;
     int enhanced; /* Host-only graphics options; vanilla keeps original menu/input. */
+    NativeCarrierSub carrier_sub;
     struct NativeChunky *chunky;
 };
 int native_frontend_open(NativeFrontend *game,const char *adf,const char *save_dir,char *error,size_t capacity);

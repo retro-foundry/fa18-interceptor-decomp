@@ -3,6 +3,7 @@ set(FA18_CORE_SOURCES
     menu/menu_time_sample.c
     input/analog_flight.c
     flight/simulation_time.c
+    flight/carrier_sub.c
     flight/demo_corrections.c
     platform/cooperative.c
     diagnostics/replay.c
@@ -28,6 +29,7 @@ set(FA18_CORE_SOURCES
     render/raster.c
     world/scene.c
     render/model.c
+    render/model_clip.c
     render/model_state.c
     render/display.c
     cockpit/cockpit_assets.c
