@@ -1,0 +1,1038 @@
+{
+  "schema": 1,
+  "date": "2026-10-29",
+  "runtime_commit": "cfbf0c43702137e9228243f958121e05cb5820fe",
+  "enhancement_reference": "2e5344893159de38a8145c02feb1350ff6e7f46d",
+  "upstream_integrated": "ca34ba4",
+  "all_six_missions_qualified": true,
+  "flight_state_seeded": false,
+  "demo_assistance_in_missions": false,
+  "ci_dispatched": false,
+  "unfiltered_test_suite_run": false,
+  "source_lf_sha256": {
+    "scripts/amiga_gcc.py": "5f010b74fc7f05c24cc828267641d44b6bf92ea47a20667957469561378eb655",
+    "scripts/build_amiga.py": "5b37337794671414aebd9939b76c1cd8a954446619eb78782bc5f52eedc81bd1",
+    "src/CMakeLists.txt": "f32c7ee98b7d1897f962486da003e0ec412a8ca450adb7f54e904bb51f1c91bd",
+    "src/audio/audio_records.h": "29fc69b6aeed252d374eb18bfc6d89fa2b7233404cdf1e9150658cf9d8e3b766",
+    "src/audio/sound.c": "78bab8878e82598ee64505bb62a363b3320a441d23dd5893465519cbbcaad72c",
+    "src/flight/candidate_level_walk.c": "e3f66eb5571ca406c9a2b31e0863b55bae4ed18d77e7d3520452c66bc00d3609",
+    "src/flight/flight.c": "06499957b1004955539c962c34bddc1ebf0d3790b2f64544aba660b6ae176ae9",
+    "src/flight/flight_dynamics.c": "d202d23a11bf1e4d46ab5d7d8def729f0959791719606fcc16cdf2b920931188",
+    "src/flight/record_layouts.h": "9d35a60462351e7cf4793b7f62e69b590a0a6eef75da0c51b98f3e7d8d035098",
+    "src/game/stream.h": "dda188408458b7d9eff3a0e712700ba98913d435cfbe469d254767cba9d5d94a",
+    "src/diagnostics/model_viewer.h": "4e3eb88f3d6b69fea858cd950876912814806b1392ab4650aa43c24178db9c21",
+    "src/world/scene_dispatch.c": "8f79e5798bb0fc27bb570fc1d92fd5bf4c36d96523faa869cf13fa8ded9f18f7",
+    "tools/native/check_enhanced_missions.py": "a0684c7fca4838f70f30dca2e5a2e80a7223dfdee5288c77052cdc131c26f8cd",
+    "tools/native/check_web_flightstick.py": "32282fbb3181a14a57ef2ef030245aac3b20e84307f6d3f0d413a07a2e2e735b",
+    "tools/native/mission_pilot.c": "cc8b3c236ece87d740ee1d0c2403ea0dd9257fb255a98fa67b23313f7677be2b",
+    "tools/native/mission_pilot.h": "10cf622deb0c47cea0a1b7427e8f21822c79bd057ef74ff618870a10d93af14c",
+    "tools/native/native_mission_callbacks_test.c": "f58cfa9728e29efcfcb9f5057066eb7d5908e5dc397f1d469fb2150bf5c0f8b1",
+    "tools/native/native_mission_flight_check_test.c": "ea43f9e6d1d59d85ece4715cb88f8ac4491bb50c5682d9c73f77ee90fb8552f5",
+    "tools/native/native_region_dispatch_test.c": "7a5f9d9733a3050b4f97f9d32f82451d0fa8166b51538d925e92a4808a10b023",
+    "tools/native/native_voice_program_test.c": "bfc0cf2c7e7c3787913b356d6ad6cbdb5548bd2689b23d81f323c98a2933b912"
+  },
+  "builds": {
+    "desktop": {
+      "path": "build/mission-regression-20261029/qualified-bin/fa18_native.exe",
+      "sha256": "2d66fef43ea9216f48a251f97156700cf4a28c0b7f82ea26aca56a5bd65e8b96"
+    },
+    "mission_probe": {
+      "path": "build/mission-regression-20261029/qualified-bin/fa18_native_mission_flight_check_test.exe",
+      "sha256": "e3c6a163ffc218c2b5b6f0df4a5307b60945696f2b0e224320fc1752e807a949"
+    },
+    "web": {
+      "fa18.html": {
+        "path": "build/web/fa18.html",
+        "sha256": "0acb66937962a365d1a2162ec0980cd00d209f36f8c4812e3e600f676fe66f77"
+      },
+      "fa18.js": {
+        "path": "build/web/fa18.js",
+        "sha256": "10373cfe2bfe04607e1563f94697ad6fe102d538c5f279f17fc20aa293b595e0"
+      },
+      "fa18.wasm": {
+        "path": "build/web/fa18.wasm",
+        "sha256": "e3a313016eb6862f9f5cb775354bbbd466cff8f1d307e5a323d6a4385736c05c"
+      }
+    }
+  },
+  "checks": {
+    "missions_50": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-missions50/report.json",
+        "sha256": "5427674acbc4a85526f1fc4dba240a74eeb546e10d28ead406fc6dcbd22a72db"
+      },
+      "cases": [
+        {
+          "mode": 3,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 810060000,
+            "tick": 40503,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 0,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 0,
+            "completions_after": 1,
+            "result_tick": 39605,
+            "saved_equal": 1,
+            "physics_steps": 23586,
+            "source_steps": 3397,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 4
+        },
+        {
+          "mode": 4,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 924040000,
+            "tick": 46202,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 1,
+            "completions_after": 2,
+            "result_tick": 45303,
+            "saved_equal": 1,
+            "physics_steps": 37459,
+            "source_steps": 5395,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 5
+        },
+        {
+          "mode": 5,
+          "weapon_strategy": "cannon",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 1104380000,
+            "tick": 55219,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 2,
+            "completions_after": 3,
+            "result_tick": 54321,
+            "saved_equal": 1,
+            "physics_steps": 46929,
+            "source_steps": 6759,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 6
+        },
+        {
+          "mode": 6,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 816000000,
+            "tick": 40800,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 3,
+            "completions_after": 4,
+            "result_tick": 39901,
+            "saved_equal": 1,
+            "physics_steps": 32113,
+            "source_steps": 4625,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 7
+        },
+        {
+          "mode": 7,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 757940000,
+            "tick": 37897,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 4,
+            "completions_after": 5,
+            "result_tick": 36999,
+            "saved_equal": 1,
+            "physics_steps": 29703,
+            "source_steps": 4278,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 8
+        },
+        {
+          "mode": 8,
+          "weapon_strategy": "cannon",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 1231520000,
+            "tick": 61576,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 5,
+            "completions_after": 6,
+            "result_tick": 60678,
+            "saved_equal": 1,
+            "physics_steps": 53400,
+            "source_steps": 7691,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 3
+        }
+      ]
+    },
+    "missions_60": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-missions60/report.json",
+        "sha256": "ff3848fd14d6a231bee13952280b9feeaaacfbe1b3bd4fa3e32cdc28149ca999"
+      },
+      "cases": [
+        {
+          "mode": 3,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 807983333,
+            "tick": 40399,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 0,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 0,
+            "completions_after": 1,
+            "result_tick": 39515,
+            "saved_equal": 1,
+            "physics_steps": 28179,
+            "source_steps": 3382,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 4
+        },
+        {
+          "mode": 4,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 947783333,
+            "tick": 47389,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 1,
+            "completions_after": 2,
+            "result_tick": 46505,
+            "saved_equal": 1,
+            "physics_steps": 46375,
+            "source_steps": 5566,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 5
+        },
+        {
+          "mode": 5,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 1138150000,
+            "tick": 56907,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 2,
+            "completions_after": 3,
+            "result_tick": 56022,
+            "saved_equal": 1,
+            "physics_steps": 58340,
+            "source_steps": 7002,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 6
+        },
+        {
+          "mode": 6,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 802383333,
+            "tick": 40119,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 3,
+            "completions_after": 4,
+            "result_tick": 39235,
+            "saved_equal": 1,
+            "physics_steps": 37719,
+            "source_steps": 4527,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 7
+        },
+        {
+          "mode": 7,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 770583333,
+            "tick": 38529,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 4,
+            "completions_after": 5,
+            "result_tick": 37645,
+            "saved_equal": 1,
+            "physics_steps": 36402,
+            "source_steps": 4369,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 8
+        },
+        {
+          "mode": 8,
+          "weapon_strategy": "normal",
+          "ending": {
+            "finished": true,
+            "success": true,
+            "us": 1305950000,
+            "tick": 65297,
+            "mode": 0,
+            "stage": 12647604,
+            "phase": 0,
+            "airborne": 1,
+            "objective": 1,
+            "landed": 1,
+            "gear_up": 1,
+            "gear_down": 1,
+            "wire": 1,
+            "menu": 1,
+            "stock": 36,
+            "gun": 500,
+            "damage_flags": 0,
+            "speed": 0,
+            "completions_before": 5,
+            "completions_after": 6,
+            "result_tick": 64406,
+            "saved_equal": 1,
+            "physics_steps": 68546,
+            "source_steps": 8227,
+            "resets": 0,
+            "queued": 0,
+            "violations": 0
+          },
+          "record_cores_equal": true,
+          "earned_save_equal": true,
+          "raw_ram_equal": false,
+          "next_mode": 3
+        }
+      ]
+    },
+    "browser_missions": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-browser-missions/report.json",
+        "sha256": "76e477d81a004681c9a718261297dc15ddaed11c9243184cf07b9a653006140f"
+      },
+      "browser": "147.0.7727.15",
+      "modes": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "all_record_cores_equal": true,
+      "earned_saves_equal": true
+    },
+    "desktop_callbacks": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-callbacks/report.json",
+        "sha256": "843adf03b4216acebff7c95d907a6ce6f8f302e4a580daa8957e72b937898699"
+      },
+      "cases": 24,
+      "clearance_script_checked_on_every_route": true
+    },
+    "display_rates": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-render-rates/report.json",
+        "sha256": "c5e80950d825c317e34f0e2e4d760b141f1a08b9a5b950f9fd70857e419312c8"
+      },
+      "cases": 8
+    },
+    "assisted_demo": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-assisted-demo/qualification.json",
+        "sha256": "9eb3e9e60815f3e2b3ed45b28b0aa2bd7efc3ec8cd04e49ea8c3af0bb3d32e8d"
+      },
+      "rates": {
+        "50": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity"
+        },
+        "60": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity"
+        },
+        "x7": {
+          "passed": true,
+          "scope": "intentionally assisted recorded demo, not exact original trajectory parity"
+        }
+      },
+      "reference_runner_sha256": "d94dd337fdfc8b71f3e1fbcf1408ac6e39ee301be0b722e5ddec7505ef8299f1"
+    },
+    "enhanced_state_and_components": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-state-ctest.log",
+        "sha256": "591f8eee24686939044c8d7117ce61ee5c41b6063dd4992c1d91cb66446f9b2c"
+      }
+    },
+    "focused_pre_audio_checks": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/focused-ctest.log",
+        "sha256": "414b39123a79d359c61877eac8472cb4953950abc20fde6601153e13428f997f"
+      }
+    },
+    "build_tool_tests": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/final-build-tool-tests.log",
+        "sha256": "3f3fa5962faaab5de88adff1fb4c9b34bbb78f7b64946cf7d279c3c2dacae27a"
+      }
+    },
+    "browser_profiles": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-web-profiles/report.json",
+        "sha256": "af30acdde8d367be45334c2c0526af247f9df1ba91e0375aff3de7e40f409fc3"
+      }
+    },
+    "browser_flightstick": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/accepted-web-flightstick/report.json",
+        "sha256": "e9e9e594e384c48d2cc6f902434bf6f825bc0202adbbb765123f7c20df88b0df"
+      }
+    },
+    "browser_gamepad": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/final-web-gamepad/report.json",
+        "sha256": "4ee8a23f75c1d95ac435db5ee721db3bf8c4bcbcd61d3325c4fceec7ac95a811"
+      },
+      "scope": "same controller sources; check preceded the scripted-sound writer fix"
+    },
+    "original_recording_pictures": {
+      "passed": true,
+      "steps": 1000,
+      "pictures_equal": 1000,
+      "ram_difference_steps": 1000,
+      "receipt": {
+        "path": "build/mission-regression-20261029/vanilla-recording.log",
+        "sha256": "592a8c47d0d7f689bc183da9ca241314de9471b8bac44ddc46b210f83623ca15"
+      },
+      "hashes": {
+        "path": "build/mission-regression-20261029/vanilla-recording-hashes.jsonl",
+        "sha256": "c92f828858e3fc23d3b972474088aa1f831d46f26bc98dde9a0b16a6019cad53"
+      }
+    },
+    "complete_final_mission_with_overlapping_image": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/game-overlap/report.json",
+        "sha256": "671b24a480c177bba17dba9f810ab4c3501f540428cb0028ac2e548a337a70ef"
+      },
+      "native_image_address": 12623912,
+      "all_record_cores_equal": true,
+      "earned_save_equal": true,
+      "scope": "diagnostic fixed placement only; shipping executable retains ASLR"
+    },
+    "scripted_voice_with_overlapping_image": {
+      "passed": true,
+      "receipt": {
+        "path": "build/mission-regression-20261029/voice-overlap.json",
+        "sha256": "6a66f420fd602ebeaf133ae96d2b19f985f875be778c4304ab63acf85966bd74"
+      }
+    },
+    "early_premerge_comparison": {
+      "receipt": {
+        "path": "build/mission-regression-20261029/clearance-bounded-comparison.json",
+        "sha256": "1e72cdc61a401fec7df95f32c745bd53967a991a27d93917dde491dea4e6cf8e"
+      },
+      "shared_observations": 1748,
+      "first_difference": [],
+      "first_step": 34,
+      "last_step": 4420,
+      "all_sixteen_original_record_cores": true
+    }
+  },
+  "amiga": {
+    "builds": [
+      {
+        "compiler": "GCC 15.2.0 LTO",
+        "target": "rtg020",
+        "sha256": "3dc08e25051dac4339ad36231ce1ac7f71db6c5d0d13bbe4a9c23976948fbba2",
+        "receipt": {
+          "path": "build/mission-regression-20261029/rtg020-obj/build-report.json",
+          "sha256": "85dfd503bccb19ccf88579623859702b2c6a719356b5cce5a54157d9c20e8772"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {}
+      },
+      {
+        "compiler": "GCC 15.2.0 LTO",
+        "target": "rtg040",
+        "sha256": "f715128072a8495b5cd5c27e7bd2db32fe1555deac09fa728f16bd79668dd74f",
+        "receipt": {
+          "path": "build/mission-regression-20261029/rtg040-obj/build-report.json",
+          "sha256": "a703d7dc4aeebadac4206c359e3fa493f40247b7337e53d9049553d726e86d1d"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {}
+      },
+      {
+        "compiler": "GCC 15.2.0 LTO",
+        "target": "rtg060",
+        "sha256": "ff71e11c37bd1cf1d526dc3662b79215e03b64a5b37f0a90687c801de513246e",
+        "receipt": {
+          "path": "build/mission-regression-20261029/rtg060-obj/build-report.json",
+          "sha256": "2ba25c7db081c06fe1138fde650bcb9206f747ec64fd4118b7415bfedfeffe1c"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {}
+      },
+      {
+        "compiler": "GCC 15.2.0 LTO",
+        "target": "aga040",
+        "sha256": "aa0d29c7efc67102e00b416461bda63e3f5a471f416e64c4b082852a749c586e",
+        "receipt": {
+          "path": "build/mission-regression-20261029/aga040-obj/build-report.json",
+          "sha256": "410ea53128fb05500e437ded9e09087eedbb4b05c68eb84ce4c096a7e4e0cf35"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {}
+      },
+      {
+        "compiler": "GCC 15.2.0 LTO",
+        "target": "aga060",
+        "sha256": "940566465083d0ccebfbcad7d4f2b222a5d2a74fb4b2c935eae55f6bd09b0ed3",
+        "receipt": {
+          "path": "build/mission-regression-20261029/aga060-obj/build-report.json",
+          "sha256": "9fee4c7ee30aef0d36c3be5d14f32aa01bbc0d1baf2bda0acdee159f23486ac7"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {}
+      },
+      {
+        "compiler": "vbcc",
+        "target": "rtg020",
+        "sha256": "e614d06c39d0b115f7f33294701bc0241cc50874035910ca659dcb9fa94f0528",
+        "receipt": {
+          "path": "build/mission-regression-20261029/vbcc-rtg020-obj/build-report.json",
+          "sha256": "a56a5f043974bc65cac64c52fb6446062c266c497b1c86eead443f61f0c0a7b7"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {
+          "src/data/game_data.c": "-O1; static data only, vbcc IPA workaround"
+        }
+      },
+      {
+        "compiler": "vbcc",
+        "target": "rtg040",
+        "sha256": "566436f6058bd719a5da292ddabdc57f76c2bd844b7b419c190d8f84239a4e71",
+        "receipt": {
+          "path": "build/mission-regression-20261029/vbcc-rtg040-obj/build-report.json",
+          "sha256": "e521ec7f5ea146bce503129a79e4a371e9e36f6765647332b9da87593aef6779"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {
+          "src/data/game_data.c": "-O1; static data only, vbcc IPA workaround",
+          "tools/native/native_region_dispatch_test.c": "-O1; test fixture only, vbcc optimizer workaround"
+        }
+      },
+      {
+        "compiler": "vbcc",
+        "target": "rtg060",
+        "sha256": "5049c7bdd80f08414e47432ca643e6003b1893eb84f75720052b440326e560fb",
+        "receipt": {
+          "path": "build/mission-regression-20261029/vbcc-rtg060-obj/build-report.json",
+          "sha256": "b5f665ef11ec510c1e5bad16262b15156f6c7d40153e354836fe19315d269775"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {
+          "src/data/game_data.c": "-O1; static data only, vbcc IPA workaround"
+        }
+      },
+      {
+        "compiler": "vbcc",
+        "target": "aga040",
+        "sha256": "7a45302591af80f2610e85ea9ad97e42c1c2000418dfa169198474b23c85cad7",
+        "receipt": {
+          "path": "build/mission-regression-20261029/vbcc-aga040-obj/build-report.json",
+          "sha256": "79eff545041bd1d2ccd359f1d74521fdd74ff907e47683661f8205bc244e1310"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {
+          "src/data/game_data.c": "-O1; static data only, vbcc IPA workaround"
+        }
+      },
+      {
+        "compiler": "vbcc",
+        "target": "aga060",
+        "sha256": "866ec5e329afa8de417d5b0049c0de3f51266dd5a3c0cba6a5457182f674546a",
+        "receipt": {
+          "path": "build/mission-regression-20261029/vbcc-aga060-obj/build-report.json",
+          "sha256": "41dd9b040bfb25acde5267d45c3485b5244b056ba8b6d14204260260fa5f4ae2"
+        },
+        "integer_bits": 32,
+        "all_hunks_fast": true,
+        "compiler_overrides": {
+          "src/data/game_data.c": "-O1; static data only, vbcc IPA workaround"
+        }
+      }
+    ],
+    "runtime": {
+      "accepted-components": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-components/return-codes.json",
+          "sha256": "21bc5d553baef4d1231f70cf31d295f42d504d9c94a8eedcc9da12171e4313df"
+        },
+        "commands": 40,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-components/identity.json",
+          "sha256": "7108cbfcf7ac94bbdbcf7d43a17306d39880af60a3720cc7b23c1f9a3487c024"
+        }
+      },
+      "accepted-demos": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-demos/return-codes.json",
+          "sha256": "e86126674e5d0d26373624678d02d43d2cf1d32554cbd19376b7810b7c636c92"
+        },
+        "commands": 8,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-demos/identity.json",
+          "sha256": "cbca4a4dffb87aa37815049440e31f8e817df2616e02ef843925f6cb93d78335"
+        }
+      },
+      "accepted-callbacks-hw": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-callbacks-hw/return-codes.json",
+          "sha256": "c22e400b9cc7c2ee3c8f520783d57b460d1ea5bbd82180edc373f4e400ba574a"
+        },
+        "commands": 24,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-callbacks-hw/identity.json",
+          "sha256": "17596b475fd4c117def8e6788378ad588c09e2fe5722ca8c9fe7a2fdb3122cd2"
+        }
+      },
+      "accepted-vbcc-runtime": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-vbcc-runtime/return-codes.json",
+          "sha256": "3faa5eb646db9928226998e2b04b0ed96f8b664414d33230858aa9642e61deda"
+        },
+        "commands": 10,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-vbcc-runtime/identity.json",
+          "sha256": "b4bc063900e52c12ebe06ce63fd967c731c0f4ee2e073221d82914beaa40e6dd"
+        }
+      },
+      "accepted-performance040": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance040/return-codes.json",
+          "sha256": "241f652db3e6bb41b3144f0a97217a4123294c60ced3b4d4686c1a4df813acd3"
+        },
+        "commands": 2,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-performance040/identity.json",
+          "sha256": "74f9d917302e5ff2bb5e8916e8c05b44dd9865ec05059296920477409bc02a47"
+        }
+      },
+      "accepted-performance060": {
+        "passed": true,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance060/return-codes.json",
+          "sha256": "4de510bde7a5481072e4d9ab47970d4b6248d8d0bac8ca8e5c6a7b60f09e660c"
+        },
+        "commands": 2,
+        "identity": {
+          "path": "build/mission-regression-20261029/accepted-performance060/identity.json",
+          "sha256": "b73455963d4fc593e20bc0db8ca1ec4cc5f777f7f1e68baaab54f8871a68ea6b"
+        }
+      }
+    },
+    "performance": [
+      {
+        "target": "RTG-040",
+        "configured_cpu_mhz": 25,
+        "video_standard": "NTSC",
+        "fresh_world_images_per_second": 29.5,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance040/RTG-040.log",
+          "sha256": "e627cf0856a79d7a1aa4983f3d80763ae815c5d363beb6bbcb741549ccd498b8"
+        }
+      },
+      {
+        "target": "AGA-040",
+        "configured_cpu_mhz": 25,
+        "video_standard": "NTSC",
+        "fresh_world_images_per_second": 21.83,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance040/AGA-040.log",
+          "sha256": "633c074b766b64a3cc12d5fcebd0c6399ca0809c685908b8b822093b74a6bf9b"
+        }
+      },
+      {
+        "target": "RTG-060",
+        "configured_cpu_mhz": 50,
+        "video_standard": "PAL",
+        "fresh_world_images_per_second": 36.2,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance060/RTG-060.log",
+          "sha256": "1b997c97f62068bfc449c2af82a9d8408390a861182bd3a246fe6d7168647c27"
+        }
+      },
+      {
+        "target": "AGA-060",
+        "configured_cpu_mhz": 50,
+        "video_standard": "PAL",
+        "fresh_world_images_per_second": 23.06,
+        "receipt": {
+          "path": "build/mission-regression-20261029/accepted-performance060/AGA-060.log",
+          "sha256": "238b38aa4e89556b49daea136d5d05bf664c54956c7cbde43ca6f65cdc479aab"
+        }
+      }
+    ],
+    "pgo_used": false,
+    "physical_hardware_qualified": false,
+    "complete_mission_duration_on_amiga_qualified": false
+  },
+  "installed_programs": {
+    "programs": [
+      {
+        "source": "build\\mission-regression-20261029\\qualified-bin\\fa18_native.exe",
+        "installed": "build\\native\\fa18_native.exe",
+        "sha256": "2d66fef43ea9216f48a251f97156700cf4a28c0b7f82ea26aca56a5bd65e8b96",
+        "previous_sha256": "fab29551fb7537312cb5878c5a70bb40393f3bb856d50ee53f7c932372671fad",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-fa18_native.exe.fab29551fb75.gz"
+      },
+      {
+        "source": "build\\mission-regression-20261029\\package\\FA18-RTG-0.9.2",
+        "installed": "build\\amiga-rtg\\FA18-RTG-0.9.2",
+        "sha256": "3dc08e25051dac4339ad36231ce1ac7f71db6c5d0d13bbe4a9c23976948fbba2",
+        "previous_sha256": "d32544eadb5ec6abe41c0e0b8f4114e0e4ef9ae51733117f4eb910a2ff95ad0e",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-FA18-RTG-0.9.2.d32544eadb5e.gz"
+      },
+      {
+        "source": "build\\mission-regression-20261029\\package\\FA18-RTG-040-0.9.2",
+        "installed": "build\\amiga-rtg\\FA18-RTG-040-0.9.2",
+        "sha256": "f715128072a8495b5cd5c27e7bd2db32fe1555deac09fa728f16bd79668dd74f",
+        "previous_sha256": "934646d1bef299cd5c8e97e33d0c073dd9266faa48eb304794b5a41be1a37de0",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-FA18-RTG-040-0.9.2.934646d1bef2.gz"
+      },
+      {
+        "source": "build\\mission-regression-20261029\\package\\FA18-RTG-060-0.9.2",
+        "installed": "build\\amiga-rtg\\FA18-RTG-060-0.9.2",
+        "sha256": "ff71e11c37bd1cf1d526dc3662b79215e03b64a5b37f0a90687c801de513246e",
+        "previous_sha256": "d6b7e7d4329d7c5ac8bf929be2f7637d88cc83783891366bee0032c82e618cb8",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-FA18-RTG-060-0.9.2.d6b7e7d4329d.gz"
+      },
+      {
+        "source": "build\\mission-regression-20261029\\package\\FA18-AGA-040-0.9.2",
+        "installed": "build\\amiga-rtg\\FA18-AGA-040-0.9.2",
+        "sha256": "aa0d29c7efc67102e00b416461bda63e3f5a471f416e64c4b082852a749c586e",
+        "previous_sha256": "e81b00feedb00801ce7cfc764655d961fd62a0455482c095f385576862a58faf",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-FA18-AGA-040-0.9.2.e81b00feedb0.gz"
+      },
+      {
+        "source": "build\\mission-regression-20261029\\package\\FA18-AGA-060-0.9.2",
+        "installed": "build\\amiga-rtg\\FA18-AGA-060-0.9.2",
+        "sha256": "940566465083d0ccebfbcad7d4f2b222a5d2a74fb4b2c935eae55f6bd09b0ed3",
+        "previous_sha256": "383f55f3471ba7b424f1e5f9d8d5dbd872d87575bd8fd59623a523dc8cdf9fe4",
+        "previous_retained": "build\\mission-regression-20261029\\previous-installed-FA18-AGA-060-0.9.2.383f55f3471b.gz"
+      }
+    ],
+    "saves_and_emulator_configs_modified": false
+  },
+  "negative_controls": [
+    {
+      "name": "coarse_cells",
+      "receipt": {
+        "path": "build/mission-regression-20261029/region-negative.json",
+        "sha256": "601a45cdd6a34a7523b63e349359e400e282841c7ac290839fd1efb56a304d32"
+      }
+    },
+    {
+      "name": "active_slot",
+      "receipt": {
+        "path": "build/mission-regression-20261029/region-active-negative.log",
+        "sha256": "29c7d69c59982281a1b611926749e3022980deb12a202fac2de91ebc30adafbd"
+      }
+    },
+    {
+      "name": "packed_collision_descriptor",
+      "receipt": {
+        "path": "build/mission-regression-20261029/collision-negative.json",
+        "sha256": "165585efbd522d51d492f6c9412f25145ed02c0d44002fb9b50be37ccf0b9914"
+      }
+    },
+    {
+      "name": "model_header",
+      "receipt": {
+        "path": "build/mission-regression-20261029/model-header-negative.json",
+        "sha256": "7e18a3039712e8d2063c7e9faf05ed2bb06d0d261578a3bddc4aab7a1f8d0ab0"
+      }
+    },
+    {
+      "name": "packed_level_descriptor",
+      "receipt": {
+        "path": "build/mission-regression-20261029/level-packed-negative.json",
+        "sha256": "f10c01e5c995e7d63b6365eef34a9a41135fd666b46907dd4229ac9340345028"
+      }
+    },
+    {
+      "name": "candidate_packet_bounds",
+      "receipt": {
+        "path": "build/mission-regression-20261029/packet-negative.json",
+        "sha256": "8dbb822f6da680810e0ff588914f73e9f366146990a19c3dc12c6c6b6405d324"
+      }
+    },
+    {
+      "name": "motion_packet_bounds",
+      "receipt": {
+        "path": "build/mission-regression-20261029/motion-packet-negative.json",
+        "sha256": "7b3d9d8af54e7f17cc2b7c38427f50036cc27675fbcb480b8de32aa1453540cf"
+      }
+    },
+    {
+      "name": "motion_damping",
+      "receipt": {
+        "path": "build/mission-regression-20261029/damping-negative.json",
+        "sha256": "4da1e8a1310554de13cd6c9c825657f227213a442cb3ae9b38683db34679e2be"
+      }
+    },
+    {
+      "name": "scripted_voice_pointer",
+      "receipt": {
+        "path": "build/mission-regression-20261029/voice-program-pointer-negative.log",
+        "sha256": "5b0a3d9c8bc8ab5e0b3241e65f37b8fb89a1870984f9673dddea0821ad0d1e49"
+      }
+    }
+  ],
+  "limits": [
+    "Historical whole-RAM mission seals and complete original-game RAM parity remain separate.",
+    "Sampled original-recording pictures do not establish whole-game parity.",
+    "Amiga full missions were not newly flown for their entire duration on target; target builds, callbacks, demos and component contracts were checked.",
+    "WinUAE performance does not qualify physical accelerators or A500 compatibility; 060 50/60 FPS targets are not attained.",
+    "Controller evidence is synthetic; physical HOTAS is not newly qualified."
+  ]
+}

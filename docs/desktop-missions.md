@@ -1,8 +1,8 @@
 # Full desktop mission checks, 2026-10-14
 
 Historical qualification for the binaries recorded below. After PR #6, the
-[2026-10-28 audit](enhancement-audit.md) qualifies four complete missions at
-50/60 Hz; modes 5 and 8 remain unqualified. The earlier six-mission seals remain
+[2026-10-29 repair](mission-regression.md) qualifies all six complete missions
+at 50/60 Hz, with playable replay and earned saves. The earlier six-mission seals remain
 unchanged.
 
 All six ordinary missions complete at 50 Hz and the default 60 Hz rate with

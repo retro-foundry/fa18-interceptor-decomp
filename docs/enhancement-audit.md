@@ -1,5 +1,10 @@
 # Enhancement regression audit, 2026-10-28
 
+The [2026-10-29 follow-up](mission-regression.md) resolves the mission gaps
+described below: all six complete missions pass at both 50 and 60 Hz. It also
+records the additional runtime fixes, target checks and current receipts.
+The following audit and its JSON retain their historical scope.
+
 PR #6 is merged beneath the enhancement layer. This audit starts from `967a0a0`
 and checks its integration with the typed reconstruction. It found and fixes
 five defects; it **does not qualify all six complete missions**. Patrol, escort,
@@ -121,5 +126,5 @@ python tools/native/check_web_enhanced_missions.py --reference build/mission-aud
 `check_natural_missile.py` consumes the same original reference and a
 `native_demo_trace` capture made with `natural-missile 1`. Browser profile,
 aspect and controller commands remain in [the integration record](enhancement-layer.md).
-The complete mission command intentionally exits nonzero while modes 5/8 fail.
-Do not replace the historical fixture hashes with these new outcomes.
+The current complete-mission command passes all six modes; the failures above
+describe this archived audit. Historical fixture hashes remain unchanged.

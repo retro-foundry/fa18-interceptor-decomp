@@ -1,6 +1,6 @@
 # Amiga simulation, live presentation and game speed
 
-The [2026-10-28 Amiga qualification](amiga-qualification.md) checks this timing
+The [Amiga qualification and 2026-10-29 follow-up](amiga-qualification.md) check this timing
 policy on the typed core: eight complete target demos, 24 mission-entry routes,
 the real menu-clock callback and exact aircraft-state comparisons with lower
 presentation rates. It also records measured throughput; selecting 50/60 Hz

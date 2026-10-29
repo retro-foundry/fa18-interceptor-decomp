@@ -1,5 +1,27 @@
 # Amiga typed-core qualification, 2026-10-28
 
+## 2026-10-29 regression follow-up
+
+The [mission repair](mission-regression.md), source `cfbf0c4`, rebuilds all
+five targets with both vbcc and unprofiled GCC/LTO. All ten builds pass their
+Fast-Hunk and arithmetic audits. GCC passes forty target component checks,
+including the added RegionCheck and VoiceCheck. The five vbcc games and its
+040 region/voice/clock/sort/video checks pass in WinUAE. Fresh complete demos
+and twenty-four mission-entry/return routes pass too. Full earned mission
+flights are qualified on desktop at 50/60 Hz and in the browser at 60 Hz;
+they are not new mission-duration runs on Amiga hardware.
+
+The [current receipt](mission-regression.json) binds the builds, installed
+programs, derived emulator configurations and results. Updated nominal
+measurements retain 29.50 FPS for RTG-040 in NTSC, 21.83 for AGA-040 in NTSC,
+36.20 for RTG-060 in PAL and 23.06 for AGA-060 in PAL. This preserves the
+previous throughput and its limits; physical boards remain unqualified.
+
+The remainder of this document and its original JSON describe the dated
+2026-10-28 qualification.
+
+## Historical qualification
+
 All five Amiga targets build with both vbcc and GCC/LTO after the typed
 reconstruction. **Unprofiled GCC 15.2.0 with LTO is the recommended build** for
 performance. The five GCC games are installed in `build/amiga-rtg`; their hashes,
@@ -141,10 +163,10 @@ FA18:FA18-RTG-040-DemoCheck-0.9.2 FA18:fa18.adf RAM:demo-60-full 60 60 1 0
 FA18:FA18-RTG-040-DemoCheck-0.9.2 FA18:fa18.adf RAM:demo-60-catch 60 60 1 1
 ```
 
-Run ClockCheck, SortCheck and VideoCheck without arguments. RouteCheck takes
+Run ClockCheck, SortCheck, RegionCheck, VoiceCheck and VideoCheck without arguments. RouteCheck takes
 `ADF SAVES SERVICE_HZ MODE NEXT KEYS`; use the corresponding earned pilot log
 and retained case script for input. Do not manufacture an earned outcome.
-Normal game profiling uses `--demo --pal-ticks N --fps-profile` and the target's
+Normal game profiling uses `--demo --frames N --fps-profile` and the target's
 selected rates; the retained startup scripts record all exact arguments.
 
 The ignored evidence root is `build/amiga-qualification-20261028/`. It retains

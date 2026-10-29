@@ -80,8 +80,10 @@ WASM/Node; browser checks also enter Free Flight through the actual menu.
 
 The subsequent [regression audit](enhancement-audit.md) fixes mission selection,
 postflight state/save handling, missing view callbacks and map address handling.
-It qualifies the complete enhanced demo and four complete missions at both
-rates; stolen-aircraft and final-mission automated flights remain unqualified.
+The [2026-10-29 repair](mission-regression.md) also fixes region/collision
+accesses, clearance timing and a scripted-sound pointer. All six complete
+missions now pass at both rates, including playable replay and earned saves;
+all six 60 Hz flights also pass in release WASM.
 
 Focused native checks exercise both 50 and 60 Hz for 35 seconds of the actual
 disk demo, including fog. Repeated world/HUD draws must preserve every live
