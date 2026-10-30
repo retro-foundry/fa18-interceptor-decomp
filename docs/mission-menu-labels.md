@@ -16,10 +16,14 @@ existing earned-pilot fixture.
 The table is now five native `uint16_t` values at the same offsets and size.
 The diagnostic leaf map includes those words, preserving the original byte
 order in normalized dumps. The producer advances its selector index only for
-enabled condition bytes, as the original does. If all six tested bytes are
-nonzero, the original's sixth read is the adjacent C3ED0A directory word
-`0424`; this case remains explicit rather than indexing beyond a C array.
-It is an existing table-boundary behavior, not an extra mission label.
+enabled condition bytes, as the original does. The 2026-10-30 follow-up bounds
+the queue at its five optional labels. If all six tested bytes are nonzero,
+the original's sixth read is the adjacent C3ED0A directory word `0424`, which
+is not a valid message selector. Previously preserving that read produced
+stray green text at the screen edges and displaced the return prompt for a
+fully completed pilot. F1 already belongs to the heading, so no sixth optional
+label is needed. The [follow-up checks](menu-and-launch-audio.md) cover this
+completed-pilot case without modifying its unlocks or save.
 
 Focused validation:
 

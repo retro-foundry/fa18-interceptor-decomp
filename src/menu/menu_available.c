@@ -22,13 +22,12 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
 
         enabled=native_game_image.player_log->mode_attempts[mode];
 
-        if(enabled) {
-            /* C1017E advances only for enabled modes. Its sixth load is
-             * C3ED0A, the adjacent directory's first word; preserve that
-             * original case without stepping outside the typed array. */
-            const unsigned codes=sizeof native_game_image.menu_available_codes/sizeof native_game_image.menu_available_codes[0];
-            *cursor++ = code_index<codes?native_game_image.menu_available_codes[code_index]:
-                (uint16_t)native_game_image.message_directory[0];
+        if(enabled && code_index<sizeof native_game_image.menu_available_codes/sizeof native_game_image.menu_available_codes[0]) {
+            /* F1 belongs to heading 0x40. Only five optional labels exist;
+             * C1017E's sixth load crosses into the message directory and
+             * queues 0x0424, which is not a text selector. A completed pilot
+             * can set all six bytes; keep its return prompt after F6. */
+            *cursor++ = native_game_image.menu_available_codes[code_index];
             ++code_index;
         }
 

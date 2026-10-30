@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-30",
+  "scope": "Completed-pilot mission-menu rendering and missile launch voice; no new full-mission or campaign qualification",
+  "original_routines": [
+    "C1017E",
+    "C237D8-C237F8",
+    "C12950",
+    "C13176"
+  ],
+  "menu_masks": 64,
+  "menu": [
+    {
+      "case": "all-six",
+      "ppm_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "native_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "pilot_unchanged": true,
+      "vanilla_enhanced_wasm_match": true
+    },
+    {
+      "case": "unlocked",
+      "ppm_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "native_sha256": "76b82cb5240b1f90dbe76c42ebb4de1b8e1db633d984fc9ad7c0600ce4a1b9f7",
+      "pilot_unchanged": true,
+      "vanilla_enhanced_wasm_match": true
+    }
+  ],
+  "launch_component_cases": 16,
+  "audible_component_cases": 4,
+  "launch_sample_sha256": "894561be833fb4e4c03a4461574a87d7d4f5c9a54d6a5cafab8807f4bdfa97a0",
+  "launch_native_wasm": [
+    {
+      "case": "amraam",
+      "launch_pcm_sha256": "2a576e55b9e05500e8b4b02920a4790f1a2a93a987033f36e3152e8cb0c49857",
+      "pcm_bytes": 96000,
+      "missiles_fired": 1,
+      "native_wasm_match": true
+    },
+    {
+      "case": "sidewinder",
+      "launch_pcm_sha256": "2a576e55b9e05500e8b4b02920a4790f1a2a93a987033f36e3152e8cb0c49857",
+      "pcm_bytes": 96000,
+      "missiles_fired": 1,
+      "native_wasm_match": true
+    }
+  ],
+  "launch_wasm_render_hz": 10,
+  "launch_native_render_hz": 60,
+  "launch_comparison_frames": 24000,
+  "old_pointer_negative_check": true,
+  "audio_comparison_blocks_per_clock": 8000,
+  "amiga_build": {
+    "target": "m68k-amigaos-68040-softfloat-rtg",
+    "executable_sha256": "4a203a445f871d593e84ed3a9cc4c3c1168249c92f36240e31d3990db42ceff6",
+    "software_64_bit_references": [],
+    "double_precision_library_references": []
+  },
+  "worklet": {
+    "audio_rate": 48000,
+    "max_delivery_ms": 70.66666666666667,
+    "underrun_frames": 0,
+    "late_frames": 0,
+    "errors": []
+  },
+  "web_sha256": {
+    "fa18.html": "5308654139dd3b18de0c1b76044167d4eec396983c2e27049bc3c14cf57b0035",
+    "fa18.js": "790028a0e149541dcb7b21f110bd9490d16319ace3ef8b7b06e5e2dd69d0623a",
+    "fa18.wasm": "eaf5a71be6bba784c7c683ba35177f8525a9213f2d13a3097197232c10acf352"
+  }
+}

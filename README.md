@@ -23,6 +23,8 @@ and successful complete flights for all six missions at both 50 and 60 Hz,
 including saves, callbacks, playable replay and next-mission selection.
 The [mission-menu label repair](docs/mission-menu-labels.md) restores the
 unlocked F2–F6 labels while preserving mission selection and saved progress.
+The [menu and launch-audio follow-up](docs/menu-and-launch-audio.md) fixes the
+completed-pilot return prompt and restores the original missile launch voice.
 
 The recommended way to build on Linux is the nix flake, which supplies the
 compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix)).

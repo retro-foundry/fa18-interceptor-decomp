@@ -13,10 +13,9 @@ static void clear(void *context,enum MenuColdChild child) {
 }
 int main(void) {
     PlayerLog pilot={0};native_game_image.player_log=&pilot;
-    /* The sixth word is the source's adjacent C3ED0A directory entry,
-     * rather than a sixth optional label: F1 belongs to selector 0x40. */
-    const uint16_t expected[]={0x004d,0x004e,0x004f,0x0050,0x0051,0x0424};
-    assert((uint16_t)native_game_image.message_directory[0]==expected[5]);
+    /* F1 belongs to 0x40; a fully completed pilot must stop after F6,
+     * rather than interpreting the adjacent directory word as text. */
+    const uint16_t expected[]={0x004d,0x004e,0x004f,0x0050,0x0051};
     for(unsigned mask=0;mask<64;++mask) {
         memset(&pilot,0,sizeof pilot);
         for(unsigned bit=0;bit<6;++bit) pilot.mode_attempts[3+bit]=(mask&(1u<<bit))?1:0;
@@ -27,7 +26,7 @@ int main(void) {
         assert(cleared==1 && native_game_image.stage_callback==STAGE_C0FCB4);
         unsigned count=0;assert(native_game_image.message_queue[count++]==0x40);
         unsigned code=0;
-        for(unsigned bit=0;bit<6;++bit) if(mask&(1u<<bit))
+        for(unsigned bit=0;bit<6;++bit) if((mask&(1u<<bit)) && code<5)
             assert(native_game_image.message_queue[count++]==expected[code++]);
         assert(native_game_image.message_queue[count++]==0x806e);
         assert(native_game_image.message_queue[count++]==0);

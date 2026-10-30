@@ -248,7 +248,9 @@ static void try_record_action(FlightActionState w,const FlightActionHooks *h,int
 source_stores:
     w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.primary=byte_half(w.primary,(uint8_t)(w.source->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); 
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
-    w.primary=(uint32_t)((uint32_t)(uintptr_t)(w.source)); w.primary-=0xc46184u; 
+    /* C237D8-C237E6 compare the source's record offset with VIEW_RECORD,
+     * not its relocated host address with the original control-table base. */
+    w.primary=CONTROL_ADDR(w.source)-CONTROL_RECORDS;
     if((uint16_t)w.primary==((uint16_t)native_game_image.view_record)) { native_game_image.fire_alert_countdown = 8; native_game_image.fire_state = (uint8_t)(0xfb); }
     copy_record(&w,h); w.record->kind = 0; w.stats=(uint8_t *)native_game_image.player_log; w.primary=byte_half(w.primary,(uint8_t)(w.record->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; 
     w.record->object_type = kind==48?1:0; w.primary=word_half(w.primary,(uint16_t)(kind==48?20:0));

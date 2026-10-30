@@ -277,6 +277,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_audio_advance_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_audio_advance COMMAND fa18_native_audio_advance_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/audio-advance-$<CONFIG>)
+    add_executable(fa18_native_missile_audio_test ../tools/native/native_missile_audio_test.c)
+    target_link_libraries(fa18_native_missile_audio_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_missile_audio COMMAND fa18_native_missile_audio_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/missile-audio-$<CONFIG>)
     add_executable(fa18_native_audio_clock32_test ../tools/native/native_audio_advance_test.c
         ../tools/native/audio_clock32_test_adapter.c)
     target_compile_definitions(fa18_native_audio_clock32_test PRIVATE FA18_TEST_CLOCK32)

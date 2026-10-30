@@ -4,6 +4,7 @@
 #undef NDEBUG
 #endif
 #include "game/frontend.h"
+#include "game/game_image.h"
 #include "game/clock.h"
 #include "platform/runtime_memory.h"
 #include <assert.h>
@@ -23,7 +24,8 @@ int main(int argc,char **argv) {
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g);
     NativeStorage *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
-    int16_t pcm[4096*2];assert(g && before && expected);
+    struct GameImage *image_before=malloc(sizeof *image_before),*image_expected=malloc(sizeof *image_expected);
+    int16_t pcm[4096*2];assert(g && before && expected && image_before && image_expected);
     static const unsigned blocks[]={0,1,2,31,960,4096};
     unsigned checks=0,requests=0;
     for(unsigned run=0;run<4;++run) {
@@ -36,13 +38,17 @@ int main(int argc,char **argv) {
             const unsigned frames=blocks[tick%6];
             NativeAudio initial=g->audio;Events reference={0},actual={0};
             memcpy(before,&g->storage,sizeof *before);
+            memcpy(image_before,&native_game_image,sizeof *image_before);
             g->audio.observe=record;g->audio.observe_context=&reference;
             native_audio_render(&g->audio,pcm,frames,rate);
             NativeAudio rendered=g->audio;memcpy(expected,&g->storage,sizeof *expected);
+            memcpy(image_expected,&native_game_image,sizeof *image_expected);
             g->audio=initial;memcpy(&g->storage,before,sizeof *before);
+            memcpy(&native_game_image,image_before,sizeof *image_before);
             g->audio.observe=record;g->audio.observe_context=&actual;
             native_audio_advance(&g->audio,frames,rate);
             assert(!memcmp(expected,&g->storage,sizeof *expected));
+            assert(!memcmp(image_expected,&native_game_image,sizeof *image_expected));
             assert(!memcmp(rendered.channels,g->audio.channels,sizeof rendered.channels));
             assert(!memcmp(rendered.streams,g->audio.streams,sizeof rendered.streams));
             assert(rendered.sample_requests==g->audio.sample_requests);
@@ -60,5 +66,5 @@ int main(int argc,char **argv) {
         g->audio.observe=NULL;native_frontend_close(g);
     }
     printf("Hardware audio: %u blocks, %u requests; PCM-identical RAM, streams and event timing\n",checks,requests);
-    free(expected);free(before);free(g);return 0;
+    free(image_expected);free(image_before);free(expected);free(before);free(g);return 0;
 }
