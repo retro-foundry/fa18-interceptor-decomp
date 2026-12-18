@@ -1,5 +1,40 @@
 # RTG performance checks
 
+## Exact terrain spans and source clipping, 2026-12-18
+
+The compact deferred material pass retains up to two disjoint row intervals
+before falling back to bit coverage. Multi-crossing map polygons can retain
+the same deferred coverage. At the complete material publication boundary
+both indexed owners receive their final spans directly. Early observers,
+different bindings, unusual alignment and fog keep their checked paths.
+
+On an uncached moving map polygon, each monotone edge now has its own
+register-resident 68k quotient/remainder walk. Its two clipped row lists
+feed the original even-odd coverage rule. The compact horizon advances an
+exact floor quotient and remainder down the screen, preserving the
+height-zero ground boundary and the audio checkpoints. The canonical
+source polygon keeps the original first/last vertex, flags, scratch,
+carry and projection semantics. Uniform plane classifications omit the
+streaming crossing walk, and an assembly projection retains DIVS.W's
+original result and partial output on rejection. During an already
+discarded intermediate raster, the scene's unused host terrain scan is
+omitted while its complete canonical clipping and simulation still run.
+
+The reviewed 50 MHz 68060 target differential checks pass 2,560 uniform
+clipping cases, 4,096 projection cases, 4,096 varied directed DDA edges,
+204,800 exact horizon boundaries and the material interval, alias and
+synchronization oracle. The matched 3,500-PAL-tick all-draw workload falls
+from 78.708 to 74.759 seconds. The interval-eight workload falls from
+49.545 to 42.207 seconds. Both retain the same indexed pages and complete
+game state, including 948 equivalent relocated pointer words.
+
+The matched unprofiled 4,660-PAL-tick flight at 60 Hz improves from
+28.68 to 32.70 fresh images/s, with 2,855 versus 3,199 transferred flight
+images, all 5,347 simulation steps and the same final bitmap. The slowest
+complete second improves from 15 to 16 images. The longest gap changes
+from 77.327 to 80.049 ms. The last stable profiled build measured 32.81
+fresh images/s; fresh target feedback for this source is pending.
+
 ## Fused cockpit masks and panned HUD strokes, 2026-12-18
 
 The moving instrument mark combines its original clear mask and polygon

@@ -168,12 +168,13 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         }
         break;
     }
-    case UPDATE_MATRIX_MARK:
+    case UPDATE_MATRIX_MARK: {
+        const int published=draw->canvas && native_material_publish(draw->terrain);
         native_material_sync();
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
-            if(!draw->terrain->raster_suppressed && !draw->terrain->atmosphere.active)
+            if(!published && !draw->terrain->raster_suppressed && !draw->terrain->atmosphere.active)
                 memcpy(native_canvas_pixels(draw->terrain),native_canvas_materials(draw->terrain),
                     (size_t)draw->terrain->width*native_canvas_height(draw->terrain));
             native_canvas_bind(draw->terrain);
@@ -187,6 +188,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         draw_fixed_matrix_mark();
         if(draw->canvas) draw->terrain->atmosphere.object_fog_only=0;
         break;
+    }
     case UPDATE_PRIMARY_SCENE: visit_scene_placements(0,&placements); break;
     case UPDATE_ALTERNATE_SCENE: visit_scene_placements(1,&placements); break;
     case UPDATE_GRID: {

@@ -6,6 +6,8 @@
 #include <string.h>
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
 #include "render/m68k_memory.h"
+#include "render/material_phase.h"
+#include "render/widescreen.h"
 #include "render/view_transform.h"
 #include "world/map_packet_transform.h"
 /* Typed native views must alias ordinary word/long objects, including odd
@@ -77,6 +79,88 @@ static int render_word_kernels(void) {
     return 1;
 }
 #endif
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+static int material_check(void) {
+    const unsigned height=145,bytes=320*height;
+    NativeWidescreen *w=calloc(1,sizeof *w);
+    uint8_t *expected=malloc(bytes),*unaligned=malloc(bytes+4);
+    if(!w || !expected || !unaligned)return 0;
+    int passed=0;
+#define CHECK_MATERIAL(condition) do {if(!(condition)) {printf("Deferred material failure at line %u\n",(unsigned)__LINE__);goto done;}}while(0)
+    w->width=320;w->raster_height=height;
+    w->raster_suppressed=w->atmosphere.enabled=w->atmosphere.active=0;
+    w->target_materials=w->terrain;
+    uint32_t random=23;
+    for(unsigned trial=0;trial<12;++trial) {
+        uint8_t *materials=w->target_materials;
+        w->target_indices=trial%4==2?materials:trial%4==3?unaligned+1:w->indices;
+        uint8_t *display=w->target_indices;
+        memset(materials,0x8a,bytes+1);memset(display,0x95,bytes+1);
+        CHECK_MATERIAL(native_material_begin(w));
+        for(unsigned at=0;at<bytes;) {
+            unsigned count=173+(at&63u);
+            if(count>bytes-at)count=bytes-at;
+            const unsigned colour=(at>>7)&15u;
+            CHECK_MATERIAL(native_material_background(materials+at,count,colour));
+            memset(expected+at,(int)colour,count);at+=count;
+        }
+        for(unsigned row=0;row<height;++row) {
+            for(unsigned n=0;n<1+(row+trial)%9;++n) {
+                random=random*1664525u+1013904223u;
+                const unsigned first=(random>>16)%320;
+                random=random*1664525u+1013904223u;
+                unsigned last=first+1+(random>>16)%90;
+                if(last>320)last=320;
+                native_material_map_row(row,first,last);
+                for(unsigned x=first;x<last;++x)expected[row*320+x]|=2;
+            }
+        }
+        int32_t left[145],right[145];
+        int drawn=0;
+        for(unsigned row=0;row<height;++row) {
+            random=random*1664525u+1013904223u;
+            left[row]=(int32_t)(random>>16)*2-20000;
+            random=random*1664525u+1013904223u;
+            right[row]=(int32_t)(random>>16)*2-20000;
+            const int32_t lo=left[row]<right[row]?left[row]:right[row];
+            const int32_t hi=left[row]<right[row]?right[row]:left[row];
+            for(unsigned x=0;x<320;++x) {
+                const int32_t centre=(int32_t)(256*x+128);
+                if(lo<=centre && hi>=centre) {
+                    expected[row*320+x]|=2;drawn=1;
+                }
+            }
+        }
+        CHECK_MATERIAL(native_material_map_edges(left,right,0,height-1)==drawn);
+        native_material_map_full_rows(30,48);
+        for(unsigned at=30*320;at<48*320;++at)expected[at]|=2;
+        if(trial%4==1) {
+            native_material_sync();
+            CHECK_MATERIAL(!native_material_publish(w));
+            for(unsigned at=0;at<bytes;++at)CHECK_MATERIAL(display[at]==0x95);
+        } else {
+            CHECK_MATERIAL(native_material_publish(w));
+            CHECK_MATERIAL(!memcmp(display,expected,bytes));
+        }
+        CHECK_MATERIAL(!memcmp(materials,expected,bytes));
+        CHECK_MATERIAL(materials[bytes]==(display==materials?0x95:0x8a));
+        CHECK_MATERIAL(display[bytes]==0x95);
+    }
+    CHECK_MATERIAL(native_material_begin(w));
+    memset(w->target_materials,0x7f,bytes);
+    CHECK_MATERIAL(native_material_background(w->target_materials,223,4));
+    CHECK_MATERIAL(!native_material_publish(w));
+    native_material_sync();
+    for(unsigned at=0;at<bytes;++at)CHECK_MATERIAL(w->target_materials[at]==(at<223?4:0x7f));
+    passed=1;
+done:
+    native_material_sync();
+    free(unaligned);free(expected);free(w);
+#undef CHECK_MATERIAL
+    if(passed)printf("Deferred terrain: material/pixel publication, disjoint and overlapping spans, alias and early synchronization passed\n");
+    return passed;
+}
+#endif
 /* Words and longs are viewed in the host's value order (storage.h), so the expected bytes are the host's own encoding. */
 static uint16_t host16(const uint8_t *b) {uint16_t v;memcpy(&v,b,sizeof v);return v;}
 static uint32_t host32(const uint8_t *b) {uint32_t v;memcpy(&v,b,sizeof v);return v;}
@@ -127,6 +211,9 @@ int main(void) {
         native_data_write16(0xc7fffe,0x8765);
         {uint8_t w[2];put16(w,0x8765);if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=w[1]) return 20;}
     }
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    if(!material_check())return 20;
+#endif
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");
     return 0;

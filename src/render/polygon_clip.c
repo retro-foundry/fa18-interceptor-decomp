@@ -276,9 +276,33 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 static int project(const ClipOutput *out) {
     const Point3 *src = ((Point3 *)native_game_image.corner_screen);
     uint8_t *dst = ((uint8_t *)native_game_image.poly_vertex_words);
-    int i;
     ((Point2 *)dst)->x = out->count;
     dst += 2;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(!out->count)return 1;
+    unsigned remaining=out->count-1;
+    int32_t x,y,depth,result;
+    /* Positive signed-word depth, original DIVS.W overflow and word
+     * clamping. Keep the partially projected list if a later depth fails. */
+    __asm__ volatile(
+        "1: move.w (%[src])+,%[x]\n\tmove.w (%[src])+,%[y]\n\tmove.w (%[src])+,%[z]\n\t"
+        "ble 8f\n\t"
+        "muls.w #160,%[x]\n\tdivs.w %[z],%[x]\n\tadd.w #160,%[x]\n\t"
+        "bpl.s 2f\n\tmoveq #0,%[x]\n\tbra.s 3f\n"
+        "2: cmp.w #319,%[x]\n\tble.s 3f\n\tmove.w #319,%[x]\n"
+        "3: neg.w %[x]\n\tadd.w #319,%[x]\n\tmove.w %[x],(%[dst])+\n\t"
+        "muls.w #90,%[y]\n\tdivs.w %[z],%[y]\n\tadd.w #90,%[y]\n\t"
+        "bpl.s 4f\n\tmoveq #0,%[y]\n\tbra.s 5f\n"
+        "4: cmp.w #179,%[y]\n\tble.s 5f\n\tmove.w #179,%[y]\n"
+        "5: neg.w %[y]\n\tadd.w #179,%[y]\n\tmove.w %[y],(%[dst])+\n\t"
+        "dbra %[remaining],1b\n\tmoveq #1,%[result]\n\tbra.s 9f\n"
+        "8: moveq #0,%[result]\n9:"
+        : [src] "+&a"(src),[dst] "+&a"(dst),[remaining] "+&d"(remaining),
+          [x] "=&d"(x),[y] "=&d"(y),[z] "=&d"(depth),[result] "=d"(result)
+        : : "cc","memory");
+    return result;
+#else
+    int i;
     for (i = 0; i < out->count; i++, src++) {
         ClipPoint p = get(src);
         int16_t x, y, q, r;
@@ -295,7 +319,56 @@ static int project(const ClipOutput *out) {
         dst += 4;
     }
     return 1;
+#endif
 }
+
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+static inline ClipPoint shifted_point(const Point3 *p,unsigned shift) {
+    return (ClipPoint){
+        (int16_t)((uint32_t)(int32_t)p->x<<shift),
+        (int16_t)((uint32_t)(int32_t)p->y<<shift),
+        (int16_t)((uint32_t)(int32_t)p->z<<shift)};
+}
+static inline unsigned first_reject(ClipPoint p) {
+    if(!CLIP_INSIDE(CLIP_Y_POS,p))return CLIP_Y_POS;
+    if(!CLIP_INSIDE(CLIP_Y_NEG,p))return CLIP_Y_NEG;
+    if(!CLIP_INSIDE(CLIP_X_POS,p))return CLIP_X_POS;
+    if(!CLIP_INSIDE(CLIP_X_NEG,p))return CLIP_X_NEG;
+    return 4;
+}
+/* A polygon whose vertices all reach the same plane without crossing
+ * has a known source-state result. Preserve its first/last tuples and
+ * each stage's exact count, scratch and optional map carried word.
+ * Mixed classifications retain the original streaming crossing owner. */
+static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *view,ClipOutput *out) {
+    if(count>15 || shift>=16 ||
+       retained_overlaps(out->model_carry,native_storage_source,0x80000u))return -1;
+    const Point3 *input=native_game_image.clip_input.vertex;
+    ClipPoint points[15];
+    points[0]=shifted_point(input,shift);
+    const unsigned reject=first_reject(points[0]);
+    for(unsigned i=1;i<count;++i) {
+        points[i]=shifted_point(input+i,shift);
+        if(first_reject(points[i])!=reject)return -1;
+    }
+    const ClipPoint first=points[0],last=points[count-1];
+    const unsigned reached=reject<4?reject+1:4;
+    for(unsigned stage=0;stage<reached;++stage) {
+        CLIP_STORE(view->states+16*stage,last);
+        CLIP_STORE(view->states+16*stage+6,first);
+        view->flags[stage]=1;
+        view->flags[4+stage]=stage<reject?(uint8_t)count:0;
+    }
+    if(reject) {CLIP_STORE(view->scratch,last);CLIP_NOTE(view,1u);}
+    if(reject>CLIP_X_POS && out->model_carry && out->first_stage==CLIP_Y_NEG) {
+        *out->model_carry=(uint16_t)(0xc24974u>>16);CLIP_NOTE(view,2u);
+    }
+    if(reject!=4)return 0;
+    for(unsigned i=0;i<count;++i)put(out->next++,points[i]);
+    out->count=(uint16_t)count;
+    return project(out);
+}
+#endif
 
 static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
@@ -304,6 +377,10 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     out->next = ((Point3 *)native_game_image.corner_screen);
     out->count = 0;
     for(i=0;i<8;++i) view->flags[i]=0;
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    const int uniform=prepare_uniform_polygon((unsigned)shift&63u,(unsigned)count,view,out);
+    if(uniform>=0)return uniform;
+#endif
 
     /* Stage 0 inline: like clip_stage, but a degenerate crossing only
      * records error 1 and skips the vertex. */

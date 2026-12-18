@@ -344,6 +344,39 @@ static inline __attribute__((always_inline)) void scan_edge_next(CanvasScanEdge 
     if(edge->error>=edge->limit) {edge->x+=edge->direction;edge->error-=edge->limit;}
     else edge->error+=edge->part;
 }
+/* Advance one exact directed edge at a time. Keeping both complete DDAs
+ * live in the paired loop exceeds the 68k data registers. These two small
+ * row lists keep each edge's quotient and remainder in registers. */
+static void scan_material_edge(int32_t *rows,const NativeCanvasEdge *edge) {
+    CanvasScanEdge scan;scan_edge_start(&scan,edge);
+    int32_t *out=rows+edge->first;
+    unsigned remaining=edge->last-edge->first;
+#if defined(FA18_AMIGA) && defined(__m68k__)
+    /* Fractional Y is 90*256 times a signed word divided by positive
+     * depth. Its largest edge denominator is below 2^31, so the sum of
+     * two remainders cannot overflow an unsigned long. */
+    __asm__ volatile(
+        "1: move.l %[x],(%[out])+\n\tadd.l %[step],%[x]\n\t"
+        "add.l %[part],%[error]\n\tcmp.l %[denominator],%[error]\n\tbcs.s 2f\n\t"
+        "sub.l %[denominator],%[error]\n\tadd.l %[direction],%[x]\n"
+        "2: dbra %[remaining],1b"
+        : [out] "+&a"(out),[x] "+&d"(scan.x),[error] "+&d"(scan.error),
+          [remaining] "+&d"(remaining)
+        : [step] "d"(scan.step),[denominator] "d"(edge->denominator),[direction] "d"(scan.direction),
+          [part] "d"(scan.part)
+        : "cc","memory");
+#else
+    do {*out++=(int32_t)scan.x;scan_edge_next(&scan);}while(remaining--);
+#endif
+}
+static int scan_material_edges(NativeCanvasScratch *s,unsigned edge_count,unsigned first,unsigned last) {
+    int32_t rows[2][200];
+    for(unsigned i=0;i<edge_count;++i) {
+        const NativeCanvasEdge *edge=&s->edges[i];
+        scan_material_edge(rows[edge->descending],edge);
+    }
+    return native_material_map_edges(rows[0],rows[1],first,last);
+}
 /* Scene terrain materials were initialized by native_terrain_background.
  * Every intervening map operation returns four-bit values. For this specific
  * mask/ink, (material & 13) ^ 2 is therefore exactly material | 2. */
@@ -511,8 +544,14 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
     }
     if(prepared_materials && !solid && subpixel && !cross &&
        keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202)) {
-        if(native_material_map_ready(pixels,width,height))
+        if(native_material_map_ready(pixels,width,height)) {
+            if(!geometry && (edge_count!=2 || s->edges[0].quotient_step ||
+               s->edges[0].remainder_step || s->edges[1].quotient_step || s->edges[1].remainder_step)) {
+                *drawn=scan_material_edges(s,edge_count,(unsigned)first_y,(unsigned)last_y);
+                return 1;
+            }
             return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,2,starts,drawn,geometry);
+        }
         return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,1,starts,drawn,geometry);
     }
     if(solid && !subpixel)
@@ -654,13 +693,17 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
        scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
            solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn,geometry,(unsigned)height,count))return drawn;
-    /* General/multiple-crossing scans may read material bytes directly. */
-    native_material_sync();
+    /* A nonmonotone map face can still accumulate its clipped even-odd
+     * spans in the material phase. Other general scanners observe pixels. */
+    const int deferred_map=prepared_materials && subpixel && !w->raster_suppressed &&
+        !w->atmosphere.active && !cross && keep==UINT32_C(0x0d0d0d0d) &&
+        flip==UINT32_C(0x02020202) && native_material_map_ready(pixels,w->width,(unsigned)height);
+    if(!deferred_map)native_material_sync();
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-    if(paired && !w->atmosphere.active)
+    if(paired && !w->atmosphere.active && !deferred_map)
         return paired_spans(pixels,w->width,s->intersections,first_y,last_y,subpixel,
             solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross);
 #endif
@@ -681,6 +724,12 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
             /* Only coverage is observable without a raster: one covered span
              * establishes the same return as filling every remaining row. */
             if(w->raster_suppressed) return 1;
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+            if(deferred_map) {
+                native_material_map_row((unsigned)y,(unsigned)first,(unsigned)last+1);
+                drawn=1;continue;
+            }
+#endif
             if(solid) {native_canvas_fill_span(pixels+y*w->width+first,(unsigned)(last-first+1),native_canvas_byte_lanes(colours[0]));drawn=1;}
             else if(!w->atmosphere.active) {
                 /* Apply the same colour-component operation to four indexed

@@ -16,7 +16,9 @@ int native_material_map(uint8_t *pixels,unsigned count);
 int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height);
 void native_material_map_row(unsigned y,unsigned first,unsigned last);
 void native_material_map_full_rows(unsigned first,unsigned last);
+int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,unsigned last);
 void native_material_finish(void);
+int native_material_publish(struct NativeWidescreen *wide);
 static inline void native_material_sync(void) {
     if(native_material_owner)native_material_finish();
 }
@@ -25,6 +27,7 @@ static inline void native_material_sync(void) {
 static inline int native_material_begin(struct NativeWidescreen *w) {(void)w;return 0;}
 static inline int native_material_background(uint8_t *p,unsigned n,unsigned c) {(void)p;(void)n;(void)c;return 0;}
 static inline int native_material_map(uint8_t *p,unsigned n) {(void)p;(void)n;return 0;}
+static inline int native_material_publish(struct NativeWidescreen *w) {(void)w;return 0;}
 static inline void native_material_sync(void) {}
 #endif
 #endif

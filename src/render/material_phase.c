@@ -5,6 +5,7 @@
 #include "render/widescreen.h"
 #include "platform/cooperative.h"
 #include "game/storage.h"
+#include "render/canvas_span.h"
 #include <stddef.h>
 #include <string.h>
 extern uint8_t *native_storage_source;
@@ -13,10 +14,10 @@ NativeWidescreen *native_material_owner;
 typedef struct {uint16_t end;uint8_t colour;} Background;
 typedef struct {uint16_t lo,hi;} Coverage;
 static struct {
-    uint8_t *pixels;
+    uint8_t *pixels,*display;
     unsigned height,bytes,bg_count,bg_end;
     Background bg[400];
-    Coverage rows[200];
+    Coverage rows[200],second[200];
     uint8_t bits[200][40],kind[200];
 } phase;
 /* floor(at/320), exact for every uint16_t address, without target division. */
@@ -80,7 +81,7 @@ int native_material_begin(NativeWidescreen *w) {
        overlap(w,sizeof *w,&native_storage_source,sizeof native_storage_source) ||
        overlap(pixels,bytes,&native_storage_source,sizeof native_storage_source) ||
        overlap(display,bytes,&native_storage_source,sizeof native_storage_source))return 0;
-    phase.pixels=pixels;phase.height=height;phase.bytes=bytes;
+    phase.pixels=pixels;phase.display=display;phase.height=height;phase.bytes=bytes;
     phase.bg_count=phase.bg_end=0;memset(phase.kind,0,height);
     native_material_owner=w;return 1;
 }
@@ -113,22 +114,71 @@ int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned heig
     return native_material_owner && pixels==phase.pixels && width==320 &&
         height==phase.height && phase.bg_end==phase.bytes && native_cooperative_nonrendering();
 }
+enum { ROW_EMPTY, ROW_SINGLE, ROW_DOUBLE, ROW_MASK, ROW_FULL };
+static inline void extend_span(Coverage *r,unsigned first,unsigned last) {
+    if(first<r->lo)r->lo=(uint16_t)first;
+    if(last>r->hi)r->hi=(uint16_t)last;
+}
 void native_material_map_row(unsigned y,unsigned first,unsigned last) {
     Coverage *r=&phase.rows[y];
-    if(phase.kind[y]==1 && first>=r->lo && last<=r->hi)return;
-    if(!first && last==320) {r->lo=0;r->hi=320;phase.kind[y]=1;}
-    else if(!phase.kind[y]) {r->lo=(uint16_t)first;r->hi=(uint16_t)last;phase.kind[y]=1;}
-    else if(phase.kind[y]==2)mask_span(phase.bits[y],first,last);
-    else if(first<=r->hi && last>=r->lo) {
-        if(first<r->lo)r->lo=(uint16_t)first;if(last>r->hi)r->hi=(uint16_t)last;
+    const unsigned kind=phase.kind[y];
+    if(kind==ROW_FULL)return;
+    if(!first && last==320) {phase.kind[y]=ROW_FULL;return;}
+    if(kind==ROW_EMPTY) {
+        *r=(Coverage){(uint16_t)first,(uint16_t)last};
+        phase.kind[y]=ROW_SINGLE;return;
+    }
+    if(kind==ROW_SINGLE) {
+        if(first>=r->lo && last<=r->hi)return;
+        if(first<=r->hi && last>=r->lo) {
+            extend_span(r,first,last);
+            if(!r->lo && r->hi==320)phase.kind[y]=ROW_FULL;
+        } else {
+            if(last<r->lo) {
+                phase.second[y]=*r;
+                *r=(Coverage){(uint16_t)first,(uint16_t)last};
+            } else phase.second[y]=(Coverage){(uint16_t)first,(uint16_t)last};
+            phase.kind[y]=ROW_DOUBLE;
+        }
+        return;
+    }
+    if(kind==ROW_MASK) {mask_span(phase.bits[y],first,last);return;}
+    Coverage *other=&phase.second[y];
+    if(first<=r->hi && last>=r->lo) {
+        extend_span(r,first,last);
+        if(r->hi>=other->lo) {
+            extend_span(r,other->lo,other->hi);
+            phase.kind[y]=!r->lo && r->hi==320?ROW_FULL:ROW_SINGLE;
+        }
+    } else if(first<=other->hi && last>=other->lo) {
+        extend_span(other,first,last);
     } else {
-        memset(phase.bits[y],0,40);mask_span(phase.bits[y],r->lo,r->hi);
-        mask_span(phase.bits[y],first,last);phase.kind[y]=2;
+        memset(phase.bits[y],0,40);
+        mask_span(phase.bits[y],r->lo,r->hi);
+        mask_span(phase.bits[y],other->lo,other->hi);
+        mask_span(phase.bits[y],first,last);
+        phase.kind[y]=ROW_MASK;
     }
 }
 void native_material_map_full_rows(unsigned first,unsigned last) {
-    for(unsigned y=first;y<last;++y)phase.rows[y]=(Coverage){0,320};
-    memset(phase.kind+first,1,last-first);
+    memset(phase.kind+first,ROW_FULL,last-first);
+}
+int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,unsigned last) {
+    int drawn=0;
+    for(unsigned y=first;y<=last;++y) {
+        if(!(y&15u))native_cooperative_poll();
+        if(drawn && phase.kind[y]==ROW_FULL)continue;
+        const int32_t x=a[y],other=b[y];
+        int lo=((x<other?x:other)+127)>>8;
+        int hi=((x<other?other:x)-128)>>8;
+        if(lo<0)lo=0;
+        if(hi>=320)hi=319;
+        if(lo<=hi) {
+            native_material_map_row(y,(unsigned)lo,(unsigned)hi+1);
+            drawn=1;
+        }
+    }
+    return drawn;
 }
 int native_material_map(uint8_t *pixels,unsigned count) {
     unsigned at;
@@ -141,9 +191,48 @@ int native_material_map(uint8_t *pixels,unsigned count) {
     native_material_map_row(y,first,last);
     return 1;
 }
-typedef struct {unsigned position,first,count,colour,bg_index,bg_end,bg_colour;} Pending;
+/* Both complete outputs receive the same material indices at the scene's
+ * publication boundary. Avoid reading the just-painted material page back.
+ * Earlier observers still synchronize the material page by itself. */
+static void fill_both(uint8_t *material,uint8_t *display,unsigned count,unsigned colour) {
+#if defined(FA18_AMIGA) && defined(__m68k__)
+    if(count>=128 || (((uintptr_t)material^(uintptr_t)display)&3u)) {
+        memset(material,(int)colour,count);memset(display,(int)colour,count);return;
+    }
+    if(count && ((uintptr_t)material&1u)) {
+        *material++=*display++=(uint8_t)colour;--count;
+    }
+    const uint32_t ink=native_canvas_byte_lanes(colour);
+    if(count>=2 && ((uintptr_t)material&2u)) {
+        native_storage_store16(material,(uint16_t)ink);native_storage_store16(display,(uint16_t)ink);
+        material+=2;display+=2;count-=2;
+    }
+    const unsigned words=count>>2;
+    if(words) {
+        uint8_t *end=material+4*words;
+        const unsigned entry=4*((0u-words)&7u);
+        __asm__ volatile("jmp (1f,%%pc,%[entry].w)\n1:\n\t.rept 8\n\t"
+            "move.l %[ink],(%[m])+\n\tmove.l %[ink],(%[d])+\n\t.endr\n\t"
+            "cmpa.l %[end],%[m]\n\tbcs 1b"
+            : [m] "+&a"(material),[d] "+&a"(display)
+            : [entry] "d"(entry),[end] "a"(end),[ink] "d"(ink) : "cc","memory");
+    }
+    if(count&2u) {
+        native_storage_store16(material,(uint16_t)ink);native_storage_store16(display,(uint16_t)ink);
+        material+=2;display+=2;
+    }
+    if(count&1u)*material=*display=(uint8_t)colour;
+#else
+    memset(material,(int)colour,count);memset(display,(int)colour,count);
+#endif
+}
+typedef struct {unsigned position,first,count,colour,bg_index,bg_end,bg_colour;uint8_t *display;} Pending;
 static inline __attribute__((always_inline)) void flush(Pending *p) {
-    if(p->count) {memset(phase.pixels+p->first,(int)p->colour,p->count);p->count=0;}
+    if(p->count) {
+        if(p->display)fill_both(phase.pixels+p->first,p->display+p->first,p->count,p->colour);
+        else memset(phase.pixels+p->first,(int)p->colour,p->count);
+        p->count=0;
+    }
 }
 static inline __attribute__((always_inline)) void append(Pending *p,unsigned count,unsigned colour) {
     if(!count)return;if(p->count && p->colour!=colour)flush(p);
@@ -160,14 +249,13 @@ static inline __attribute__((always_inline)) void background_until(Pending *p,un
     }
 }
 static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
-    if(!phase.kind[y])return 0;
-    return phase.kind[y]==1 && !phase.rows[y].lo && phase.rows[y].hi==320?2:4;
+    unsigned kind=phase.kind[y];
+    return kind==ROW_EMPTY?0:kind==ROW_FULL?2:4;
 }
-void native_material_finish(void) {
-    if(!native_material_owner)return;
+static void finish(uint8_t *display) {
     native_material_owner=NULL;
     if(!phase.bg_count)return;
-    Pending p={0,0,0,0,0,phase.bg[0].end,phase.bg[0].colour};
+    Pending p={0,0,0,0,0,phase.bg[0].end,phase.bg[0].colour,display};
     /* A declined background emission synchronizes only its already painted
      * prefix; the caller then executes its original eager span. */
     if(phase.bg_end!=phase.bytes) {background_until(&p,phase.bg_end,0);flush(&p);return;}
@@ -178,9 +266,14 @@ void native_material_finish(void) {
             background_until(&p,320*end,kind);y=end;
         } else {
             unsigned row=320*y;
-            if(phase.kind[y]==1) {
+            if(phase.kind[y]==ROW_SINGLE || phase.kind[y]==ROW_DOUBLE) {
                 background_until(&p,row+phase.rows[y].lo,0);
-                background_until(&p,row+phase.rows[y].hi,2);background_until(&p,row+320,0);
+                background_until(&p,row+phase.rows[y].hi,2);
+                if(phase.kind[y]==ROW_DOUBLE) {
+                    background_until(&p,row+phase.second[y].lo,0);
+                    background_until(&p,row+phase.second[y].hi,2);
+                }
+                background_until(&p,row+320,0);
             } else for(unsigned x=0;x<320;x+=8) {
                 unsigned bits=phase.bits[y][x>>3];
                 if(!bits || bits==255)background_until(&p,row+x+8,bits?2:0);
@@ -191,5 +284,17 @@ void native_material_finish(void) {
         }
     }
     flush(&p);
+}
+void native_material_finish(void) {
+    if(native_material_owner)finish(NULL);
+}
+int native_material_publish(NativeWidescreen *w) {
+    if(native_material_owner!=w || phase.bg_end!=phase.bytes ||
+       w->width!=320 || native_canvas_height(w)!=phase.height ||
+       w->raster_suppressed || w->atmosphere.active ||
+       native_canvas_materials(w)!=phase.pixels || native_canvas_pixels(w)!=phase.display ||
+       !native_cooperative_nonrendering())return 0;
+    finish(phase.display==phase.pixels?NULL:phase.display);
+    return 1;
 }
 #endif
