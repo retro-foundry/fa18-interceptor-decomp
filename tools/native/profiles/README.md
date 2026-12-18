@@ -3,16 +3,18 @@
 ## Current 68060 feedback
 
 `rtg060-demo-arcs.json.gz` contains checked GCC 15.2.0 branch counts for 183
-source units from the December 2026 RTG-060 build with cached HUD strokes,
-direct fresh-world indexed artwork and glyphs, dirty instrument caching,
-discarded-world HUD suppression and normalized wide raster division. The
-target collection uses the local reviewed WinUAE 68060 emulator with SHA-256
+source units from the December 2026 RTG-060 build with indexed dirty HUD
+updates, native word-wide terrain coverage and publication, trimmed covered
+rows and one-dot mask edges. The target collection uses the local reviewed
+WinUAE 68060 emulator with SHA-256
 `7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`.
-Its assisted demo workload covers the cockpit-heavy scenes over 3,500 PAL
-ticks, 3,955 physics steps and 3,965 world draws. The reference and trainer finish with
-identical indexed pages. Their complete 1 MiB state dumps differ at 948
-relocated address words, each of which points to the same offset in the
-corresponding native memory bank. All other state bytes match.
+The selected dataset combines equal-weight, independently checked assisted
+3,500-PAL-tick captures. Both complete 3,955 physics steps, with 3,965
+full-draw and 505 interval-eight world images respectively. Their matching
+reference/trainer indexed pages and complete 1 MiB state dumps are checked,
+including 948 equivalent relocated address words per capture.
+The selected profile SHA-256 is
+`25368bad77e02aa3444c2328f8d77b0fd85b1bd978ead7ec2472d2e11d1b9877`.
 
 Build the optimized RTG-060 game with:
 
@@ -34,6 +36,11 @@ FA18PROF:FA18-RTG-060-ProfileTrain FA18:fa18.adf FA18PROF:training-save 1 FA18PR
 Add `--reference-state` and `--training-state` to the import command below.
 The importer checks both raw dump hashes against their logs and compares all
 bytes, accepting only equivalent relocated addresses in the two known banks.
+For mixed feedback, also run the same benchmark and trainer with draw interval
+`8`, retaining separate raw counters, logs and state dumps. Supply
+`--catchup-raw`, `--catchup-reference-log`, `--catchup-training-log`,
+`--catchup-reference-state` and `--catchup-training-state` to the import.
+The importer checks each schedule before adding its matching arc counters.
 The freestanding trainer also supplies the word-product helper used by GCC's
 instrumented arc counters. The normal optimized game contains no counter
 collection or training helper.

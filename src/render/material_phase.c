@@ -147,22 +147,29 @@ static inline int mask_contains(const uint32_t *mask,unsigned first,unsigned las
     for(unsigned word=start+1;word<end;++word)if(mask[word]!=UINT32_MAX)return 0;
     return 1;
 }
+static inline int row_contains(unsigned y,unsigned first,unsigned last) {
+    const uint32_t row=phase.rows[y];
+    if(row==ROW_FULL)return 1;
+    if(!row)return 0;
+    if(row&ROW_MASK)return mask_contains(phase.bits[y],first,last);
+    const Coverage primary=unpack_row(row);
+    if(first>=primary.lo && last<=primary.hi)return 1;
+    return (row&ROW_DOUBLE) && first>=phase.second[y].lo && last<=phase.second[y].hi;
+}
 int native_material_contains_rect(unsigned first_y,unsigned last_y,unsigned first,unsigned last) {
     if(first_y>last_y || last_y>=phase.height || first>=last || last>320)return 0;
-    for(unsigned y=first_y;y<=last_y;++y) {
-        const uint32_t row=phase.rows[y];
-        if(row==ROW_FULL)continue;
-        if(!row)return 0;
-        if(row&ROW_MASK) {
-            if(!mask_contains(phase.bits[y],first,last))return 0;
-            continue;
-        }
-        const Coverage primary=unpack_row(row);
-        if(first>=primary.lo && last<=primary.hi)continue;
-        if((row&ROW_DOUBLE) && first>=phase.second[y].lo && last<=phase.second[y].hi)continue;
-        return 0;
-    }
+    for(unsigned y=first_y;y<=last_y;++y)if(!row_contains(y,first,last))return 0;
     return 1;
+}
+/* Trim rows whose entire projected column range is already covered. The
+ * intervening rows still follow the polygon's exact directed edge rule. */
+int native_material_uncovered_rows(int *first_y,int *last_y,unsigned first,unsigned last) {
+    int top=*first_y,bottom=*last_y;
+    if(top<0 || top>bottom || (unsigned)bottom>=phase.height || first>=last || last>320)return 1;
+    while(top<=bottom && row_contains((unsigned)top,first,last))++top;
+    if(top>bottom)return 0;
+    while(bottom>top && row_contains((unsigned)bottom,first,last))--bottom;
+    *first_y=top;*last_y=bottom;return 1;
 }
 static inline void extend_span(Coverage *r,unsigned first,unsigned last) {
     if(first<r->lo)r->lo=(uint16_t)first;

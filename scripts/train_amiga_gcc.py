@@ -262,36 +262,65 @@ def build(args):
     print('Run: ProfileTrain ADF SAVE-DIR 1 OUTPUT; retain the normal benchmark reference log.')
 
 
-def import_capture(args):
-    metadata = json.loads(args.metadata.read_text())
+def checked_capture(metadata, raw_path, reference_log, training_log,
+                    reference_state, training_state, interval):
     workload = metadata.get('workload', {'pal': 1000, 'assisted': 0})
-    with args.raw.open('rb') as stream:
+    with raw_path.open('rb') as stream:
         raw = stream.read(512 * 1024 * 1024 + 1)
     counts = read_dump(raw, metadata)
     if not any(any(values) for values in counts.values()):
         raise ValueError('Target arc capture contains no executed counters')
     logs = []
-    for path in [args.reference_log, args.training_log]:
+    for path in [reference_log, training_log]:
         lines = [line for line in path.read_text().splitlines() if line.startswith('fog=')]
         if len(lines) != 1:
             raise ValueError(f'Expected one complete benchmark result: {path}')
         values = dict(re.findall(r'(\w+)=([^\s]+)', lines[0]))
-        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': str(workload['pal']), 'violations': '0', 'planes': '0'}.items()) or values.get('assisted', '0') != str(workload['assisted']) or any(int(values.get(k, '0')) <= 0 for k in ('physics', 'worlds')):
+        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': str(interval), 'pal': str(workload['pal']), 'violations': '0', 'planes': '0'}.items()) or values.get('assisted', '0') != str(workload['assisted']) or any(int(values.get(k, '0')) <= 0 for k in ('physics', 'worlds')):
             raise ValueError(f'Training/reference workload did not complete correctly: {path}')
         logs.append(values)
     if any(logs[0][k] != logs[1][k] for k in ['physics', 'worlds', 'pixels']):
         raise ValueError('Training changed simulation counts or indexed pages')
     relocated = 0
-    if args.reference_state or args.training_state:
-        if not args.reference_state or not args.training_state:
+    if reference_state or training_state:
+        if not reference_state or not training_state:
             raise ValueError('Supply both complete state dumps for relocation comparison')
-        ram_hash, relocated = equivalent_state_dumps(args.reference_state, args.training_state, logs)
+        ram_hash, relocated = equivalent_state_dumps(reference_state, training_state, logs)
     else:
         if logs[0]['ram'] != logs[1]['ram']:
             raise ValueError('Training changed complete game RAM; compare the two native state dumps')
         ram_hash = logs[0]['ram']
-    if 'GCC target arc counters exported' not in args.training_log.read_text():
+    if 'GCC target arc counters exported' not in training_log.read_text():
         raise ValueError('Training log lacks successful counter export')
+    identity = {'raw_sha256': hashlib.sha256(raw).hexdigest(),
+                'worlds': int(logs[0]['worlds']), 'physics': int(logs[0]['physics']),
+                'ram_sha256': ram_hash, 'relocated_words': relocated, 'pages_sha256': logs[0]['pixels']}
+    return counts, identity
+
+
+def import_capture(args):
+    metadata = json.loads(args.metadata.read_text())
+    workload = metadata.get('workload', {'pal': 1000, 'assisted': 0})
+    counts, identity = checked_capture(metadata, args.raw, args.reference_log, args.training_log,
+                                        args.reference_state, args.training_state, 1)
+    catchup = (args.catchup_raw, args.catchup_reference_log, args.catchup_training_log,
+               args.catchup_reference_state, args.catchup_training_state)
+    training = {'identifier': metadata['identifier'], 'pal_services': workload['pal'],
+                'assisted': workload['assisted'], **identity,
+                'scope': 'Complete base demo with full drawing; counter collection only, not FPS.'}
+    if any(catchup):
+        if not all(catchup):
+            raise ValueError('Supply the catch-up counters, both logs and both complete state dumps')
+        skipped, skipped_identity = checked_capture(metadata, *catchup, 8)
+        if identity['physics'] != skipped_identity['physics']:
+            raise ValueError('Catch-up training changed the complete simulation step count')
+        if (skipped_identity['worlds'] >= identity['worlds'] or
+            identity['raw_sha256'] == skipped_identity['raw_sha256']):
+            raise ValueError('Catch-up capture did not record a distinct discarded-raster workload')
+        counts = {key: [a+b for a, b in zip(values, skipped[key])] for key, values in counts.items()}
+        training['catchup'] = {'draw_interval': 8, **skipped_identity}
+        training['scope'] = ('Equal-weight complete demo counter captures with full and interval-eight '
+                             'drawing; counter collection only, not FPS.')
     for name, expected in metadata['headers'].items():
         if source_hash(ROOT/name) != expected:
             raise ValueError(f'Source changed since training: {name}')
@@ -305,11 +334,7 @@ def import_capture(args):
     data = {'schema': 1, 'source_hash_format': 'C-newlines-LF', 'gcc_version': metadata['gcc_version'],
             'target': 'm68k-amiga-elf', 'semantic_flags': metadata['semantic_flags'],
             'headers': metadata['headers'], 'units': units,
-            'training': {'identifier': metadata['identifier'], 'raw_sha256': hashlib.sha256(raw).hexdigest(),
-                         'pal_services': workload['pal'], 'assisted': workload['assisted'],
-                         'worlds': int(logs[0]['worlds']), 'physics': int(logs[0]['physics']),
-                         'ram_sha256': ram_hash, 'relocated_words': relocated, 'pages_sha256': logs[0]['pixels'],
-                         'scope': 'Complete base demo with full drawing; counter collection only, not FPS.'}}
+            'training': training}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(gzip.compress(json.dumps(data, sort_keys=True, separators=(',', ':')).encode(), mtime=0))
     print('Checked portable arc dataset:', args.output)
@@ -332,6 +357,8 @@ def main():
         collect.add_argument('--'+option, type=Path, required=True)
     collect.add_argument('--reference-state', type=Path)
     collect.add_argument('--training-state', type=Path)
+    for option in ['raw', 'reference-log', 'training-log', 'reference-state', 'training-state']:
+        collect.add_argument('--catchup-'+option, type=Path)
     args = parser.parse_args()
     (build if args.command == 'build' else import_capture)(args)
 

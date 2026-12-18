@@ -41,6 +41,47 @@ static uint8_t *cpu_line(uint8_t *start,int x,int direction,unsigned dots) {
     return p?p-low:NULL;
 }
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+/* One-dot mask edges toggle only the first dot of each raster row. Keep
+ * the original wrapped word Bresenham error and walk the addressed byte
+ * directly; BCHG leaves the other seven mask pixels intact. */
+static void cpu_mask_edge(uint8_t *p,const LineSetup *line,int direction,unsigned dots) {
+    p+=((unsigned)line->x&15u)>>3;
+    int bit=7-(line->x&7),error=line->error;
+    unsigned remaining=dots-1;
+#define MASK_STEP_X \
+    "sub.l %[direction],%[bit]\n\tbpl.s 4f\n\t" \
+    "moveq #7,%[bit]\n\taddq.l #1,%[p]\n\tbra.s 5f\n" \
+    "4: cmpi.l #8,%[bit]\n\tbne.s 5f\n\tmoveq #0,%[bit]\n\tsubq.l #1,%[p]\n5:\n\t"
+#define MASK_EDGE_OPERANDS \
+    : [p] "+&a"(p),[remaining] "+&d"(remaining),[bit] "+&d"(bit),[error] "+&d"(error) \
+    : [direction] "d"(direction),[minor] "d"((int)line->step_minor),[both] "d"((int)line->step_both) \
+    : "cc","memory"
+    if(line->x_major) {
+        __asm__ volatile(
+            "1: bchg %[bit],(%[p])\n"
+            "2: tst.w %[error]\n\tbmi.s 3f\n\t"
+            "add.w %[both],%[error]\n\tlea 40(%[p]),%[p]\n\t"
+            MASK_STEP_X
+            "dbra %[remaining],1b\n\tbra.s 9f\n"
+            "3: add.w %[minor],%[error]\n\t"
+            MASK_STEP_X
+            "dbra %[remaining],2b\n9:"
+            MASK_EDGE_OPERANDS);
+    } else {
+        __asm__ volatile(
+            "1: bchg %[bit],(%[p])\n\ttst.w %[error]\n\tbmi.s 3f\n\t"
+            "add.w %[both],%[error]\n\t"
+            MASK_STEP_X
+            "bra.s 6f\n3: add.w %[minor],%[error]\n"
+            "6: lea 40(%[p]),%[p]\n\tdbra %[remaining],1b"
+            MASK_EDGE_OPERANDS);
+    }
+#undef MASK_EDGE_OPERANDS
+#undef MASK_STEP_X
+}
+#endif
+
 void native_raster_line(uint8_t *plane,const LineSetup *line,PlaneOp op,int one_dot) {
     if(semantic_only()) return;
     int x=line->x,y=line->row,marked=0;
@@ -56,6 +97,11 @@ void native_raster_line(uint8_t *plane,const LineSetup *line,PlaneOp op,int one_
     unsigned dots=line->size>>6;
     if(!dots) dots=1024;
     uint8_t *cpu=cpu_line(start,x,direction,dots);
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(cpu && one_dot && op==PLANE_COMPLEMENT && negative==(error<0)) {
+        cpu_mask_edge(cpu,line,direction,dots);return;
+    }
+#endif
     for(unsigned i=0;i<dots;++i) {
         if(!one_dot || !marked) {
             uint8_t *at=start+((y-line->row)*40+2*((x>>4)-first_word));

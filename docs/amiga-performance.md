@@ -1,5 +1,47 @@
 # RTG performance checks
 
+## One-dot mask edges and mixed-schedule feedback, 2026-12-18
+
+The 68k one-dot CPU mask kernel uses a byte bit-toggle and a register-resident
+word Bresenham walk. Both directions, clipped rows and horizontal edges
+retain the original exact coverage. The map can trim already covered leading
+and trailing rows when its complete geometry is not being cached. It retains
+the directed edge phase of every remaining row. The target storage oracles
+pass 2,048 one-dot edge cases and the complex terrain coverage/trim checks.
+
+The unprofiled 4,660-PAL-tick all-draw and interval-eight runs retain both
+complete source banks and indexed pages. The all-draw mean is 20.716 ms
+(previous 20.741 ms), the maximum is 42.177 ms (previous 41.803 ms), and
+the interval-eight run takes 61.658 seconds. The matched actual flight
+measures 35.24 fresh images/s, with 18 in the slowest second and a 70.445 ms
+maximum gap. The prior unprofiled build measures 35.13 fresh images/s and
+19 in the slowest second.
+
+New target feedback uses two independently checked 3,500-PAL-tick assisted
+captures: 3,965 full world draws and 505 interval-eight world draws, both
+with 3,955 physics steps, matching complete state (948 relocated words)
+and their corresponding indexed pages. A longer unassisted instrumented
+capture diverged around an object release at PAL tick 3,476. Ordinary GCC
+and LTO long-flight traces match, so the divergent training data is excluded.
+
+The full-draw-only feedback measures 40.02 fresh images/s, a 19-image
+minimum second and a 66.271 ms maximum gap. The selected combined feedback
+measures **40.17 fresh images/s**, 3,725 complete transferred world images,
+a **20-image minimum second** and a **65.958 ms maximum gap**. Both preserve
+all 5,347 simulation steps, the final indexed bitmap and missile-impact
+record. The previous qualified profiled build measured 37.93 fresh images/s,
+a 17-image minimum second and a 73.598 ms maximum gap.
+
+The selected 183-unit profile SHA-256 is
+`25368bad77e02aa3444c2328f8d77b0fd85b1bd978ead7ec2472d2e11d1b9877`.
+Its 4,660-PAL-tick all-draw core takes 101.989 seconds, 19.027 ms per
+world, with maximum 39.646 ms. The interval-eight core takes 55.970 seconds
+with mean intermediate-step time 9.185 ms and maximum 38.775 ms. Both
+complete source banks (956 equivalent relocated words) and indexed pages
+match the unprofiled reference. The selected executable SHA-256 is
+`1d04abc21fcd57237d218a4a1340755820bf7599915d9b31c9932dfd37d1c0bf`.
+The sustained 60-fresh-image target remains open.
+
 ## Word-wide complex terrain coverage, 2026-12-18
 
 Complex map rows use ten aligned coverage longs. Repeated spans merge their

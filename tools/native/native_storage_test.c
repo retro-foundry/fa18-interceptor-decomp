@@ -11,6 +11,7 @@
 #include "cockpit/numbers.h"
 #include "game/game_image.h"
 #include "render/view_transform.h"
+#include "render/raster.h"
 #include "world/map_packet_transform.h"
 /* Typed native views must alias ordinary word/long objects, including odd
  * offsets. Indirect calls keep IPA from replacing this aliasing contract
@@ -27,6 +28,45 @@ static __attribute__((noinline,noclone)) uint16_t alias_long(uint16_t *ordinary,
 }
 static uint32_t (*volatile alias_word_call)(uint32_t *,uint8_t *)=alias_word;
 static uint16_t (*volatile alias_long_call)(uint16_t *,uint8_t *)=alias_long;
+
+static int mask_edge_check(void) {
+    enum { EXTENT=40*202 };
+    uint8_t *plane=native_storage_buffers+0x20000u;
+    uint8_t expected[EXTENT];
+    uint32_t random=0x0517a79bu;
+    for(unsigned trial=0;trial<2048;++trial) {
+        random=random*1664525u+1013904223u;const int x0=(int)((random>>16)%320);
+        random=random*1664525u+1013904223u;const int x1=(int)((random>>16)%320);
+        random=random*1664525u+1013904223u;const int y0=(int)((random>>16)%198);
+        random=random*1664525u+1013904223u;const int y1=(int)((random>>16)%198);
+        const int last=(trial&1)?199:(int)((random&255u)%200);
+        LineSetup line;
+        if(!setup_line((int16_t)x0,(int16_t)y0,(int16_t)x1,(int16_t)y1,(int16_t)last,1,1,&line))continue;
+        memset(expected,(int)(random&255u),sizeof expected);memcpy(plane,expected,sizeof expected);
+        int x=line.x,y=line.row,marked=0,negative=!!(line.con1&0x40u);
+        int16_t error=line.error;
+        const int direction=(line.con1&(line.x_major?4u:8u))?-1:1;
+        const unsigned dots=line.size>>6;
+        for(unsigned i=0;i<dots;++i) {
+            if(!marked) {
+                const int at=40*y+(x>>3);
+                if(at<0 || at>=EXTENT)return 0;
+                expected[at]^=(uint8_t)(128u>>(x&7));
+            }
+            marked=1;
+            error=(int16_t)(error+(negative?line.step_minor:line.step_both));
+            if(line.x_major) {x+=direction;if(!negative) {++y;marked=0;}}
+            else {if(!negative)x+=direction;++y;marked=0;}
+            negative=error<0;
+        }
+        native_raster_line(plane,&line,PLANE_COMPLEMENT,1);
+        if(memcmp(plane,expected,sizeof expected)) {
+            printf("One-dot mask edge mismatch at trial %u\n",trial);return 0;
+        }
+    }
+    puts("Mask raster: 2048 directed, clipped and horizontal one-dot edge cases passed");
+    return 1;
+}
 
 static int render_word_kernels(void) {
     uint8_t source[272],target[272],expected[272];
@@ -197,6 +237,17 @@ static int material_check(void) {
             for(unsigned bit=0;bit<8;++bit)
                 CHECK_MATERIAL(native_material_contains_rect(row,row,64+bit,65+bit)==!!(pattern&(128u>>bit)));
         }
+        int first_y=0,last_y=(int)height-1;
+        CHECK_MATERIAL(!native_material_uncovered_rows(&first_y,&last_y,159,225));
+        for(unsigned bit=0;bit<8;++bit) {
+            first_y=0;last_y=(int)height-1;
+            int top=first_y,bottom=last_y;
+            while(top<=bottom && ((bank*128+(unsigned)top)%256&(128u>>bit)))++top;
+            while(bottom>top && ((bank*128+(unsigned)bottom)%256&(128u>>bit)))--bottom;
+            int found=native_material_uncovered_rows(&first_y,&last_y,64+bit,65+bit);
+            CHECK_MATERIAL(found==(top<=bottom));
+            if(found)CHECK_MATERIAL(first_y==top && last_y==bottom);
+        }
         if(mode==0) {native_material_sync();CHECK_MATERIAL(display[0]==0x95);}
         else {CHECK_MATERIAL(native_material_publish(w));CHECK_MATERIAL(!memcmp(display,expected,bytes));}
         CHECK_MATERIAL(!memcmp(materials,expected,bytes));
@@ -289,7 +340,7 @@ int main(void) {
         {uint8_t w[2];put16(w,0x8765);if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=w[1]) return 20;}
     }
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-    if(!material_check() || !bcd_check())return 20;
+    if(!material_check() || !bcd_check() || !mask_edge_check())return 20;
 #endif
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");

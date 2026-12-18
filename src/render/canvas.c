@@ -662,8 +662,8 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     const CanvasValue low=subpixel?(((CanvasValue)miny-128)>>8)+1:(CanvasValue)miny+1;
     const CanvasValue high=subpixel?((CanvasValue)maxy-128)>>8:maxy;
     const int height=(int)native_canvas_height(w);
-    const int first_y=low<0?0:low>=height?height:(int)low;
-    const int last_y=high<0?-1:high>=height?height-1:(int)high;
+    int first_y=low<0?0:low>=height?height:(int)low;
+    int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(!subpixel && count<=CANVAS_GEOMETRY_OUTPUT && live_discarded_canvas(w)) {
@@ -680,9 +680,17 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
         if(first<0)first=0;
         if(last>320)last=320;
         if(first>=last)return 0;
-        if(native_material_contains_rect((unsigned)first_y,(unsigned)last_y,(unsigned)first,(unsigned)last)) {
-            for(int y=(first_y+15)&~15;y<=last_y;y+=16)native_cooperative_poll();
-            return 1;
+        if(geometry) {
+            /* A retained geometry entry needs its entire original row range. */
+            if(native_material_contains_rect((unsigned)first_y,(unsigned)last_y,(unsigned)first,(unsigned)last)) {
+                native_cooperative_poll();return 1;
+            }
+        } else {
+            const int top=first_y,bottom=last_y;
+            if(!native_material_uncovered_rows(&first_y,&last_y,(unsigned)first,(unsigned)last)) {
+                native_cooperative_poll();return 1;
+            }
+            if(first_y!=top || last_y!=bottom)native_cooperative_poll();
         }
     }
 #endif

@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from train_amiga_gcc import equivalent_state_dumps, export_source, read_dump
+from train_amiga_gcc import checked_capture, equivalent_state_dumps, export_source, read_dump
 
 
 class TrainingDumpTests(unittest.TestCase):
@@ -62,6 +62,25 @@ class TrainingDumpTests(unittest.TestCase):
             states[1][0x300] = 1
             with self.assertRaisesRegex(ValueError, 'non-pointer RAM'):
                 equivalent_state_dumps(*paths, write_states())
+
+    def test_catchup_capture_requires_the_matching_interval_and_pages(self):
+        metadata, raw = self.fixture()
+        with TemporaryDirectory() as directory:
+            raw_path, reference, training = (Path(directory)/name for name in ('arcs', 'reference', 'training'))
+            raw_path.write_bytes(raw)
+            line = ('fog=0 interval=8 pal=1000 physics=1200 worlds=150 '
+                    'violations=0 planes=0 assisted=0 ram=identical pixels=pages\n')
+            reference.write_text(line)
+            training.write_text(line + 'GCC target arc counters exported\n')
+            counts, identity = checked_capture(metadata, raw_path, reference, training, None, None, 8)
+            self.assertEqual(counts, read_dump(raw, metadata))
+            self.assertEqual(identity['physics'], 1200)
+            self.assertEqual(identity['worlds'], 150)
+            with self.assertRaisesRegex(ValueError, 'workload did not complete'):
+                checked_capture(metadata, raw_path, reference, training, None, None, 1)
+            training.write_text(line.replace('pixels=pages', 'pixels=other') + 'GCC target arc counters exported\n')
+            with self.assertRaisesRegex(ValueError, 'indexed pages'):
+                checked_capture(metadata, raw_path, reference, training, None, None, 8)
 
 
 if __name__ == '__main__':

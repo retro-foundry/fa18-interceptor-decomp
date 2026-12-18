@@ -19,6 +19,8 @@ void native_material_map_full_rows(unsigned first,unsigned last);
 int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,unsigned last);
 /* Test accumulated coverage of inclusive rows and half-open columns. */
 int native_material_contains_rect(unsigned first_y,unsigned last_y,unsigned first,unsigned last);
+/* Shorten inclusive row bounds around the remaining map coverage. */
+int native_material_uncovered_rows(int *first_y,int *last_y,unsigned first,unsigned last);
 void native_material_finish(void);
 int native_material_publish(struct NativeWidescreen *wide);
 static inline void native_material_sync(void) {
