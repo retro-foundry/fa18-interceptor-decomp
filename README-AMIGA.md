@@ -32,6 +32,11 @@ Choose RTG-020 (68020+) for a modern RTG accelerator. Menus, viewport
 services and Paula retain their independent 50 Hz clock. Amiga builds
 display live frames without interpolation.
 
+WinUAE 5.3.1 audio was checked with maximum CPU speed, compatible CPU enabled,
+JIT disabled, exact 48 kHz sound, sinc interpolation and a 32768-byte sound
+buffer. The audible popping heard during the fast JIT test disappeared with
+these settings while the RTG-020 build continued near 60 fresh frames/s.
+
 Security clearance displays **SECURITY CLEARANCE GRANTED** and continues
 automatically, without a countercode or acknowledgement key. This changes the
 loaded message script; the supplied ADF and existing saves remain intact.

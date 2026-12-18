@@ -14,7 +14,7 @@ Use your existing Kickstart and Workbench installation.
 
 Open an Amiga Shell and assign FA18: to the extracted folder, for example:
 
-  Assign FA18: "Work:Games/FA18-Interceptor-@VERSION@-Amiga-@VARIANT@"
+  Assign FA18: "Work:Games/FA18-@VERSION@-Amiga-@VARIANT@"
 
 For WinUAE, you can instead mount the extracted folder as a writable directory
 drive with volume name FA18 and boot priority -128. Boot your normal Workbench.
@@ -71,6 +71,13 @@ in Manifest.json.
 Fog remains CPU-heavy and is off by default.
 Mission, demo, display, audio, input and save qualification is documented in
 the source repository. Physical accelerator throughput still needs testing.
+
+WINUAE AUDIO
+
+If sound pops while using WinUAE's JIT, disable JIT and enable compatible CPU
+emulation. The fast 68020 test with maximum CPU speed, JIT off, 48 kHz exact
+sound, sinc interpolation and a 32768-byte sound buffer had clean audible
+sound and nearly 60 fresh flight images per second.
 
 CONTROLS AND DOCUMENTATION
 

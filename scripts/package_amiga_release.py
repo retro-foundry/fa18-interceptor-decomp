@@ -45,6 +45,10 @@ def package(directory, reports, output):
         data = (directory / name).read_bytes()
         if report['version'] != AMIGA_RTG_VERSION or report['executable_sha256'] != digest(data):
             raise ValueError(f'{name}: version or executable hash differs from its build report')
+        display_rate = {'pal': 50, 'ntsc': 60} if backend.startswith('aga') else 60
+        if (report['video']['simulation_hz'] != display_rate or
+                report['video']['presentation_hz'] != display_rate):
+            raise ValueError(f'{name}: build report does not target full display cadence')
         fast_ram = audit_fast_ram(directory / name)
         if report['fast_ram'][name] != fast_ram:
             raise ValueError(f'{name}: Fast RAM audit differs from its build report')
@@ -75,7 +79,7 @@ def package(directory, reports, output):
     readme = (ROOT / 'docs/amiga-release-readme.txt').read_text(encoding='ascii')
     variant_label = 'RTG-020' if label == 'RTG' else label
     replacements = {'VERSION': AMIGA_RTG_VERSION, 'VARIANT': variant_label,
-                    'CPU': cpu, 'START': start, 'DEMO': demo}
+                    'CPU': cpu if cpu == '68060' else cpu + '+', 'START': start, 'DEMO': demo}
     for key, value in replacements.items():
         readme = readme.replace(f'@{key}@', value)
     files['ReadMe.txt'] = (readme.encode('ascii'), 0o644)
@@ -91,7 +95,7 @@ def package(directory, reports, output):
     checksums = ''.join(f'{digest(data)}  {name}\n' for name, (data, _) in sorted(files.items()))
     files['SHA256SUMS'] = (checksums.encode('ascii'), 0o644)
     output.parent.mkdir(parents=True, exist_ok=True)
-    prefix = f'FA18-Interceptor-{AMIGA_RTG_VERSION}-Amiga-{variant_label}/'
+    prefix = f'FA18-{AMIGA_RTG_VERSION}-Amiga-{variant_label}/'
     # Fixed timestamps and ordering make identical inputs produce identical ZIPs.
     with ZipFile(output, 'x', compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for name, (data, mode) in sorted(files.items()):
