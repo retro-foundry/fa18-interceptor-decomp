@@ -1,4 +1,4 @@
-"""Package five audited Amiga builds without original game media or user data."""
+"""Package an audited Amiga build without original game media or user data."""
 from __future__ import annotations
 
 import argparse
@@ -34,12 +34,12 @@ def package(directory, reports, output):
         if target in by_target:
             raise ValueError(f'Duplicate build report: {target}')
         by_target[target] = report
-    expected = {f'm68k-amigaos-{cpu}-softfloat-{backend}'
-                for _, cpu, backend, _, _ in VARIANTS}
-    if set(by_target) != expected:
-        raise ValueError('Supply exactly one current build report for each of the five Amiga variants')
+    variants = [variant for variant in VARIANTS
+                if f'm68k-amigaos-{variant[1]}-softfloat-{variant[2]}' in by_target]
+    if len(by_target) != 1 or len(variants) != 1:
+        raise ValueError('Supply one current build report for the Amiga variant being packaged')
     files, builds = {}, []
-    for label, cpu, backend, start, demo in VARIANTS:
+    for label, cpu, backend, start, demo in variants:
         name = f'FA18-{label}-{AMIGA_RTG_VERSION}'
         report = by_target[f'm68k-amigaos-{cpu}-softfloat-{backend}']
         data = (directory / name).read_bytes()
@@ -67,12 +67,22 @@ def package(directory, reports, output):
                        'core_compiler': 'GCC with LTO' if report.get('gcc_core', {}).get('lto') else
                                         'GCC' if 'gcc_core' in report else 'vbcc',
                        'simulation_hz': report['video']['simulation_hz'],
+                       'rtg_display_hz_options': report['video']['rtg_display_hz_options'],
                        'fast_ram': fast_ram,
                        'arithmetic': {key: arithmetic[key] for key in
                                       ('objects_checked', 'software_64_bit_references',
                                        'double_precision_library_references', 'game_integer_bits')}})
     readme = (ROOT / 'docs/amiga-release-readme.txt').read_text(encoding='ascii')
-    files['ReadMe.txt'] = (readme.replace('@VERSION@', AMIGA_RTG_VERSION).encode('ascii'), 0o644)
+    variant_label = 'RTG-020' if label == 'RTG' else label
+    replacements = {'VERSION': AMIGA_RTG_VERSION, 'VARIANT': variant_label,
+                    'CPU': cpu, 'START': start, 'DEMO': demo}
+    for key, value in replacements.items():
+        readme = readme.replace(f'@{key}@', value)
+    files['ReadMe.txt'] = (readme.encode('ascii'), 0o644)
+    nfo = (ROOT / 'docs/amiga-release.nfo').read_text(encoding='ascii')
+    for key, value in replacements.items():
+        nfo = nfo.replace(f'@{key}@', value)
+    files['FA18.NFO'] = (nfo.encode('ascii'), 0o644)
     files['Kalms-C2P-ReadMe.txt'] = ((ROOT / 'src/platform/kalms_c2p/upstream-readme.txt').read_bytes(), 0o644)
     manifest = {'version': AMIGA_RTG_VERSION, 'game_media_included': False,
                 'game_media': {'file': 'fa18.adf', 'required': True, 'supplied_by': 'user'},
@@ -81,7 +91,7 @@ def package(directory, reports, output):
     checksums = ''.join(f'{digest(data)}  {name}\n' for name, (data, _) in sorted(files.items()))
     files['SHA256SUMS'] = (checksums.encode('ascii'), 0o644)
     output.parent.mkdir(parents=True, exist_ok=True)
-    prefix = f'FA18-Interceptor-{AMIGA_RTG_VERSION}-Amiga/'
+    prefix = f'FA18-Interceptor-{AMIGA_RTG_VERSION}-Amiga-{variant_label}/'
     # Fixed timestamps and ordering make identical inputs produce identical ZIPs.
     with ZipFile(output, 'x', compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for name, (data, mode) in sorted(files.items()):
@@ -102,8 +112,8 @@ def package(directory, reports, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', required=True, type=Path, help='Directory containing all five current builds')
-    parser.add_argument('--report', required=True, action='append', type=Path, help='Build report (repeat five times)')
+    parser.add_argument('--input', required=True, type=Path, help='Directory containing the current build')
+    parser.add_argument('--report', required=True, action='append', type=Path, help='Build report for the selected variant')
     parser.add_argument('--output', required=True, type=Path, help='New ZIP path; existing archives are preserved')
     args = parser.parse_args()
     print(json.dumps(package(args.input, args.report, args.output), indent=2))

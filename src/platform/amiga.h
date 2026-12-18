@@ -4,13 +4,8 @@
 #include "platform/counter.h"
 #include <stddef.h>
 #include "game/frontend.h"
-#if defined(FA18_AMIGA_AGA040) || defined(FA18_AMIGA_RTG040) || \
-    defined(FA18_AMIGA_AGA060) || defined(FA18_AMIGA_RTG060)
-#define NATIVE_AMIGA_SIMULATION_HZ(service_hz) ((service_hz)/2)
-#else
-/* Legacy 020 RTG keeps its existing full service rate. */
+/* Every CPU target advances flight at the selected display cadence. */
 #define NATIVE_AMIGA_SIMULATION_HZ(service_hz) (service_hz)
-#endif
 #ifdef FA18_AMIGA_AGA060
 #define NATIVE_AMIGA_LABEL "AGA-060"
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-aga060.log"

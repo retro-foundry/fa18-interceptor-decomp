@@ -193,7 +193,7 @@ The optional `--gcc-lto` optimizes all GCC core units together, then converts
 the resulting machine code to Hunk for the same arithmetic and Fast RAM
 audits. AmigaOS/CRT boundaries and auxiliary checks retain their own compilers.
 
-The AGA script adds `FA18-AGA-060-0.9.3` beside `FA18-RTG-0.9.3` in the same
+The AGA script adds `FA18-AGA-060-1.0.0` beside `FA18-RTG-1.0.0` in the same
 `build/amiga-rtg` directory. Run `Execute FA18:StartAGA060` or
 `Execute FA18:StartDemoAGA060` on AGA with a 68060, 2 MiB Chip and at least
 16 MiB Fast RAM. It uses the Kalms 060 five-plane C2P for original colours
@@ -202,7 +202,7 @@ and the Kalms 040/060 eight-plane C2P for fog. Two display buffers reserve
 saves and live presentation are shared with RTG; only AGA performs
 the final chunky-to-planar conversion. See the Amiga readme for details.
 
-The 040 script adds `FA18-AGA-040-0.9.3` to the same directory. Run
+The 040 script adds `FA18-AGA-040-1.0.0` to the same directory. Run
 `Execute FA18:StartAGA040` or `Execute FA18:StartDemoAGA040` on AGA/68040.
 It uses Kalms' 040 six-plane converter for original colours and eight-plane
 converter for fog, with the same display buffers, memory requirements and
@@ -221,11 +221,12 @@ the world raster, with one world draw per image. Original ILBM panel images are
 decoded into indexed sprites at startup. Cockpit
 artwork and instruments keep their original colours and one pixel per pixel.
 There is no bitmap scaling or expanded view. Amiga interpolation is disabled;
-the live indexed pages are displayed directly. 040 and 060 flight simulation runs at
-25 Hz for PAL AGA and 30 Hz for NTSC AGA or 60 Hz RTG screen modes.
-Legacy RTG 020 retains 60 Hz. Time-scaled steps preserve
-travel speed, controls and countdowns; menu/viewport and Paula owners retain
-50 Hz. `--render-hz N` overrides display presentation alone.
+the live indexed pages are displayed directly. All Amiga builds target full
+display cadence: 50 Hz PAL AGA or 60 Hz NTSC AGA, and 60 Hz RTG by default.
+For a 50 Hz RTG screen mode use `--display-hz 50`. Choose the RTG-020 build
+for a modern RTG accelerator. Time-scaled steps preserve travel speed,
+controls and countdowns; menu/viewport and Paula owners retain 50 Hz.
+`--render-hz N` overrides display presentation alone.
 
 To prepare a separate WinUAE configuration from a working Workbench/RTG
 profile, add `--winuae-config PATH`. Add `--winuae-exe PATH` to generate
@@ -236,7 +237,7 @@ profile resizes the host RTG window to its screen and disables filtering and
 scaling. These files contain local absolute paths; regenerate them after
 relocating the checkout.
 
-The optional `--cpu 68040` RTG build adds `FA18-RTG-040-0.9.3`,
+The optional `--cpu 68040` RTG build adds `FA18-RTG-040-1.0.0`,
 `StartRTG040` and `StartDemoRTG040` to the same directory. Its CPU-specific
 code generation and bounded speed optimizations are documented with measured
 results in [Amiga performance](docs/amiga-performance.md).

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fa18_interceptor LANGUAGES C)
+project(fa18_interceptor VERSION 1.0.0 LANGUAGES C)
 # Keep the game/core visible and group generated IDE projects as in AB3D2.
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT fa18_native)

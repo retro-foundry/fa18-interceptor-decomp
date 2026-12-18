@@ -13,15 +13,14 @@ frontend/indexed-buffer copies previously made for interpolated images.
 Desktop/browser use 60 Hz physics with interpolation; Amiga uses the rates
 below without interpolation. See [the shared timing contract](timing.md).
 
-The 040 and 060 builds select **25 Hz flight simulation and presentation on PAL AGA**,
-and **30 Hz on NTSC AGA or 60 Hz RTG screen modes**.
-Release 0.9.3 applies this policy to 060 as well as 040; RTG uses its 60 Hz
-screen/service clock even on a PAL chipset. The legacy 020 RTG build retains
-60 Hz. Input/service scheduling runs at 50/60 Hz independently;
-PAL services and Paula keep their 50 Hz owners. The service clock is never
-lowered to 25/30 Hz: its single PAL-due flag cannot represent multiple PAL ticks.
-`native_frontend_service()` skips only a flight update that is not yet due.
-Menu/viewport/audio services and original-paced scene setup continue normally.
+Release 1.0.0 uses full display cadence for every CPU target: 50 Hz PAL
+AGA and 60 Hz NTSC AGA. RTG defaults to 60 Hz independently of chipset PAL;
+use `--display-hz 50` with a 50 Hz RTG mode. The 040 and 060 half-refresh
+restriction from release 0.9.3 has been removed. Input/service scheduling
+runs at the selected 50/60 Hz cadence. PAL services and Paula keep their
+independent 50 Hz owners. Menu/viewport/audio services and original-paced
+scene setup continue normally.
+
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
 scales the source's motion, angular response, fuel and countdown
 increments, carrying fractional remainders. The source distance/speed units

@@ -16,7 +16,7 @@ from amiga_fast_ram import linker_config, audit as audit_fast_ram
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-AMIGA_RTG_VERSION = '0.9.3'
+AMIGA_RTG_VERSION = '1.0.0'
 AMIGA_TARGETS = {
     'rtg': {'cpu': '68020', 'label': 'RTG'},
     'aga060': {'cpu': '68060', 'label': 'AGA-060', 'define': 'FA18_AMIGA_AGA060',
@@ -475,9 +475,10 @@ def main(backend="rtg"):
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
-                        'presentation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu in ('68040','68060') else 60,
+                        'presentation_hz': {'pal':50,'ntsc':60} if aga else 60,
                         'service_hz': {'pal':50,'ntsc':60} if aga else 60,
-                        'simulation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu in ('68040','68060') else 60,
+                        'rtg_display_hz_options': [] if aga else [50, 60],
+                        'simulation_hz': {'pal':50,'ntsc':60} if aga else 60,
                         'pal_services_hz': 50, 'audio_timing_hz': 50,
                         'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},

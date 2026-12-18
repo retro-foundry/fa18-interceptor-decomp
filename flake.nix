@@ -24,7 +24,7 @@
         # gcc_multi for -m32 and the 32-bit SDL3 from pkgsi686Linux.
         native = (pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi).mkDerivation {
           pname = "fa18-native";
-          version = "0";
+          version = "1.0.0";
           src = src pkgs;
           nativeBuildInputs = [
             pkgs.cmake
@@ -51,7 +51,7 @@
         # Browser build; SDL3 is compiled from nixpkgs' source for Emscripten.
         web = pkgs.stdenv.mkDerivation {
           pname = "fa18-web";
-          version = "0";
+          version = "1.0.0";
           src = src pkgs;
           nativeBuildInputs = [
             pkgs.cmake

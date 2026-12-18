@@ -1,0 +1,40 @@
+        /\___/\   ___ ___ _____ ___  ___  ___ ___  _   _ _   _ ____  ___  _   _
+   ____/  _ _  \_| _ \ __|_   _| _ \/ _ \| __/ _ \| | | | \ | |  _ \| _ \| | | |
+  / __   / V \   \   / _|  | | |   / (_) | _| (_) | |_| |  \| | | | |   /| |_| |
+ /_/  \_/  ^  \___|_|_\___| |_| |_|_\\___/|_| \___/ \___/|_|\_|____/|_|_\ \__, |
+ \_\__/\/\___/\/\_________________________________________________________ |___/
+        \  \____/  /~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+         \________/
+
+                 F/A-18 INTERCEPTOR - AMIGA
+                 VERSION   : @VERSION@
+                 TARGET    : @VARIANT@ / @CPU@
+                 DISPLAY   : 320X200 INDEXED COLOUR
+                 AUDIO     : PAULA / AUDIO.DEVICE
+
+   ---------------------------------------------------------------------
+
+     Take to the skies over San Francisco Bay. Fly the original
+     missions with enhanced flight timing and native Amiga rendering.
+
+     Modern RTG accelerator? Choose the RTG-020 (68020+) archive.
+     All builds target 50/60 Hz according to display timing.
+     AGA selects PAL/NTSC automatically. RTG defaults to 60 Hz;
+     use --display-hz 50 for a 50 Hz RTG screen mode.
+     Actual frame rates depend on the accelerator and scene.
+
+     Original game ADF required. See ReadMe.txt for installation.
+     Game: Execute FA18:@START@
+     Demo: Execute FA18:@DEMO@
+
+   ---------------------------------------------------------------------
+
+     LINKS
+
+       PATREON  : https://www.patreon.com/c/retrofoundry
+       DISCORD  : https://discord.gg/QjARJ67V9U
+       RELEASES : https://retro-foundry.github.io/
+
+   ---------------------------------------------------------------------
+
+         "If it scrolls, waves, blits, or beeps, it belongs here."

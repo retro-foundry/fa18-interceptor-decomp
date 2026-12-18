@@ -1,4 +1,4 @@
-# F/A-18 Interceptor: Amiga RTG and AGA v0.9.3
+# F/A-18 Interceptor: Amiga RTG and AGA v1.0.0
 
 This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
 exact 320x200, 256-colour RTG screen and keeps the original artwork at its
@@ -12,52 +12,50 @@ The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
 into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
 and share `fa18.adf` and `saves`:
 
-- `FA18-RTG-0.9.3`: 68020+ and RTG.
-- `FA18-RTG-040-0.9.3`: RTG build tuned for 68040+.
-- `FA18-RTG-060-0.9.3`: 68060 and RTG.
-- `FA18-AGA-040-0.9.3`: 68040+ and AGA, with no RTG driver required.
-- `FA18-AGA-060-0.9.3`: 68060 and AGA, with no RTG driver required.
+- `FA18-RTG-1.0.0`: 68020+ and RTG.
+- `FA18-RTG-040-1.0.0`: RTG build tuned for 68040+.
+- `FA18-RTG-060-1.0.0`: 68060 and RTG.
+- `FA18-AGA-040-1.0.0`: 68040+ and AGA, with no RTG driver required.
+- `FA18-AGA-060-1.0.0`: 68060 and AGA, with no RTG driver required.
 
 The [typed-core Amiga qualification](docs/amiga-qualification.md) records all
 five targets with both compilers, complete demo and mission-entry checks, and
 current performance. Use unprofiled GCC/LTO for the measured builds: WinUAE
 gives about 29.5 fresh frames/s on RTG-040, 36–37 on RTG-060 and 22–23 on AGA.
-Those 060 measurements used its previous 50/60 Hz policy; 0.9.3 selects
-25/30 Hz below. They are not new release frame-rate claims. Physical
-accelerators still need measurement. Fog remains slow and is off by default.
+These historical results reflect older binaries and configurations.
+Physical accelerator throughput depends on the machine and scene.
+Fog is off by default.
 
-The 040 and 060 builds target **25 Hz simulation and presentation on PAL AGA**,
-or **30 Hz on NTSC AGA and 60 Hz RTG screen modes**. Menus, viewport services and Paula
-retain their independent 50 Hz clock. All Amiga builds display live frames
-without interpolation. The 68020 RTG build retains its existing 60 Hz policy.
+All builds target the full display cadence: 50 Hz PAL AGA or 60 Hz NTSC AGA.
+RTG defaults to 60 Hz, with `--display-hz 50` for a 50 Hz RTG mode.
+Choose RTG-020 (68020+) for a modern RTG accelerator. Menus, viewport
+services and Paula retain their independent 50 Hz clock. Amiga builds
+display live frames without interpolation.
 
 Security clearance displays **SECURITY CLEARANCE GRANTED** and continues
 automatically, without a countercode or acknowledgement key. This changes the
 loaded message script; the supplied ADF and existing saves remain intact.
 
-Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
+Support the project on [Patreon](https://www.patreon.com/c/retrofoundry) and join [Discord](https://discord.gg/QjARJ67V9U).
 
 ## Release ZIP
 
 The Amiga distribution **does not include an ADF or other original game media**.
-It contains all five executables, game/demo launchers, an empty saves directory,
-an Amiga-readable setup guide, converter credits and checksums. Supply your own
-supported F/A-18 Interceptor disk image: copy it into the extracted folder as
-`fa18.adf`, assign that folder to `FA18:`, and use the matching launcher.
-See the [0.9.3 release checks and hashes](docs/releases/0.9.3-amiga.md).
+Each CPU/display variant is distributed in a separate ZIP with its executable,
+game/demo launchers, an empty saves directory, versioned NFO, setup guide,
+converter credits and checksums. Supply your own supported game disk image.
+Copy it into the extracted folder as `fa18.adf`, assign that folder to
+`FA18:`, and use the matching launcher.
 
-After building all five variants into one output directory, package them with:
+Package each variant using its own build report, for example:
 
 ```text
-python scripts/package_amiga_release.py --input build/amiga-rtg --report <RTG-020-build-report.json> --report <RTG-040-build-report.json> --report <RTG-060-build-report.json> --report <AGA-040-build-report.json> --report <AGA-060-build-report.json> --output build/FA18-0.9.3-retrofoundry.zip
+python scripts/package_amiga_release.py --input build/amiga-rtg --report <RTG-020-build-report.json> --output build/FA18-1.0.0-Amiga-RTG-020.zip
 ```
 
-Each report is the `build-report.json` in that variant's object directory.
-The packager requires matching versions, executable hashes, launchers and
-Fast RAM/arithmetic audits. Packaging does not read or require a local ADF.
-Its explicit file list excludes all game media, existing saves, emulator
-settings and diagnostic executables. The manifest marks `fa18.adf` as required
-and user-supplied.
+The packager requires matching version, executable hash, launchers and
+Fast RAM/arithmetic audits. It excludes game media, existing saves,
+emulator settings and diagnostic executables.
 
 ## Requirements
 
@@ -71,7 +69,7 @@ and user-supplied.
 - Install the accelerator's appropriate 040/060 system support libraries in
   Workbench for either RTG or AGA.
 - Picasso96/uaegfx or CyberGraphX, with an exact 320x200, 8-bit RTG mode
-  enabled. Use a 60 Hz RTG mode for the 040 build.
+  enabled. RTG defaults to 60 Hz; use `--display-hz 50` for a 50 Hz mode.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
   live builds were checked with 8 MiB Fast RAM; 16 MiB gives more headroom.
@@ -161,7 +159,7 @@ and profile. They do not qualify the current typed binaries; see the
 [historical performance work](docs/amiga-performance.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
-storage, builds `FA18-RTG-0.9.3`, and creates `build/amiga-rtg/`. That directory also
+storage, builds `FA18-RTG-1.0.0`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
 
@@ -175,16 +173,16 @@ For a 68060 RTG accelerator, use `--cpu 68060` and run `StartRTG060` or
 `StartDemoRTG060`; its executable and object cache are separate from RTG-040.
 
 Add `--arithmetic-check` to build the selected target's division and CPU-memory
-checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.3` on the
+checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-1.0.0` on the
 Amiga. It checks copies and fills against byte oracles, including returned
 pointers, guards, odd alignments and lengths across 64 KB. The check performs
 startup allocations; gameplay retains its allocation guard.
 With `--gcc-root`, the arithmetic check also builds
-`FA18-RTG-040-StorageCheck-0.9.3` to exercise the GCC scalar-access instructions,
+`FA18-RTG-040-StorageCheck-1.0.0` to exercise the GCC scalar-access instructions,
 including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
 Add `--platform-check` to build `ClockCheck`, `SortCheck`, `RegionCheck`, `VoiceCheck`, `VideoCheck` and `RouteCheck`
-for the selected target, for example `FA18-RTG-040-ClockCheck-0.9.3`.
+for the selected target, for example `FA18-RTG-040-ClockCheck-1.0.0`.
 ClockCheck checks timer carry/wrap, the actual callback ABI, packed record
 layouts and placement descriptors with sorting flags. SortCheck compares all
 24 bytes of independently ordered records at both word alignments. VoiceCheck
@@ -204,11 +202,11 @@ Only its static data initializer uses `-O1` to avoid a vbcc optimizer crash.
 Game code retains `-O3 -speed`; each build report records that exception.
 
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
-`vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.3`, `StartAGA060` and
+`vasmm68k_mot` assembler. It adds `FA18-AGA-060-1.0.0`, `StartAGA060` and
 `StartDemoAGA060` to the same directory without replacing the RTG executable
 or its launch scripts. The AGA build needs no CyberGraphX development SDK.
 
-The 040 script adds `FA18-AGA-040-0.9.3`, `StartAGA040` and `StartDemoAGA040`
+The 040 script adds `FA18-AGA-040-1.0.0`, `StartAGA040` and `StartDemoAGA040`
 to that same directory. It has its own 68040 object cache and does not replace
 the 060 executable or scripts.
 
@@ -246,8 +244,8 @@ To isolate display and cockpit costs on an Amiga, add `--display-benchmark`
 to any of the four build commands. For example:
 
 ```text
-FA18:FA18-RTG-040-DisplayLayers-0.9.3 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers.log
-FA18:FA18-AGA-040-DisplayLayers-0.9.3 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers-aga.log
+FA18:FA18-RTG-040-DisplayLayers-1.0.0 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers.log
+FA18:FA18-AGA-040-DisplayLayers-1.0.0 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers-aga.log
 ```
 
 Use a separate save directory and 60..600 frames. The diagnostic checks timer
