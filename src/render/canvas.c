@@ -100,6 +100,8 @@ typedef struct {
 } CanvasGeometry;
 static CanvasGeometry geometry_cache[CANVAS_GEOMETRY_ENTRIES];
 static uint8_t geometry_next[CANVAS_GEOMETRY_SETS];
+static uint32_t terrain_seen[CANVAS_GEOMETRY_ENTRIES];
+static uint8_t terrain_seen_next[CANVAS_GEOMETRY_SETS];
 static unsigned geometry_pending_hash;
 static int geometry_busy;
 static inline __attribute__((always_inline)) void geometry_copy(void *destination,const void *source,unsigned bytes) {
@@ -161,6 +163,15 @@ static CanvasGeometry *geometry_entry(NativeWidescreen *w,unsigned count,int sub
         }
     }
     if(w->raster_suppressed)return NULL;
+    /* Moving terrain usually never repeats an entire projected polygon.
+     * Remember two recent fingerprints before recording its full row list.
+     * A fingerprint collision can admit a cold entry, but a real hit still
+     * requires the complete geometry key above. */
+    if(subpixel && terrain_seen[2*set]!=hash && terrain_seen[2*set+1]!=hash) {
+        terrain_seen[2*set+terrain_seen_next[set]]=hash;
+        terrain_seen_next[set]^=1;
+        return NULL;
+    }
     const unsigned next=!entries[0].valid?0u:!entries[1].valid?1u:geometry_next[set];
     geometry_next[set]=(uint8_t)(next^1u);geometry_pending_hash=hash;
     return &entries[next];
@@ -359,10 +370,15 @@ static inline __attribute__((always_inline)) int geometry_spans(uint8_t *pixels,
         if(!(y&15))native_cooperative_poll();
         const CanvasGeometrySpan span=geometry->rows[y];
         if(span.count) {
-            uint8_t *out=pixels+span.offset;
-            if(solid)native_canvas_fill_span(out,span.count,flip);
-            else if(material)set_material_bit_span(out,span.count);
-            else native_canvas_map_span(out,span.count,keep,flip,cross);
+            if(material==2) {
+                const unsigned first=span.offset-320u*y;
+                native_material_map_row(y,first,first+span.count);
+            } else {
+                uint8_t *out=pixels+span.offset;
+                if(solid)native_canvas_fill_span(out,span.count,flip);
+                else if(material)set_material_bit_span(out,span.count);
+                else native_canvas_map_span(out,span.count,keep,flip,cross);
+            }
             drawn=1;
         }
     }
@@ -389,8 +405,11 @@ static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geo
     uint32_t keep,flip;const int cross=polygon_masks(&keep,&flip);
     if(!cross && !keep)return geometry_spans(pixels,geometry,1,0,0,flip,0);
     if(prepared_materials && geometry->subpixel && !cross &&
-       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202))
+       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202)) {
+        if(native_material_map_ready(pixels,w->width,native_canvas_height(w)))
+            return geometry_spans(pixels,geometry,0,2,0,0,0);
         return geometry_spans(pixels,geometry,0,1,0,0,0);
+    }
     return geometry_spans(pixels,geometry,0,0,keep,flip,cross);
 }
 
@@ -423,10 +442,13 @@ static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScrat
                 geometry->rows[y].count=first<=last?(uint16_t)(last-first+1):0;
             }
             if(first<=last) {
-                uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
-                if(solid)native_canvas_fill_span(out,count,ink);
-                else if(set_material_bit)set_material_bit_span(out,count);
-                else native_canvas_map_span(out,count,keep,flip,cross);
+                if(set_material_bit==2)native_material_map_row((unsigned)y,(unsigned)first,(unsigned)last+1);
+                else {
+                    uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
+                    if(solid)native_canvas_fill_span(out,count,ink);
+                    else if(set_material_bit)set_material_bit_span(out,count);
+                    else native_canvas_map_span(out,count,keep,flip,cross);
+                }
                 result=1;
             }
             scan_edge_next(&a);scan_edge_next(&b);
@@ -473,8 +495,11 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         geometry->valid=1;
     }
     if(prepared_materials && !solid && subpixel && !cross &&
-       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202))
+       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202)) {
+        if(native_material_map_ready(pixels,width,height))
+            return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,2,starts,drawn,geometry);
         return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,1,starts,drawn,geometry);
+    }
     if(solid && !subpixel)
         return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,0,1,ink,0,0,0,0,starts,drawn,geometry);
     if(!solid && subpixel && !cross)

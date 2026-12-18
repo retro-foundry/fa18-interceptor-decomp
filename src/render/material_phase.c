@@ -109,15 +109,13 @@ static void mask_span(uint8_t *mask,unsigned first,unsigned last) {
     if(bytes) {memset(mask+(first>>3),255,bytes);first+=8*bytes;}
     if(first<last)mask[first>>3]|=(uint8_t)((1u<<(last-first))-1u);
 }
-int native_material_map(uint8_t *pixels,unsigned count) {
-    unsigned at;
-    if(!native_material_owner)return 0;
-    if(!count)return 1;
-    if(phase.bg_end!=phase.bytes || !offset_of(pixels,count,&at) ||
-       !native_cooperative_nonrendering()) {native_material_finish();return 0;}
-    const unsigned y=row_of_64[at>>6],first=at-320*y,last=first+count;
-    if(last>320) {native_material_finish();return 0;}
+int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height) {
+    return native_material_owner && pixels==phase.pixels && width==320 &&
+        height==phase.height && phase.bg_end==phase.bytes && native_cooperative_nonrendering();
+}
+void native_material_map_row(unsigned y,unsigned first,unsigned last) {
     Coverage *r=&phase.rows[y];
+    if(phase.kind[y]==1 && first>=r->lo && last<=r->hi)return;
     if(!first && last==320) {r->lo=0;r->hi=320;phase.kind[y]=1;}
     else if(!phase.kind[y]) {r->lo=(uint16_t)first;r->hi=(uint16_t)last;phase.kind[y]=1;}
     else if(phase.kind[y]==2)mask_span(phase.bits[y],first,last);
@@ -127,6 +125,16 @@ int native_material_map(uint8_t *pixels,unsigned count) {
         memset(phase.bits[y],0,40);mask_span(phase.bits[y],r->lo,r->hi);
         mask_span(phase.bits[y],first,last);phase.kind[y]=2;
     }
+}
+int native_material_map(uint8_t *pixels,unsigned count) {
+    unsigned at;
+    if(!native_material_owner)return 0;
+    if(!count)return 1;
+    if(phase.bg_end!=phase.bytes || !offset_of(pixels,count,&at) ||
+       !native_cooperative_nonrendering()) {native_material_finish();return 0;}
+    const unsigned y=row_of_64[at>>6],first=at-320*y,last=first+count;
+    if(last>320) {native_material_finish();return 0;}
+    native_material_map_row(y,first,last);
     return 1;
 }
 typedef struct {unsigned position,first,count,colour,bg_index,bg_end,bg_colour;} Pending;

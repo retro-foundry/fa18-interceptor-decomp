@@ -10,6 +10,11 @@ extern struct NativeWidescreen *native_material_owner;
 int native_material_begin(struct NativeWidescreen *wide);
 int native_material_background(uint8_t *pixels,unsigned count,unsigned colour);
 int native_material_map(uint8_t *pixels,unsigned count);
+/* After validating a complete deferred background once, the scan converter
+ * already owns clipped row coordinates. The nonrendering service contract
+ * keeps this material binding stable for the whole polygon. */
+int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height);
+void native_material_map_row(unsigned y,unsigned first,unsigned last);
 void native_material_finish(void);
 static inline void native_material_sync(void) {
     if(native_material_owner)native_material_finish();

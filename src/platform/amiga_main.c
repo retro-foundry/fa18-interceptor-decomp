@@ -44,6 +44,9 @@ typedef struct {
     NativeCounter flight_started,flight_elapsed;
     unsigned flight_worlds,world_images,transferred_worlds;
     int flight_active;
+    NativeCounter profile_window_start,profile_previous_image,profile_max_gap;
+    unsigned profile_window_images,profile_min_images,profile_windows;
+    int profile_has_image;
     FA18FixedStep audio_step;
     NativeCounter audio_due,simulation_us;
     unsigned sound;
@@ -98,6 +101,25 @@ static NativeTimeSample simulation_clock(void *context) {
 static uint32_t microseconds(uint32_t ticks) {
     const uint32_t seconds=ticks/app.clock.frequency,remainder=ticks%app.clock.frequency;
     return seconds*1000000u+((remainder*app.clock.us_per_tick_q12)>>12);
+}
+static void profile_complete_windows(NativeCounter now) {
+    while(native_counter_reached(now,app.profile_window_start+app.clock.frequency)) {
+        if(!app.profile_windows || app.profile_window_images<app.profile_min_images)
+            app.profile_min_images=app.profile_window_images;
+        ++app.profile_windows;
+        app.profile_window_images=0;
+        app.profile_window_start+=app.clock.frequency;
+    }
+}
+static void profile_world_image(NativeCounter now) {
+    profile_complete_windows(now);
+    ++app.profile_window_images;
+    if(app.profile_has_image) {
+        const NativeCounter gap=now-app.profile_previous_image;
+        if(gap>app.profile_max_gap)app.profile_max_gap=gap;
+    }
+    app.profile_previous_image=now;
+    app.profile_has_image=1;
 }
 static void audio_service(void *context) {
     (void)context;
@@ -327,8 +349,14 @@ static int game_main(int argc,char **argv) {
                 }
                 const int active=app.game->simulation_time.steps!=physics;
                 if(active && !last_due) ++catchup_skipped;
-                if(active && !app.flight_active) {app.flight_started=start;app.flight_active=1;app.transferred_worlds=worlds;}
-                if(!active && app.flight_active) {app.flight_elapsed+=start-app.flight_started;app.flight_active=0;}
+                if(active && !app.flight_active) {
+                    app.flight_started=start;app.flight_active=1;app.transferred_worlds=worlds;
+                    app.profile_window_start=start;app.profile_window_images=0;app.profile_has_image=0;
+                }
+                if(!active && app.flight_active) {
+                    profile_complete_windows(start);
+                    app.flight_elapsed+=start-app.flight_started;app.flight_active=0;
+                }
                 if(active) app.flight_worlds+=app.chunky->worlds-worlds;
             }
             if(app.chunky->worlds!=worlds) picture_fog=app.canvas->atmosphere.active!=0;
@@ -369,15 +397,19 @@ static int game_main(int argc,char **argv) {
             transferred_page=page;transferred_revision=revision;transferred_fog=fog;
             if(app.profile==AMIGA_PROFILE_DETAILED)transfer_cost+=native_amiga_clock_now()-transfer_start;
             fog_images+=fog;
+            const NativeCounter presented_at=native_amiga_clock_now();
             if(app.profile && indices) {
-                if(app.flight_active && app.chunky->worlds!=app.transferred_worlds) ++app.world_images;
+                if(app.flight_active && app.chunky->worlds!=app.transferred_worlds) {
+                    ++app.world_images;
+                    profile_world_image(presented_at);
+                }
                 app.transferred_worlds=app.chunky->worlds;
             }
             /* A world prepared ahead of its image deadline must be presented
              * before another due simulation step can overwrite it. */
             presented_worlds=app.chunky->worlds;
             ++presented;
-            fa18_frame_pacer_next(&images,native_amiga_clock_now());
+            fa18_frame_pacer_next(&images,presented_at);
             audio_service(NULL);
         }
         if(app.audio.failed || amiga_runtime_memory_violations()) {
@@ -403,7 +435,9 @@ static int game_main(int argc,char **argv) {
     result=0;
 done:
     if(app.profile && app.flight_active) {
-        app.flight_elapsed+=native_amiga_clock_now()-app.flight_started;app.flight_active=0;
+        const NativeCounter ended=native_amiga_clock_now();
+        profile_complete_windows(ended);
+        app.flight_elapsed+=ended-app.flight_started;app.flight_active=0;
     }
     native_cooperative_set(NULL,NULL);native_clock_set_source(NULL,NULL);
     /* Populate the diagnostic bitmap once, rather than copying 64 KB per
@@ -437,6 +471,9 @@ done:
         const unsigned fps100=(app.clock.frequency*100u)/(app.flight_elapsed/app.world_images);
         log_message("Active flight: %lu us; %u complete world draws; %u world images transferred; %u.%02u full world images/s\n",
             (unsigned long)microseconds(app.flight_elapsed),app.flight_worlds,app.world_images,fps100/100,fps100%100);
+        if(app.profile_windows)
+            log_message("Flight lows: %u fresh images in the slowest complete second; %lu us longest fresh-image gap; %u complete seconds\n",
+                app.profile_min_images,(unsigned long)microseconds(app.profile_max_gap),app.profile_windows);
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));
