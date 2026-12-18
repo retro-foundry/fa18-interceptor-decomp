@@ -44,6 +44,18 @@ the flight sample.
 The checked 183-unit GCC feedback from the reviewed executable has SHA-256
 `9da1646b59673a7f628221713a2407dc1efdb83a2f03c6cb5491645aaececb2e`.
 
+The optimized all-draw workload completes in 73.017 seconds, with the same
+3,965 worlds, indexed pages and complete state. On the reviewed emulator
+the 4,660-PAL-tick 60 Hz flight improves from 30.76 to 32.81 fresh images/s.
+All 5,347 simulation steps and the final bitmap and impact record match.
+The slowest complete second improves from 15 to 16 images; the longest gap
+falls from 75.632 to 69.843 ms. At a 50 Hz simulation/presentation cadence,
+the current build produces 37.49 fresh images/s, retains all 4,456 flight
+steps and the previous missile-impact bitmap, and has a slowest complete
+second of 16 images. The target indexed and RTG readback checks pass.
+The 8 MiB Fast RAM, 600-tick check completes at 49.67 fresh images/s with
+547,520 free Fast bytes, all 396 simulation steps and the previous bitmap.
+
 ## Cockpit raster costs, 2026-12-18
 
 An instrumented 3,500-PAL-tick assisted 60 Hz benchmark on the cycle-exact
