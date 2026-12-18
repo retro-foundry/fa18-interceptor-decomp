@@ -251,6 +251,12 @@ void native_amiga_alarm_arm(NativeAmigaAlarm *a,NativeCounter deadline) {
 int native_amiga_alarm_ready(NativeAmigaAlarm *a) {
     if(lockstep.on)return 1;
     if(!a->armed)return 1;
+    /* SendIO clears IOF_QUICK and this dedicated port receives only the
+     * timer request's reply. An empty message list therefore needs no Exec
+     * call at a raster checkpoint. CheckIO and WaitIO still own completion
+     * and removal when a reply appears. Read the interrupt-owned link once. */
+    const volatile struct List *replies=&a->port->mp_MsgList;
+    if(replies->lh_Head==(const struct Node *)&a->port->mp_MsgList.lh_Tail)return 0;
     if(!CheckIO((struct IORequest *)a->request))return 0;
     WaitIO((struct IORequest *)a->request);a->armed=0;return 1;
 }
