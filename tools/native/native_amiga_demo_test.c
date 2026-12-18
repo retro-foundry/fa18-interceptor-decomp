@@ -194,9 +194,60 @@ static void indexed_check(const char *adf,const char *saves) {
         int covered=0;for(unsigned i=0;i<5;++i)covered|=at==shape[i];
         assert(o->materials[0][base+at]==(covered?12:7) && o->pages[0][base+at]==(covered?12:0x93));
     }
+    /* The fused message must reproduce the source's draw/clear/clear
+     * sequence, including the last glyph on partially clipped panned lines. */
+    uint8_t message[26],message_material[5*320],message_pixels[5*320];
+    for(unsigned i=0;i<26;++i)message[i]=(uint8_t)(0x20+((13*i)&63u));
+    const unsigned message_base=192*320;
+    const int16_t first_planes[]={0,4,12};
+    unsigned messages=0;
+    for(unsigned kind=0;kind<3;++kind)for(int pan=-20;pan<=20;++pan) {
+        const int16_t first=first_planes[kind],second=kind<2?12:4,third=kind==0?4:0;
+        SmallText line={.count=26,.layout=(const GameWord *)native_game_image.layout_eight,
+            .chars=message,.plane_offset=first,.mode=0x0fca,.column=(int16_t)pan,.x_origin=12,.rows=0x1e0c};
+        for(unsigned i=0;i<sizeof message_material;++i) {
+            o->materials[0][message_base+i]=(uint8_t)(i*17u+kind);
+            o->pages[0][message_base+i]=(uint8_t)(i*31u+pan);
+        }
+        const int16_t reference_planes[]={first,second,third};
+        for(unsigned plane=0;plane<3;++plane)for(unsigned i=0;i<26;++i) {
+            const int at=line.layout[2*i],left=12+2*pan+at;
+            if(left<0 || left>=40)continue;
+            const uint8_t *source=(const uint8_t *)native_game_image.small_glyphs+
+                native_game_image.small_glyphs[message[i]-0x20];
+            plot_glyph3(source,planes[reference_planes[plane]/4]+0x1e0c+2*pan+at,
+                ((uint16_t)line.layout[2*i+1]>>12)&15,5,plane?GLYPH_CLEAR:GLYPH_DRAW);
+        }
+        /* The vbcc test calls the GCC core through scalar/void interfaces.
+         * Derive the final source result independently of its struct-return ABI. */
+        TextDrawResult reference={TEXT_DRAW_CHARACTER,message[25],NULL,0};
+        const int left=12+2*pan+line.layout[50];
+        if(left>=0 && left<40) {
+            reference.kind=TEXT_DRAW_GLYPH;
+            reference.glyph=(const uint8_t *)native_game_image.small_glyphs+
+                native_game_image.small_glyphs[message[25]-0x20];
+        }
+        memcpy(message_material,o->materials[0]+message_base,sizeof message_material);
+        memcpy(message_pixels,o->pages[0]+message_base,sizeof message_pixels);
+        for(unsigned i=0;i<sizeof message_material;++i) {
+            o->materials[0][message_base+i]=(uint8_t)(i*17u+kind);
+            o->pages[0][message_base+i]=(uint8_t)(i*31u+pan);
+        }
+        TextDrawResult actual;
+        assert(draw_message_cells(&line,&actual));
+        if(actual.kind!=reference.kind || actual.character!=reference.character || actual.glyph!=reference.glyph)
+            printf("Message result at pan %d colour %u: %d/%u/%p expected %d/%u/%p\n",pan,kind,
+                actual.kind,actual.character,actual.glyph,reference.kind,reference.character,reference.glyph);
+        assert(actual.kind==reference.kind && actual.character==reference.character &&
+               actual.glyph==reference.glyph);
+        assert(!memcmp(message_material,o->materials[0]+message_base,sizeof message_material));
+        assert(!memcmp(message_pixels,o->pages[0]+message_base,sizeof message_pixels));
+        ++messages;
+    }
     native_chunky_end_hud(o);
     printf("Indexed address lookup: 64000 component bytes, 65535 masks, %u line walks and %u dirty colour glyphs passed\n",checked,glyphs);
     printf("Fresh and retained HUD colour glyphs: %u cases and sparse shape passed\n",fresh_glyphs);
+    printf("Fused small message cells: %u panned colour cases passed\n",messages);
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);
 }

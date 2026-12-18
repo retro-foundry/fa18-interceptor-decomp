@@ -11,6 +11,7 @@
 #include "game/globals.h"
 #include "platform/cooperative.h"
 #include "render/material_phase.h"
+#include "render/chunky.h"
 #include <stdlib.h>
 #include <string.h>
 #include "math/integer.h"
@@ -329,6 +330,14 @@ static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
 
 
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+static int live_scene_canvas(const NativeWidescreen *w) {
+    const NativeChunky *owner=native_chunky_current();
+    return owner && owner->canvas==w && owner->live && owner->presented &&
+        native_cooperative_nonrendering();
+}
+static int live_discarded_canvas(const NativeWidescreen *w) {
+    return w->raster_suppressed && live_scene_canvas(w);
+}
 typedef struct {int last;uint32_t x,step,error,part,limit,direction;} CanvasScanEdge;
 /* Adjacent map faces often traverse the same projected edge in opposite
  * directions. Retain the exact first-row division and step for that edge,
@@ -452,7 +461,8 @@ static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geo
     NativeCanvasScratch *s=&w->scratch;
     geometry_copy(s->clipped,geometry->clipped,geometry->clipped_count*sizeof s->clipped[0]);
     geometry_copy(s->screen,geometry->screen,geometry->clipped_count*sizeof s->screen[0]);
-    geometry_copy(s->edges,geometry->edges,geometry->edge_count*sizeof s->edges[0]);
+    const int discarded=live_discarded_canvas(w);
+    if(!discarded)geometry_copy(s->edges,geometry->edges,geometry->edge_count*sizeof s->edges[0]);
     ++w->polygons;
     if(w->raster_suppressed) {
         /* Reuse projection and the initial edge DDAs, then advance exactly
@@ -461,7 +471,7 @@ static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geo
         native_material_sync();
         for(unsigned y=geometry->first_y;y<=geometry->last_y;++y) {
             if(!(y&15u)) native_cooperative_poll();
-            general_intersections(s,geometry->edge_count,(int)y);
+            if(!discarded)general_intersections(s,geometry->edge_count,(int)y);
             if(geometry->rows[y].count)return 1;
         }
         return 0;
@@ -591,6 +601,33 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,keep,flip,0,0,starts,drawn,geometry);
     return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,subpixel,solid,ink,keep,flip,cross,0,starts,drawn,geometry);
 }
+/* A discarded live model needs the exact coverage return for its source
+ * command stream. One covered sample proves it without constructing the
+ * private edge DDAs; a failed row retains the complete ordinary scanner.
+ * The source polygon still projects and updates its canonical state. */
+static int discarded_model_row(const NativeCanvasScreen *screen,unsigned count,int y,unsigned width) {
+    int32_t crossings[CANVAS_GEOMETRY_OUTPUT];unsigned n=0;
+    NativeCanvasScreen a=screen[count-1];
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasScreen b=screen[i];
+        if((a.y<y && b.y>=y) || (b.y<y && a.y>=y)) {
+            const uint32_t dy=b.y<a.y?(uint32_t)a.y-(uint32_t)b.y:(uint32_t)b.y-(uint32_t)a.y;
+            const uint32_t offset=y<a.y?(uint32_t)a.y-(uint32_t)y:(uint32_t)y-(uint32_t)a.y;
+            const uint32_t dx=b.x<a.x?(uint32_t)a.x-(uint32_t)b.x:(uint32_t)b.x-(uint32_t)a.x;
+            uint32_t remainder;
+            const uint32_t q=native_muldiv32(dx,offset,dy,&remainder);
+            const int32_t x=(int32_t)((uint32_t)a.x+(b.x<a.x?0u-q:q));
+            unsigned at=n;
+            while(at && crossings[at-1]>x) {crossings[at]=crossings[at-1];--at;}
+            crossings[at]=x;++n;
+        }
+        a=b;
+    }
+    for(unsigned i=0;i+1<n;i+=2) {
+        if(crossings[i+1]>=0 && crossings[i]<(int32_t)width)return 1;
+    }
+    return 0;
+}
 #endif
 
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel CANVAS_PREPARED_PARAMETER CANVAS_GEOMETRY_PARAMETER) {
@@ -628,6 +665,27 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    if(!subpixel && count<=CANVAS_GEOMETRY_OUTPUT && live_discarded_canvas(w)) {
+        native_cooperative_poll();
+        if(discarded_model_row(s->screen,count,first_y+(last_y-first_y)/2,w->width))return 1;
+    }
+    /* The live terrain owner only accumulates material bit one. If its
+     * complete projected bounds are already covered, none of the face's
+     * sample centres can change that union. Its independent source clip
+     * still executes, and the host coverage return is unused by UPDATE_MAP. */
+    if(prepared_materials && subpixel && native_material_owner==w && live_scene_canvas(w) &&
+       native_material_map_ready(pixels,w->width,(unsigned)height)) {
+        int first=(minx+127)>>8,last=((maxx-128)>>8)+1;
+        if(first<0)first=0;
+        if(last>320)last=320;
+        if(first>=last)return 0;
+        if(native_material_contains_rect((unsigned)first_y,(unsigned)last_y,(unsigned)first,(unsigned)last)) {
+            for(int y=(first_y+15)&~15;y<=last_y;y+=16)native_cooperative_poll();
+            return 1;
+        }
+    }
+#endif
 #if defined(FA18_AMIGA) && defined(__GNUC__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
     const int memo_material_edges=prepared_materials && subpixel && native_material_owner==w &&
         !geometry_overlap(w,sizeof *w,material_edges,sizeof material_edges) &&

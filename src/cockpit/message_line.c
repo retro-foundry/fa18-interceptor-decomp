@@ -170,6 +170,15 @@ static TextDrawResult draw_line(void) {
     uint8_t kind = (uint8_t)(native_game_image.message_flags_5862 >> 6);
     int16_t first = kind == 0 ? 0 : kind == 1 ? 4 : 0xC, second = kind < 2 ? 0xC : 4, third = kind == 0 ? 4 : 0;
 
+    if(!native_game_image.context_select && (int8_t)native_game_image.message_redraws>=0) {
+        SmallText text=small_text_line(LINE_LENGTH,native_game_image.message_line,
+            text_layout(((uint8_t *)native_game_image.layout_eight)),0x1E0C,0xC,first,SMALL_DRAW,1);
+        TextDrawResult result;
+        if(draw_message_cells(&text,&result)) {
+            native_game_image.message_redraws=(uint8_t)(native_game_image.message_redraws-1);
+            return result;
+        }
+    }
     TextDrawResult result=line_in_plane(first, SMALL_DRAW);
     if (native_game_image.context_select) {
         SmallText below = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(((uint8_t *)native_game_image.layout_eight)), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);

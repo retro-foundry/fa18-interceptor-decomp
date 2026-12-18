@@ -142,6 +142,32 @@ TextDrawResult draw_small_text(const SmallText *text) {
     }
     return result;
 }
+int draw_message_cells(const SmallText *text,TextDrawResult *result) {
+    if(coverage || !native_chunky_current() || text->count!=26 || text->rows!=0x1e0c ||
+       text->x_origin!=12 || text->mode!=0x0fca || text->column<-20 || text->column>20 ||
+       (text->plane_offset!=0 && text->plane_offset!=4 && text->plane_offset!=12))return 0;
+    const uint8_t *glyphs[26];uint16_t positions[26];unsigned count=0;
+    const int column=2*text->column;
+    TextDrawResult last={0};
+    for(unsigned i=0;i<26;++i) {
+        const unsigned pixel=12+4*i,shift=pixel&15u;
+        const int at=(int)text->layout[2*i],left=text->x_origin+column+at;
+        if(at!=(int)(2*(pixel>>4)) || (uint16_t)text->layout[2*i+1]!=(shift<<12))return 0;
+        const uint8_t ch=text->chars[i];
+        last=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0};
+        if(left<0 || left>=40)continue;
+        if(ch<0x20 || ch>=0x60)return 0;
+        const int16_t glyph_offset=native_game_image.small_glyphs[ch-0x20];
+        if(glyph_offset<0)return 0;
+        const uint8_t *glyph=(const uint8_t *)native_game_image.small_glyphs+glyph_offset;
+        last=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph};
+        glyphs[count]=glyph;
+        positions[count++]=(uint16_t)(8*(text->rows+column+at)+shift);
+    }
+    if(!native_chunky_message_cells(native_game_image.page_plane_table,glyphs,positions,count,
+                                    8u>>(text->plane_offset/4)))return 0;
+    *result=last;return 1;
+}
 
 void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
     uint32_t bcd = native_game_image.display_value_bcd;

@@ -55,11 +55,27 @@ static void divs_w(int32_t dividend, int16_t divisor, int16_t *quotient, int16_t
 }
 
 static int16_t rounded(int32_t dividend, int16_t divisor, int16_t half) {
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    /* The crossing numerator is a signed-word product. Keep the original
+     * packed DIVS.W result, including overflow, and its signed rounding. */
+    if(!divisor)abort();
+    __asm__ volatile(
+        "divs.w %[divisor],%[value]\n\tswap %[value]\n\t"
+        "tst.w %[value]\n\tbpl.s 1f\n\tneg.w %[value]\n"
+        "1: cmp.w %[value],%[half]\n\tbgt.s 3f\n\t"
+        "swap %[value]\n\ttst.w %[value]\n\tbpl.s 2f\n\t"
+        "subq.w #1,%[value]\n\tbra.s 4f\n"
+        "2: addq.w #1,%[value]\n\tbra.s 4f\n"
+        "3: swap %[value]\n4:"
+        : [value] "+&d"(dividend) : [divisor] "d"(divisor),[half] "d"(half) : "cc");
+    return (int16_t)dividend;
+#else
     int16_t q, r;
     divs_w(dividend, divisor, &q, &r);
     if (r < 0) r = (int16_t)-r;
     if (half > r) return q;
     return (int16_t)(q < 0 ? q - 1 : q + 1);
+#endif
 }
 
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)

@@ -1,5 +1,28 @@
 # RTG performance checks
 
+## Indexed message cells and compact map row coverage, 2026-12-18
+
+The ordinary and whole-word-panned message line publishes its three colour
+components in one cell pass while retaining its source text result. Discarded
+model rasters retain the exact row-coverage decision without rebuilding an
+unused edge mask. The terrain retains single and full row intervals in one
+long and ignores polygons whose bounded rectangle is already covered. Signed
+word clipping uses a native packed division with the original rounding rule.
+
+The target checks pass 123 message colour/clipping cases, 8,192 signed
+rounding cases, 4,096 discarded-model row cases and the preceding indexed
+and material oracles. Both complete 4,660-PAL-tick fixed schedules match the
+previous source state (956 equivalent relocated words) and indexed pages.
+The all-draw core takes 118.033 seconds versus 118.822 seconds. The mean
+falls from 22.169 to 22.022 ms, the maximum from 53.162 to 52.724 ms, and
+the interval-eight workload from 63.495 to 62.548 seconds.
+
+The actual unprofiled 60 Hz flight completes all 5,347 simulation steps,
+transfers 3,260 fresh images at 33.68 FPS and retains the previous final
+bitmap. The preceding unprofiled build measured 33.04 FPS. The slowest
+complete second remains 16 fresh images and the longest gap is 77.595 ms.
+The previously qualified profile remains the fastest tested playable build.
+
 ## Model transforms, map edge reuse and cockpit arithmetic, 2026-12-18
 
 The shared native XYZ transform handles the explicit model-command points

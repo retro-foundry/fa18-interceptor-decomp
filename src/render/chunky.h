@@ -53,6 +53,9 @@ NativeChunky *native_chunky_current(void);
 void native_chunky_copy(NativeChunky *destination,const NativeChunky *source);
 int native_chunky_screen_range(const void *address,size_t bytes);
 int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned bytes);
+/* The message's draw plus two clear components share the same 3x5 cells. */
+int native_chunky_message_cells(const void *table,const uint8_t *const *glyphs,
+    const uint16_t *positions,unsigned count,unsigned colour);
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Complete three-pixel cells without bound text coverage. Zero retains the
  * scalar owner for component-layout, source or destination exceptions. */

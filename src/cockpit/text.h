@@ -65,6 +65,8 @@ enum TextDrawKind { TEXT_DRAW_NONE, TEXT_DRAW_CHARACTER, TEXT_DRAW_GLYPH, TEXT_D
 typedef struct { enum TextDrawKind kind; uint8_t character; const uint8_t *glyph; uint8_t keep_zeros; } TextDrawResult;
 /* Draw a SmallText line (characters outside the 40-byte row are skipped). */
 TextDrawResult draw_small_text(const SmallText *text);
+/* The ordinary message line draws one component and clears the other two. */
+int draw_message_cells(const SmallText *text,TextDrawResult *result);
 
 /* The same in decimal or hex, leading zeros kept or blanked ($C32726 keeps
  * them in hex; $C32AA4 blanks them in decimal, $C32AA6 as asked). */

@@ -273,6 +273,29 @@ static inline int span_four(uint8_t *materials,uint8_t *pixels,const uint32_t *b
     const uint32_t after=(before&~covered)|(material&covered);
     return publish_four(materials,pixels,original,material,before,after);
 }
+int native_chunky_message_cells(const void *table,const uint8_t *const *glyphs,
+    const uint16_t *positions,unsigned count,unsigned colour) {
+    if(!active || !active->hud_plane_table || active->hud_plane_table!=table ||
+       (colour!=1 && colour!=4 && colour!=8) || count>26)return 0;
+    const unsigned page=active->hud_page;
+    if((active->components[page][0]|active->components[page][1]|active->components[page][3])&1u)return 0;
+    for(unsigned i=0;i<count;++i)
+        if((positions[i]&3u) || positions[i]<145u*320u ||
+           positions[i]>NATIVE_CHUNKY_BYTES-4u*320u-4u || source_overlaps_image(glyphs[i],5))return 0;
+    if(active->semantic_only)return 1;
+    const uint32_t *ink=spread_four[(colour>>1)-(colour>>3)];
+    unsigned changed=0;
+    for(unsigned i=0;i<count;++i) {
+        uint8_t *m=active->materials[page]+positions[i],*p=active->pages[page]+positions[i];
+        for(unsigned row=0;row<5;++row,m+=320,p+=320) {
+            const uint32_t original=load_four(m),before=load_four(p);
+            const uint32_t after=(original&~UINT32_C(0x0d0d0d00))|ink[glyphs[i][row]>>4&14u];
+            const uint32_t shown=(before&255u)|(after&UINT32_C(0xffffff00));
+            changed|=publish_four(m,p,original,after,before,shown);
+        }
+    }
+    active->writes+=45u*count;changed_by(active,page,changed);return 1;
+}
 /* Sources are complete checked CPU views, disjoint from indexed pages.
  * Keep each word's change count while resolving the destination only once. */
 int native_chunky_mask_rows(uint8_t *dest,const uint8_t *mask,const uint8_t *pattern,

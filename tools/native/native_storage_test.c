@@ -109,7 +109,7 @@ static int material_check(void) {
         for(unsigned at=0;at<bytes;) {
             unsigned count=173+(at&63u);
             if(count>bytes-at)count=bytes-at;
-            const unsigned colour=(at>>7)&15u;
+            const unsigned colour=(at>>7)&(trial?15u:13u);
             CHECK_MATERIAL(native_material_background(materials+at,count,colour));
             memset(expected+at,(int)colour,count);at+=count;
         }
@@ -143,6 +143,18 @@ static int material_check(void) {
         CHECK_MATERIAL(native_material_map_edges(left,right,0,height-1)==drawn);
         native_material_map_full_rows(30,48);
         for(unsigned at=30*320;at<48*320;++at)expected[at]|=2;
+        CHECK_MATERIAL(native_material_contains_rect(30,47,0,320));
+        if(!trial)for(unsigned n=0;n<512;++n) {
+            random=random*1664525u+1013904223u;
+            const unsigned first_y=(random>>16)%height,last_y=first_y+(random&7u);
+            if(last_y>=height)continue;
+            random=random*1664525u+1013904223u;
+            const unsigned first=(random>>16)%320,last=first+1+(random&31u);
+            if(last>320)continue;
+            if(native_material_contains_rect(first_y,last_y,first,last))
+                for(unsigned y=first_y;y<=last_y;++y)for(unsigned x=first;x<last;++x)
+                    CHECK_MATERIAL(expected[320*y+x]&2u);
+        }
         if(trial%4==1) {
             native_material_sync();
             CHECK_MATERIAL(!native_material_publish(w));

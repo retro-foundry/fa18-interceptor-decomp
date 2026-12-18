@@ -17,8 +17,9 @@ static struct {
     uint8_t *pixels,*display;
     unsigned height,bytes,bg_count,bg_end;
     Background bg[400];
-    Coverage rows[200],second[200];
-    uint8_t bits[200][40],kind[200];
+    _Alignas(4) uint32_t rows[200];
+    Coverage second[200];
+    uint8_t bits[200][40];
 } phase;
 /* floor(at/320), exact for every uint16_t address, without target division. */
 static const uint8_t row_of_64[1024]={
@@ -82,7 +83,7 @@ int native_material_begin(NativeWidescreen *w) {
        overlap(pixels,bytes,&native_storage_source,sizeof native_storage_source) ||
        overlap(display,bytes,&native_storage_source,sizeof native_storage_source))return 0;
     phase.pixels=pixels;phase.display=display;phase.height=height;phase.bytes=bytes;
-    phase.bg_count=phase.bg_end=0;memset(phase.kind,0,height);
+    phase.bg_count=phase.bg_end=0;memset(phase.rows,0,height*sizeof phase.rows[0]);
     native_material_owner=w;return 1;
 }
 static int offset_of(uint8_t *pixels,unsigned count,unsigned *offset) {
@@ -119,70 +120,93 @@ int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned heig
     return native_material_owner && pixels==phase.pixels && width==320 &&
         height==phase.height && phase.bg_end==phase.bytes && native_cooperative_nonrendering();
 }
-enum { ROW_EMPTY, ROW_SINGLE, ROW_DOUBLE, ROW_MASK, ROW_FULL };
+/* Single intervals, empty rows and fully covered rows occupy one long.
+ * The two spare high bits distinguish a second interval and bit coverage. */
+#define ROW_DOUBLE UINT32_C(0x80000000)
+#define ROW_MASK UINT32_C(0x40000000)
+#define ROW_FLAGS (ROW_DOUBLE|ROW_MASK)
+enum { ROW_FULL=320 };
+static inline uint32_t pack_row(unsigned first,unsigned last) {
+    return (uint32_t)first<<16|last;
+}
+static inline Coverage unpack_row(uint32_t row) {
+    return (Coverage){(uint16_t)((row&~ROW_FLAGS)>>16),(uint16_t)row};
+}
+int native_material_contains_rect(unsigned first_y,unsigned last_y,unsigned first,unsigned last) {
+    if(first_y>last_y || last_y>=phase.height || first>=last || last>320)return 0;
+    for(unsigned y=first_y;y<=last_y;++y) {
+        const uint32_t row=phase.rows[y];
+        if(row==ROW_FULL)continue;
+        if(!row || (row&ROW_MASK))return 0;
+        const Coverage primary=unpack_row(row);
+        if(first>=primary.lo && last<=primary.hi)continue;
+        if((row&ROW_DOUBLE) && first>=phase.second[y].lo && last<=phase.second[y].hi)continue;
+        return 0;
+    }
+    return 1;
+}
 static inline void extend_span(Coverage *r,unsigned first,unsigned last) {
     if(first<r->lo)r->lo=(uint16_t)first;
     if(last>r->hi)r->hi=(uint16_t)last;
 }
 static inline __attribute__((always_inline)) int map_row_simple(unsigned y,unsigned first,unsigned last) {
-    Coverage *r=&phase.rows[y];
-    const unsigned kind=phase.kind[y];
-    if(kind==ROW_FULL)return 1;
-    if(!first && last==320) {phase.kind[y]=ROW_FULL;return 1;}
-    if(kind==ROW_EMPTY) {
-        *r=(Coverage){(uint16_t)first,(uint16_t)last};
-        phase.kind[y]=ROW_SINGLE;return 1;
-    }
-    if(kind==ROW_SINGLE) {
-        if(first>=r->lo && last<=r->hi)return 1;
-        if(first<=r->hi && last>=r->lo) {
-            extend_span(r,first,last);
-            if(!r->lo && r->hi==320)phase.kind[y]=ROW_FULL;
-            return 1;
+    const uint32_t row=phase.rows[y];
+    if(row==ROW_FULL)return 1;
+    if(!first && last==320) {phase.rows[y]=ROW_FULL;return 1;}
+    if(!row) {phase.rows[y]=pack_row(first,last);return 1;}
+    if(!(row&ROW_FLAGS)) {
+        unsigned lo=row>>16,hi=(uint16_t)row;
+        if(first>=lo && last<=hi)return 1;
+        if(first<=hi && last>=lo) {
+            if(first<lo)lo=first;
+            if(last>hi)hi=last;
+            phase.rows[y]=pack_row(lo,hi);return 1;
         }
     }
     return 0;
 }
 static __attribute__((noinline)) void map_row_complex(unsigned y,unsigned first,unsigned last) {
-    Coverage *r=&phase.rows[y];
-    const unsigned kind=phase.kind[y];
-    if(kind==ROW_SINGLE) {
-        if(last<r->lo) {
-            phase.second[y]=*r;
-            *r=(Coverage){(uint16_t)first,(uint16_t)last};
-        } else phase.second[y]=(Coverage){(uint16_t)first,(uint16_t)last};
-        phase.kind[y]=ROW_DOUBLE;
+    const uint32_t row=phase.rows[y];
+    Coverage r=unpack_row(row);
+    if(!(row&ROW_FLAGS)) {
+        if(last<r.lo) {
+            phase.second[y]=r;
+            phase.rows[y]=ROW_DOUBLE|pack_row(first,last);
+        } else {
+            phase.second[y]=(Coverage){(uint16_t)first,(uint16_t)last};
+            phase.rows[y]=ROW_DOUBLE|row;
+        }
         return;
     }
-    if(kind==ROW_MASK) {mask_span(phase.bits[y],first,last);return;}
+    if(row&ROW_MASK) {mask_span(phase.bits[y],first,last);return;}
     Coverage *other=&phase.second[y];
-    if(first<=r->hi && last>=r->lo) {
-        extend_span(r,first,last);
-        if(r->hi>=other->lo) {
-            extend_span(r,other->lo,other->hi);
-            phase.kind[y]=!r->lo && r->hi==320?ROW_FULL:ROW_SINGLE;
-        }
+    if(first<=r.hi && last>=r.lo) {
+        extend_span(&r,first,last);
+        if(r.hi>=other->lo) {
+            extend_span(&r,other->lo,other->hi);
+            phase.rows[y]=pack_row(r.lo,r.hi);
+        } else phase.rows[y]=ROW_DOUBLE|pack_row(r.lo,r.hi);
     } else if(first<=other->hi && last>=other->lo) {
         extend_span(other,first,last);
     } else {
         memset(phase.bits[y],0,40);
-        mask_span(phase.bits[y],r->lo,r->hi);
+        mask_span(phase.bits[y],r.lo,r.hi);
         mask_span(phase.bits[y],other->lo,other->hi);
         mask_span(phase.bits[y],first,last);
-        phase.kind[y]=ROW_MASK;
+        phase.rows[y]=ROW_MASK;
     }
 }
 void native_material_map_row(unsigned y,unsigned first,unsigned last) {
     if(!map_row_simple(y,first,last))map_row_complex(y,first,last);
 }
 void native_material_map_full_rows(unsigned first,unsigned last) {
-    memset(phase.kind+first,ROW_FULL,last-first);
+    if(first<last)native_canvas_fill_longs((uint8_t *)(phase.rows+first),last-first,ROW_FULL);
 }
 int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,unsigned last) {
     int drawn=0;
     for(unsigned y=first;y<=last;++y) {
         if(!(y&15u))native_cooperative_poll();
-        if(drawn && phase.kind[y]==ROW_FULL)continue;
+        if(drawn && phase.rows[y]==ROW_FULL)continue;
         const int32_t x=a[y],other=b[y];
         int lo=((x<other?x:other)+127)>>8;
         int hi=((x<other?other:x)-128)>>8;
@@ -265,8 +289,8 @@ static inline __attribute__((always_inline)) void background_until(Pending *p,un
     }
 }
 static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
-    unsigned kind=phase.kind[y];
-    return kind==ROW_EMPTY?0:kind==ROW_FULL?2:4;
+    const uint32_t row=phase.rows[y];
+    return !row?0:row==ROW_FULL?2:4;
 }
 /* Number of consecutive equal low bits in a coverage byte. Most mixed
  * bytes have one transition, so emit those two runs instead of eight
@@ -303,10 +327,12 @@ static void finish(uint8_t *display) {
             background_until(&p,320*end,kind);y=end;
         } else {
             unsigned row=320*y;
-            if(phase.kind[y]==ROW_SINGLE || phase.kind[y]==ROW_DOUBLE) {
-                background_until(&p,row+phase.rows[y].lo,0);
-                background_until(&p,row+phase.rows[y].hi,2);
-                if(phase.kind[y]==ROW_DOUBLE) {
+            const uint32_t coverage=phase.rows[y];
+            if(!(coverage&ROW_MASK)) {
+                const Coverage first=unpack_row(coverage);
+                background_until(&p,row+first.lo,0);
+                background_until(&p,row+first.hi,2);
+                if(coverage&ROW_DOUBLE) {
                     background_until(&p,row+phase.second[y].lo,0);
                     background_until(&p,row+phase.second[y].hi,2);
                 }
