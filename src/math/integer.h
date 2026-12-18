@@ -160,6 +160,26 @@ static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t
     const uint32_t whole=native_quotient32(a,d,&part);
     uint32_t quotient=0,r=0;
     const uint32_t integral=whole*b;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(b) {
+        const unsigned leading=(unsigned)__builtin_clz(b);
+        uint32_t bits=b<<leading;
+        unsigned remaining=31u-leading;
+        /* The partial remainder is below d. After doubling or adding part,
+         * one conditional subtraction is sufficient. The carry flag catches
+         * overflowing unsigned sums without a second magnitude calculation. */
+        __asm__ volatile(
+            "1: add.l %[quotient],%[quotient]\n\tadd.l %[r],%[r]\n\tbcs.s 2f\n\t"
+            "cmp.l %[d],%[r]\n\tbcs.s 3f\n"
+            "2: sub.l %[d],%[r]\n\taddq.l #1,%[quotient]\n"
+            "3: add.l %[bits],%[bits]\n\tbcc.s 5f\n\t"
+            "add.l %[part],%[r]\n\tbcs.s 4f\n\tcmp.l %[d],%[r]\n\tbcs.s 5f\n"
+            "4: sub.l %[d],%[r]\n\taddq.l #1,%[quotient]\n"
+            "5: dbra %[remaining],1b"
+            : [quotient] "+&d"(quotient),[r] "+&d"(r),[bits] "+&d"(bits),[remaining] "+&d"(remaining)
+            : [d] "d"(d),[part] "d"(part) : "cc");
+    }
+#else
     uint32_t mask=0x80000000u;
     while(mask && !(b&mask)) mask>>=1;
     for(;mask;mask>>=1) {
@@ -169,6 +189,7 @@ static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t
             if(r>=d-part) {r-=d-part;++quotient;} else r+=part;
         }
     }
+#endif
     *remainder=r;return integral+quotient;
 }
 #endif

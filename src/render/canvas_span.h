@@ -167,7 +167,14 @@ static inline __attribute__((always_inline)) uint8_t *native_canvas_fill_longs(u
 }
 static inline __attribute__((always_inline)) uint8_t *native_canvas_map_longs(uint8_t *p,unsigned words,uint32_t keep,uint32_t flip) {
 #if defined(__m68k__)
-    uint8_t *end=p+4*words;uint32_t word=8*((0u-words)&7u);
+    uint8_t *end=p+4*words;
+    if(!flip) {
+        const unsigned offset=2*((0u-words)&7u);
+        __asm__ volatile("jmp (1f,%%pc,%1.w)\n1:\n\t.rept 8\n\tand.l %2,(%0)+\n\t.endr\n\tcmpa.l %3,%0\n\tbcs 1b"
+            :"+&a"(p):"d"(offset),"d"(keep),"a"(end):"cc","memory");
+        return p;
+    }
+    uint32_t word=8*((0u-words)&7u);
     __asm__ volatile("jmp (1f,%%pc,%1.w)\n1:\n\t.rept 8\n\tmove.l (%0),%1\n\tand.l %2,%1\n\teor.l %3,%1\n\tmove.l %1,(%0)+\n\t.endr\n\tcmpa.l %4,%0\n\tbcs 1b"
         :"+&a"(p),"+&d"(word):"d"(keep),"d"(flip),"a"(end):"cc","memory");
 #else

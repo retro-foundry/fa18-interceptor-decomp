@@ -5,6 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+#include "render/m68k_memory.h"
+#include "render/view_transform.h"
+#include "world/map_packet_transform.h"
 /* Typed native views must alias ordinary word/long objects, including odd
  * offsets. Indirect calls keep IPA from replacing this aliasing contract
  * with knowledge of a particular caller's equal pointers. */
@@ -20,6 +23,59 @@ static __attribute__((noinline,noclone)) uint16_t alias_long(uint16_t *ordinary,
 }
 static uint32_t (*volatile alias_word_call)(uint32_t *,uint8_t *)=alias_word;
 static uint16_t (*volatile alias_long_call)(uint16_t *,uint8_t *)=alias_long;
+
+static int render_word_kernels(void) {
+    uint8_t source[272],target[272],expected[272];
+    for(unsigned i=0;i<sizeof source;++i)source[i]=(uint8_t)(i*71u+19u);
+    for(unsigned a=0;a<4;++a)for(unsigned b=0;b<4;++b)for(unsigned n=0;n<=64;++n) {
+        memset(target,0xa5,sizeof target);memcpy(expected,target,sizeof target);
+        memcpy(expected+b,source+a,4*n);
+        native_m68k_copy_longs(target+b,source+a,n);
+        if(memcmp(target,expected,sizeof target) || !native_m68k_equal_longs(source+a,target+b,n))return 0;
+        if(n) {target[b+4*n-1]^=1;if(native_m68k_equal_longs(source+a,target+b,n))return 0;}
+    }
+    uint32_t random=0x9e3779b9u;
+#define NEXT_WORD() ((int16_t)(random=random*1664525u+1013904223u))
+    for(unsigned trial=0;trial<512;++trial) {
+        FA18MapPacketTransform transform={0};Matrix3 matrix;
+        GroundPoint points[7];FA18MapPacketPair pairs[7];GameWord rotated[21];
+        FA18MapPacketProjectionRecord projected[7];FA18MapPacketTransformRegisters registers;
+        int16_t ox=NEXT_WORD(),oz=NEXT_WORD();
+        transform.packed_seed=((uint32_t)(uint16_t)ox<<16)|(uint16_t)oz;
+        for(unsigned row=0;row<3;++row) {
+            transform.output_base[row]=NEXT_WORD();
+            for(unsigned col=0;col<3;++col) {
+                matrix.m[row][col]=NEXT_WORD();transform.matrix.value[row*3+col]=matrix.m[row][col];
+            }
+        }
+        for(unsigned i=0;i<7;++i) {
+            points[i].x=pairs[i].value[0]=NEXT_WORD();points[i].z=pairs[i].value[1]=NEXT_WORD();
+        }
+        unsigned shift=trial&63u;transform.detail_shift=(uint16_t)shift;
+        native_transform_xz_points(points,7,shift,ox,oz,&matrix,transform.output_base,rotated);
+        uint16_t count;
+        if(fa18_transform_map_packet_pairs(&transform,pairs,7,7,projected,7,&count,&registers) || count!=7)return 0;
+        uint32_t expected_y=0;
+        for(unsigned i=0;i<7;++i) {
+            int16_t x=(int16_t)((shift>=16?(points[i].x<0?-1:0):points[i].x>>shift)+ox);
+            int16_t z=(int16_t)((shift>=16?(points[i].z<0?-1:0):points[i].z>>shift)+oz);
+            const int16_t map_x=(int16_t)(pairs[i].value[0]+ox),map_z=(int16_t)(pairs[i].value[1]+oz);
+            for(unsigned row=0;row<3;++row) {
+                int32_t sum=(int32_t)((uint32_t)(x*matrix.m[row][0])+(uint32_t)(z*matrix.m[row][2]));
+                if(rotated[3*i+row]!=(int16_t)((sum>>8)+transform.output_base[row]))return 0;
+                sum=(int32_t)((uint32_t)(map_x*matrix.m[row][0])+(uint32_t)(map_z*matrix.m[row][2]));
+                const uint32_t value=(uint32_t)(sum>>8);
+                const uint16_t word=(uint16_t)((int16_t)value+transform.output_base[row]);
+                const uint16_t result=shift>=16?0:(uint16_t)((uint32_t)word<<shift);
+                if((uint16_t)projected[i].value[row]!=result)return 0;
+                if(row==1)expected_y=(value&0xffff0000u)|result;
+            }
+        }
+        if(registers.last_y_register!=expected_y)return 0;
+    }
+#undef NEXT_WORD
+    return 1;
+}
 #endif
 /* Words and longs are viewed in the host's value order (storage.h), so the expected bytes are the host's own encoding. */
 static uint16_t host16(const uint8_t *b) {uint16_t v;memcpy(&v,b,sizeof v);return v;}
@@ -57,6 +113,8 @@ int main(void) {
         puts("Storage: typed-view alias mismatch");return 20;
     }
     puts("Storage: typed-view alias probes passed");
+    if(!render_word_kernels()) {puts("Storage: render word kernel mismatch");return 20;}
+    puts("Storage: 1040 varied-length copy/equality checks and 512 ground/map transform cases passed");
 #endif
     NativeStorage *a=calloc(1,sizeof *a),*b=calloc(1,sizeof *b);
     if(!a || !b) return 20;

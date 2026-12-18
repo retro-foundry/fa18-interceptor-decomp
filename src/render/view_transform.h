@@ -31,6 +31,13 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]);
  * by offset[3..5], to three words at `out`; at least one point ($C098C6). */
 void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shift, const int16_t offset[6], GameWord *out);
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+/* Shared ground/flat-model kernel. Count is positive and shift uses the
+ * original six-bit count. Matrix and base are live, native-order words. */
+void native_transform_xz_points(const GroundPoint *src,unsigned count,unsigned shift,
+    int16_t ox,int16_t oz,const Matrix3 *matrix,const int16_t *base,GameWord *out);
+#endif
+
 /* The bound record's points from byte offset `first` into the workspaces
  * ($C1F99A), `count` of them (at least one), placed at its caller's frame
  * position (-$20.. longs, scaled by -6(A6)) with the shadow offsets, the

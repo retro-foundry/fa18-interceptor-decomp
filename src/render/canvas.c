@@ -6,6 +6,7 @@
 #include "render/canvas.h"
 #include "render/circle.h"
 #include "render/canvas_span.h"
+#include "render/m68k_memory.h"
 #include "render/extended.h"
 #include "game/globals.h"
 #include "platform/cooperative.h"
@@ -35,6 +36,44 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
 #endif
 }
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+static inline void canvas_unpack_points(NativeCanvasPoint *output,const Point3 *input,
+                                        unsigned count,unsigned shift) {
+    unsigned remaining=count-1;int32_t coordinate;
+    /* The source tuple has three signed words. The destination has three
+     * signed longs. A word shift retains exactly the original low 16 bits. */
+    __asm__ volatile("1:\n\t.rept 3\n\tmove.w (%[in])+,%[value]\n\t"
+        "lsl.w %[shift],%[value]\n\text.l %[value]\n\tmove.l %[value],(%[out])+\n\t.endr\n\t"
+        "dbra %[remaining],1b"
+        : [in] "+&a"(input),[out] "+&a"(output),[remaining] "+&d"(remaining),[value] "=&d"(coordinate)
+        : [shift] "d"(shift) : "cc","memory");
+}
+
+static inline void canvas_project_points(NativeCanvasScreen *output,const NativeCanvasPoint *input,
+                                         unsigned count,int cx,int cy,int subpixel) {
+    unsigned remaining=count-1;int32_t x,y,depth;
+    /* Near clipping has proved positive signed-word depths and signed-word
+     * coordinates. Multiply words, optionally retain eight fractional bits,
+     * and divide by the same depth for both screen coordinates. */
+#define PROJECT_POINTS(SCALE) \
+    __asm__ volatile("1: move.w 2(%[in]),%[x]\n\tmove.w 6(%[in]),%[y]\n\t" \
+        "moveq #0,%[depth]\n\tmove.w 10(%[in]),%[depth]\n\t" \
+        "muls.w #160,%[x]\n\tmuls.w #90,%[y]\n\t" SCALE \
+        "divs.l %[depth],%[x]\n\tdivs.l %[depth],%[y]\n\t" \
+        "neg.l %[x]\n\tadd.l %[cx],%[x]\n\tneg.l %[y]\n\tadd.l %[cy],%[y]\n\t" \
+        "move.l %[x],(%[out])+\n\tmove.l %[y],(%[out])+\n\tlea 12(%[in]),%[in]\n\t" \
+        "dbra %[remaining],1b" \
+        : [in] "+&a"(input),[out] "+&a"(output),[remaining] "+&d"(remaining), \
+          [x] "=&d"(x),[y] "=&d"(y),[depth] "=&d"(depth) \
+        : [cx] "d"(cx),[cy] "d"(cy) : "cc","memory")
+    if(subpixel) {
+        cx*=256;cy*=256;
+        PROJECT_POINTS("asl.l #8,%[x]\n\tasl.l #8,%[y]\n\t");
+    } else PROJECT_POINTS("");
+#undef PROJECT_POINTS
+}
+#endif
+
 /* Only RTG-040 adds a prepared-material parameter to these private calls. */
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 #define CANVAS_PREPARED_PARAMETER ,int prepared_materials
@@ -49,31 +88,34 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
  * Replaying only the written scratch prefixes preserves later source owners
  * (including reuse_projection), and leaves old suffix/intersection bytes alone. */
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-enum { CANVAS_GEOMETRY_ENTRIES=128,CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
-typedef struct {uint16_t first,count;} CanvasGeometrySpan;
+enum { CANVAS_GEOMETRY_SETS=64,CANVAS_GEOMETRY_ENTRIES=2*CANVAS_GEOMETRY_SETS,
+       CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
+typedef struct {uint16_t offset,count;} CanvasGeometrySpan;
 typedef struct {
-    unsigned valid,count,height,subpixel,clipped_count,edge_count,first_y,last_y;
+    unsigned valid,hash,count,height,subpixel,clipped_count,edge_count,first_y,last_y;
     NativeCanvasPoint input[CANVAS_GEOMETRY_INPUT],clipped[CANVAS_GEOMETRY_OUTPUT];
     NativeCanvasScreen screen[CANVAS_GEOMETRY_OUTPUT];
     NativeCanvasEdge edges[CANVAS_GEOMETRY_OUTPUT];
     CanvasGeometrySpan rows[200];
 } CanvasGeometry;
 static CanvasGeometry geometry_cache[CANVAS_GEOMETRY_ENTRIES];
+static uint8_t geometry_next[CANVAS_GEOMETRY_SETS];
+static unsigned geometry_pending_hash;
 static int geometry_busy;
 static inline __attribute__((always_inline)) void geometry_copy(void *destination,const void *source,unsigned bytes) {
 #if defined(__m68k__)
-    if(bytes) {
-        unsigned words=(bytes>>2)-1u;
-        __asm__ volatile("1: move.l (%1)+,(%0)+\n\tdbra %2,1b"
-            :"+a"(destination),"+a"(source),"+d"(words)::"cc","memory");
-    }
+    native_m68k_copy_longs(destination,source,bytes>>2);
 #else
     memcpy(destination,source,bytes);
 #endif
 }
 static int geometry_equal(const NativeCanvasPoint *a,const NativeCanvasPoint *b,unsigned count) {
+#if defined(__m68k__)
+    return native_m68k_equal_longs(a,b,count*3u);
+#else
     for(unsigned i=0;i<count;++i)if(a[i].x!=b[i].x || a[i].y!=b[i].y || a[i].z!=b[i].z)return 0;
     return 1;
+#endif
 }
 #define CANVAS_GEOMETRY_PARAMETER ,CanvasGeometry *geometry
 #define CANVAS_GEOMETRY_ARG(value) ,value
@@ -83,7 +125,7 @@ static int geometry_overlap(const void *a,size_t an,const void *b,size_t bn) {
 }
 static int geometry_eligible(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
     if(geometry_busy || count>CANVAS_GEOMETRY_INPUT || w->width!=320 ||
-       native_canvas_height(w)>200 || w->raster_suppressed || w->atmosphere.active ||
+       native_canvas_height(w)>200 || w->atmosphere.active ||
        !native_cooperative_geometry_stable())return 0;
     const size_t bytes=320u*native_canvas_height(w);
     /* Do not let an output write alter its owner or original source records.
@@ -97,13 +139,31 @@ static int geometry_eligible(NativeWidescreen *w,uint8_t *pixels,unsigned count)
         !geometry_overlap(w,sizeof *w,geometry_cache,sizeof geometry_cache);
 }
 static unsigned geometry_rotate(unsigned x) {return (x<<5)|(x>>27);}
-static CanvasGeometry *geometry_entry(NativeWidescreen *w,unsigned count,int subpixel) {
+static CanvasGeometry *geometry_entry(NativeWidescreen *w,unsigned count,int subpixel,int *hit) {
     unsigned hash=0x25c04050u^count^(native_canvas_height(w)<<8)^((unsigned)subpixel<<24);
     for(unsigned i=0;i<count;++i) {
         const NativeCanvasPoint p=w->scratch.input[i];
         hash=geometry_rotate(geometry_rotate(geometry_rotate(hash)^(unsigned)p.x)^(unsigned)p.y)^(unsigned)p.z;
     }
-    return &geometry_cache[hash&(CANVAS_GEOMETRY_ENTRIES-1)];
+    /* Keep two candidates at each index so a second model using the same
+     * index cannot continually evict the first one. Fold high bits into the
+     * index, and still require every input vertex to match. */
+    hash^=hash>>16;hash^=hash>>8;
+    const unsigned set=hash&(CANVAS_GEOMETRY_SETS-1);
+    CanvasGeometry *entries=&geometry_cache[2*set];
+    *hit=0;
+    for(unsigned i=0;i<2;++i) {
+        CanvasGeometry *entry=&entries[i];
+        if(entry->valid && entry->hash==hash && entry->count==count &&
+           entry->height==native_canvas_height(w) && entry->subpixel==(unsigned)subpixel &&
+           geometry_equal(entry->input,w->scratch.input,count)) {
+            geometry_next[set]=(uint8_t)(i^1u);*hit=1;return entry;
+        }
+    }
+    if(w->raster_suppressed)return NULL;
+    const unsigned next=!entries[0].valid?0u:!entries[1].valid?1u:geometry_next[set];
+    geometry_next[set]=(uint8_t)(next^1u);geometry_pending_hash=hash;
+    return &entries[next];
 }
 #else
 #define CANVAS_GEOMETRY_PARAMETER
@@ -197,6 +257,35 @@ static int paired_rows(NativeCanvasScratch *s,unsigned edge_count,int first_y,in
     }
     return 1;
 }
+/* Original general row walk. The suppressed renderer shares this with the
+ * ordinary scan so its retained intersections and edge phases stay exact. */
+static inline unsigned general_intersections(NativeCanvasScratch *s,unsigned edge_count,int y) {
+    unsigned edges=0;
+    for(unsigned i=0;i<edge_count;++i) {
+        NativeCanvasEdge *edge=&s->edges[i];
+        if((unsigned)y>=edge->first && (unsigned)y<=edge->last) {
+            const int32_t x=(int32_t)((uint32_t)edge->origin+
+                (edge->negative?0u-edge->quotient:edge->quotient));
+            unsigned j=edges++;
+            while(j && s->intersections[j-1]>x) {s->intersections[j]=s->intersections[j-1];--j;}
+            s->intersections[j]=x;
+            if((unsigned)y<edge->last) {
+                if(edge->descending) {
+                    edge->quotient-=edge->quotient_step;
+                    if(edge->remainder<edge->remainder_step) {
+                        --edge->quotient;edge->remainder+=edge->denominator-edge->remainder_step;
+                    } else edge->remainder-=edge->remainder_step;
+                } else {
+                    edge->quotient+=edge->quotient_step;
+                    if(edge->remainder>=edge->denominator-edge->remainder_step) {
+                        ++edge->quotient;edge->remainder-=edge->denominator-edge->remainder_step;
+                    } else edge->remainder+=edge->remainder_step;
+                }
+            }
+        }
+    }
+    return edges;
+}
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* paired_rows has already proved at most two crossings on each row.
  * Keep unfogged spans independent of the atmosphere/per-pixel branches. */
@@ -270,7 +359,7 @@ static inline __attribute__((always_inline)) int geometry_spans(uint8_t *pixels,
         if(!(y&15))native_cooperative_poll();
         const CanvasGeometrySpan span=geometry->rows[y];
         if(span.count) {
-            uint8_t *out=pixels+y*320u+span.first;
+            uint8_t *out=pixels+span.offset;
             if(solid)native_canvas_fill_span(out,span.count,flip);
             else if(material)set_material_bit_span(out,span.count);
             else native_canvas_map_span(out,span.count,keep,flip,cross);
@@ -285,6 +374,18 @@ static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geo
     geometry_copy(s->screen,geometry->screen,geometry->clipped_count*sizeof s->screen[0]);
     geometry_copy(s->edges,geometry->edges,geometry->edge_count*sizeof s->edges[0]);
     ++w->polygons;
+    if(w->raster_suppressed) {
+        /* Reuse projection and the initial edge DDAs, then advance exactly
+         * the rows the original suppressed walk would visit. Its first
+         * covered span returns immediately without publishing any pixels. */
+        native_material_sync();
+        for(unsigned y=geometry->first_y;y<=geometry->last_y;++y) {
+            if(!(y&15u)) native_cooperative_poll();
+            general_intersections(s,geometry->edge_count,(int)y);
+            if(geometry->rows[y].count)return 1;
+        }
+        return 0;
+    }
     uint32_t keep,flip;const int cross=polygon_masks(&keep,&flip);
     if(!cross && !keep)return geometry_spans(pixels,geometry,1,0,0,flip,0);
     if(prepared_materials && geometry->subpixel && !cross &&
@@ -318,7 +419,7 @@ static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScrat
             int first=(left+before)>>shift,last=(right-after)>>shift;
             if(first<0)first=0;if(last>=(int)width)last=(int)width-1;
             if(geometry) {
-                geometry->rows[y].first=first<=last?(uint16_t)first:0;
+                geometry->rows[y].offset=first<=last?(uint16_t)(y*320+first):0;
                 geometry->rows[y].count=first<=last?(uint16_t)(last-first+1):0;
             }
             if(first<=last) {
@@ -360,6 +461,7 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         if(row!=(unsigned)last_y+1)return 0;
     }
     if(geometry) {
+        geometry->hash=geometry_pending_hash;
         geometry->count=native_game_image.clip_input.count;geometry->height=height;geometry->subpixel=(unsigned)subpixel;
         geometry->clipped_count=clipped_count;
         geometry_copy(geometry->input,s->input,geometry->count*sizeof s->input[0]);
@@ -514,30 +616,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     for(int y=first_y;y<=last_y;++y) {
         if(!(y&15)) native_cooperative_poll();
         int32_t *intersections=paired?s->intersections+3*y+1:s->intersections;
-        unsigned edges=paired?(unsigned)s->intersections[3*y]:0;
-        if(!paired) for(unsigned i=0;i<edge_count;++i) {
-            NativeCanvasEdge *edge=&s->edges[i];
-            if((unsigned)y>=edge->first && (unsigned)y<=edge->last) {
-                const int32_t x=(int32_t)((uint32_t)edge->origin+
-                    (edge->negative?0u-edge->quotient:edge->quotient));
-                unsigned j=edges++;
-                while(j && s->intersections[j-1]>x) {s->intersections[j]=s->intersections[j-1];--j;}
-                s->intersections[j]=x;
-                if((unsigned)y<edge->last) {
-                    if(edge->descending) {
-                        edge->quotient-=edge->quotient_step;
-                        if(edge->remainder<edge->remainder_step) {
-                            --edge->quotient;edge->remainder+=edge->denominator-edge->remainder_step;
-                        } else edge->remainder-=edge->remainder_step;
-                    } else {
-                        edge->quotient+=edge->quotient_step;
-                        if(edge->remainder>=edge->denominator-edge->remainder_step) {
-                            ++edge->quotient;edge->remainder-=edge->denominator-edge->remainder_step;
-                        } else edge->remainder+=edge->remainder_step;
-                    }
-                }
-            }
-        }
+        unsigned edges=paired?(unsigned)s->intersections[3*y]:general_intersections(s,edge_count,y);
         for(unsigned i=0;i+1<edges;i+=2) {
             int first=subpixel?(intersections[i]+127)>>8:intersections[i];
             int last=subpixel?(intersections[i+1]-128)>>8:intersections[i+1];
@@ -601,18 +680,22 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
             native_material_finish();
     }
 #endif
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    canvas_unpack_points(s->input,native_game_image.clip_input.vertex,count,shift);
+#else
     for(unsigned i=0;i<count;++i) {
         Point3 *const at = (((Point3 *)((uint8_t *)&native_game_image.clip_input.vertex[i])));
         s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->x<<shift);
         s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->y<<shift);
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->z<<shift);
     }
+#endif
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     CanvasGeometry *geometry=NULL;
     if(geometry_eligible(w,pixels,count)) {
-        geometry=geometry_entry(w,count,subpixel);geometry_busy=1;
-        if(geometry->valid && geometry->count==count && geometry->height==native_canvas_height(w) &&
-           geometry->subpixel==(unsigned)subpixel && geometry_equal(geometry->input,s->input,count)) {
+        int hit;
+        geometry=geometry_entry(w,count,subpixel,&hit);geometry_busy=geometry!=NULL;
+        if(hit) {
             const int result=geometry_draw(w,pixels,geometry,prepared_materials);
             geometry_busy=0;return result;
         }
@@ -646,6 +729,9 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
      * its distant vertices to complete rows before filling leaves intermittent
      * grass strips in water. Keep eight fractional bits through scan conversion;
      * model faces retain the source's integer/collapsed-face raster policy. */
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    canvas_project_points(s->screen,s->clipped,size,cx,cy,subpixel);
+#else
     const int scale=subpixel?256:1;
     for(unsigned i=0;i<size;++i) {
         /* Near clipping keeps each coordinate within its signed input word.
@@ -653,6 +739,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
         s->screen[i].x=cx*scale-project_ratio(160*scale*s->clipped[i].x,s->clipped[i].z);
         s->screen[i].y=cy*scale-project_ratio(90*scale*s->clipped[i].y,s->clipped[i].z);
     }
+#endif
     ++w->polygons;
     const int result=fill(w,pixels,size,subpixel CANVAS_PREPARED_ARG(prepared_materials) CANVAS_GEOMETRY_ARG(geometry));
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
@@ -697,21 +784,55 @@ int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16
  * phase while walking its pixels by the two constant byte strides. */
 static inline __attribute__((always_inline)) void visible_line_pixels(uint8_t *p,unsigned dots,
     int axis_step,int diagonal_step,uint32_t remainder,uint32_t minor,uint32_t gap,
-    int solid,uint8_t ink,const uint8_t colours[16]) {
+    int solid,uint8_t ink,uint8_t keep) {
+#if defined(__m68k__)
+    /* Every dot is already clipped. The word counter covers the complete
+     * native viewport and the unsigned comparison retains the exact DDA phase. */
+    --dots;
+    if(solid) {
+        __asm__ volatile(
+            "1: move.b %[ink],(%[p])\n\t"
+            "adda.l %[axis],%[p]\n\t"
+            "cmp.l %[gap],%[error]\n\t"
+            "bcs.s 2f\n\t"
+            "adda.l %[diagonal],%[p]\n\t"
+            "sub.l %[gap],%[error]\n\tbra.s 3f\n"
+            "2: add.l %[minor],%[error]\n"
+            "3: dbra %[dots],1b"
+            : [p] "+&a"(p),[dots] "+&d"(dots),[error] "+&d"(remainder)
+            : [axis] "a"(axis_step),[diagonal] "a"(diagonal_step),
+              [gap] "d"(gap),[minor] "d"(minor),[ink] "d"(ink) : "cc","memory");
+    } else {
+        unsigned pixel;
+        __asm__ volatile(
+            "1: move.b (%[p]),%[pixel]\n\t"
+            "and.b %[keep],%[pixel]\n\tor.b %[ink],%[pixel]\n\t"
+            "move.b %[pixel],(%[p])\n\t"
+            "adda.l %[axis],%[p]\n\t"
+            "cmp.l %[gap],%[error]\n\t"
+            "bcs.s 2f\n\t"
+            "adda.l %[diagonal],%[p]\n\t"
+            "sub.l %[gap],%[error]\n\tbra.s 3f\n"
+            "2: add.l %[minor],%[error]\n"
+            "3: dbra %[dots],1b"
+            : [p] "+&a"(p),[dots] "+&d"(dots),[error] "+&d"(remainder),[pixel] "=&d"(pixel)
+            : [axis] "a"(axis_step),[diagonal] "a"(diagonal_step),
+              [gap] "d"(gap),[minor] "d"(minor),[ink] "d"(ink),[keep] "d"(keep) : "cc","memory");
+    }
+#else
     for(;;) {
-        *p=solid?ink:colours[*p&15u];
+        *p=solid?ink:(uint8_t)((*p&keep)|ink);
         if(!--dots)break;
         p+=axis_step;
         if(remainder>=gap) {p+=diagonal_step;remainder-=gap;}
         else remainder+=minor;
     }
+#endif
 }
 #endif
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
-    uint8_t colours[16];
     const unsigned planes=((uint8_t)(native_game_image.line_style >> 16))&15u;
     const unsigned colour=((int16_t)((uint16_t)native_game_image.line_style))>=0?((uint16_t)native_game_image.line_style):native_game_image.current_colour;
-    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)((i&~planes)|(colour&planes));
     if(y1<y0) {int32_t t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t;}
     /* C2FAB2 starts one row below the upper endpoint, including horizontals. */
     if(y1==y0) ++y1;
@@ -806,15 +927,17 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
                 const int axis_step=major_x?xstep:ystep*(int)w->width;
                 const int diagonal_step=major_x?ystep*(int)w->width:xstep;
                 if(planes==15u) visible_line_pixels(p,dots,axis_step,diagonal_step,
-                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),1,(uint8_t)(colour&15u),colours);
+                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),1,(uint8_t)(colour&15u),0);
                 else visible_line_pixels(p,dots,axis_step,diagonal_step,
-                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),0,0,colours);
+                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),0,(uint8_t)(colour&planes),(uint8_t)(15u&~planes));
             }
             ++w->segments;return 1;
         }
     }
 #endif
 
+    uint8_t colours[16];
+    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)((i&~planes)|(colour&planes));
     for(CanvasValue k=first;k<=last;++k) {
         if((unsigned)x<w->width && (unsigned)y<image_height) {
             if(!w->raster_suppressed) {

@@ -7,6 +7,7 @@
  * Reached missing children fail explicitly, never substitute geometry. */
 #include "render/model.h"
 #include "render/model_clip.h"
+#include "render/m68k_memory.h"
 #include "render/frame_layouts.h"
 #include "game/frontend.h"
 #include "game/globals.h"
@@ -59,14 +60,26 @@ static int record_transform_overlap(const void *a,unsigned an,const void *b,unsi
     return an && bn && (x>=y?x-y<bn:y-x<an);
 }
 static int record_transform_equal(const uint8_t *a,const uint8_t *b,unsigned words) {
+#if defined(__m68k__)
+    const unsigned longs=words>>1;
+    if(!native_m68k_equal_longs(a,b,longs))return 0;
+    a+=4*longs;b+=4*longs;words&=1u;
+#else
     while(words>=2) {
         if(native_storage_load32(a)!=native_storage_load32(b))return 0;
         a+=4;b+=4;words-=2;
     }
+#endif
     return !words || native_storage_load16(a)==native_storage_load16(b);
 }
 static void record_transform_copy(uint8_t *to,const uint8_t *from,unsigned words) {
+#if defined(__m68k__)
+    const unsigned longs=words>>1;
+    native_m68k_copy_longs(to,from,longs);
+    to+=4*longs;from+=4*longs;words&=1u;
+#else
     while(words>=2) {native_storage_store32(to,native_storage_load32(from));to+=4;from+=4;words-=2;}
+#endif
     if(words)native_storage_store16(to,native_storage_load16(from));
 }
 static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *local,const ControlRecord *record,uint8_t *frame,
@@ -200,6 +213,54 @@ static void transform_vertex(const uint8_t *input_words,uint8_t *output_words,ui
         native_storage_store16(output_words+2*row,(uint16_t)value);
     }
 }
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+static int transform_remaining_vertices(const uint8_t *input,uint8_t *output,
+                                        uint8_t *frame,unsigned count,int flat) {
+    const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
+    const unsigned bytes=count*6;
+    /* The first vertex has already passed the source's visibility gate.
+     * With no callbacks left, keep its origin and shift in the kernel.
+     * Aliased source/frame/matrix writes still use the live vertex routine. */
+    if(record_transform_overlap(output,bytes,input,count*(flat?4:6)) ||
+       record_transform_overlap(output,bytes,frame-sizeof(DrawFrame),sizeof(DrawFrame)) ||
+       record_transform_overlap(output,bytes,matrix,18) ||
+       record_transform_overlap(output,bytes,(const uint8_t *)native_game_image.shadow_offset,
+                                sizeof native_game_image.shadow_offset)) return 0;
+    int16_t origin[3];
+    const int down=8-(int16_t)native_storage_load16(frame-6);
+    const unsigned shift=(uint16_t)native_storage_load16(frame-8)&63u;
+    for(int k=0;k<3;++k) {
+        const int32_t value=(int32_t)(native_storage_load32(frame+DRAW_FRAME_AT(origin)+4*k)+
+                                      (uint32_t)native_game_image.shadow_offset[k]);
+        origin[k]=(int16_t)shift_long(value,down);
+    }
+    if(flat) {
+        native_transform_xz_points((const GroundPoint *)input,count,shift,origin[0],origin[2],
+            (const Matrix3 *)matrix,(const int16_t *)(frame+DRAW_FRAME_AT(horizontal)),(GameWord *)output);
+        return 1;
+    }
+    unsigned remaining=count-1;
+    int32_t x,y,z,sum,term;
+#define MODEL_ROW(mx,my,mz) \
+    "move.w %[x],%[sum]\n\tmuls.w " mx "(%[matrix]),%[sum]\n\t" \
+    "move.w %[y],%[term]\n\tmuls.w " my "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
+    "move.w %[z],%[term]\n\tmuls.w " mz "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
+    "asr.l #8,%[sum]\n\tmove.w %[sum],(%[out])+\n\t"
+    __asm__ volatile(
+        "1: move.w (%[in])+,%[x]\n\tmove.w (%[in])+,%[y]\n\tmove.w (%[in])+,%[z]\n\t"
+        "asr.w %[shift],%[x]\n\tasr.w %[shift],%[y]\n\tasr.w %[shift],%[z]\n\t"
+        "add.w 0(%[origin]),%[x]\n\tadd.w 2(%[origin]),%[y]\n\tadd.w 4(%[origin]),%[z]\n\t"
+        MODEL_ROW("0","2","4")
+        MODEL_ROW("6","8","10")
+        MODEL_ROW("12","14","16")
+        "dbra %[remaining],1b"
+        : [in] "+&a"(input),[out] "+&a"(output),[remaining] "+&d"(remaining),
+          [x] "=&d"(x),[y] "=&d"(y),[z] "=&d"(z),[sum] "=&d"(sum),[term] "=&d"(term)
+        : [shift] "d"(shift),[matrix] "a"(matrix),[origin] "a"(origin) : "cc","memory");
+#undef MODEL_ROW
+    return 1;
+}
+#endif
 static int first_visible(Point3 *p) {
     int16_t z=p->z,x=p->x,y=p->y;
     /* The source's +/-1.5z first-point gate is tied to the old viewport.
@@ -662,10 +723,18 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         int16_t height=(int16_t)shift_long(y,8-difference);
         for(int row=0;row<3;++row) native_storage_store16(frame_bytes+DRAW_FRAME_AT(horizontal)+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.m[row][1])>>8));
     }
-    do {
-        transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
-        if(output==workspaces+6 && reject_first && !first_visible(((Point3 *)native_game_image.view_vertex_bytes))) return 0;
-    } while(--count>0);
+    transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
+    if(reject_first && !first_visible((Point3 *)workspaces)) return 0;
+    if(--count>0) {
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+        if(transform_remaining_vertices(input,output,frame_bytes,(unsigned)count,flat)) {
+            input+=count*(flat?4:6);output+=count*6;
+        } else
+#endif
+        do {
+            transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
+        } while(--count>0);
+    }
     if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame_bytes);
     if(!flat && (flags&8)) {
         int16_t origin[3];

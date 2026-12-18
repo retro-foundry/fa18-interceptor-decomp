@@ -34,6 +34,44 @@ static int16_t project_component(int16_t first, int16_t second,
     return projected;
 }
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+static int ranges_overlap(const void *a,size_t an,const void *b,size_t bn) {
+    const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return an && bn && (x>=y?x-y<bn:y-x<an);
+}
+
+static uint32_t transform_pairs_amiga(const FA18MapPacketTransform *transform,
+    const FA18MapPacketPair *pairs,FA18MapPacketProjectionRecord *output,unsigned count) {
+    _Static_assert(offsetof(FA18MapPacketTransform,output_base)==4 &&
+                   offsetof(FA18MapPacketTransform,matrix)==12,"Map transform layout");
+    const unsigned shift=transform->detail_shift;
+    unsigned remaining=count-1;
+    int32_t first,second,sum,term,last_y;
+    /* C2AF92: two native signed-word products, wrapped long addition, Q8
+     * shift, then word additions/shifts. The Y register retains its high
+     * word from the arithmetic shift, just as the original move.w does. */
+#define PACKET_ROW(mx,mz,b) \
+    "move.w %[first],%[sum]\n\tmuls.w " mx "(%[transform]),%[sum]\n\t" \
+    "move.w %[second],%[term]\n\tmuls.w " mz "(%[transform]),%[term]\n\t" \
+    "add.l %[term],%[sum]\n\tasr.l #8,%[sum]\n\t" \
+    "add.w " b "(%[transform]),%[sum]\n\tlsl.w %[shift],%[sum]\n\t"
+    __asm__ volatile(
+        "1: move.w (%[pairs])+,%[first]\n\tmove.w (%[pairs])+,%[second]\n\t"
+        "add.w 0(%[transform]),%[first]\n\tadd.w 2(%[transform]),%[second]\n\t"
+        PACKET_ROW("12","16","4")
+        "move.w %[sum],(%[out])+\n\t"
+        PACKET_ROW("18","22","6")
+        "move.l %[sum],%[last_y]\n\tmove.w %[sum],(%[out])+\n\t"
+        PACKET_ROW("24","28","8")
+        "move.w %[sum],(%[out])+\n\tdbra %[remaining],1b"
+        : [pairs] "+&a"(pairs),[out] "+&a"(output),[remaining] "+&d"(remaining),
+          [first] "=&d"(first),[second] "=&d"(second),[sum] "=&d"(sum),[term] "=&d"(term),[last_y] "=&d"(last_y)
+        : [transform] "a"(transform),[shift] "d"(shift) : "cc","memory");
+#undef PACKET_ROW
+    return (uint32_t)last_y;
+}
+#endif
+
 int fa18_transform_map_packet_pairs(const FA18MapPacketTransform *transform,
                                     const FA18MapPacketPair *pairs,
                                     size_t pair_count, int16_t count,
@@ -50,6 +88,21 @@ int fa18_transform_map_packet_pairs(const FA18MapPacketTransform *transform,
     const size_t entries = (uint16_t)count;
     if (entries > pair_count || entries > output_count) return -1;
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    const size_t input_bytes=entries*sizeof *pairs,output_bytes=entries*sizeof *output;
+    /* The ordinary packet stage supplies independent stack/source/workspace
+     * views. Unusual aliasing keeps the exact live scalar stores below. */
+    if(!ranges_overlap(output,output_bytes,pairs,input_bytes) &&
+       !ranges_overlap(output,output_bytes,transform,sizeof *transform) &&
+       (!registers || (!ranges_overlap(registers,sizeof *registers,pairs,input_bytes) &&
+        !ranges_overlap(registers,sizeof *registers,transform,sizeof *transform) &&
+        !ranges_overlap(registers,sizeof *registers,output,output_bytes)))) {
+        const uint32_t last_y=transform_pairs_amiga(transform,pairs,output,(unsigned)entries);
+        if(registers) registers->last_y_register=last_y;
+        *transformed_count=(uint16_t)entries;
+        return 0;
+    }
+#endif
     const int16_t seed_high = (int16_t)(transform->packed_seed >> 16);
     const int16_t seed_low = (int16_t)transform->packed_seed;
     for (size_t index = 0; index != entries; ++index) {

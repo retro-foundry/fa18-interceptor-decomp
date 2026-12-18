@@ -16,8 +16,9 @@
 long __stack=262144;
 static NativeTimeSample simulation_time;
 static NativeTimeSample clock_read(void *context) {(void)context;return simulation_time;}
-static uint32_t microseconds(uint32_t ticks,uint32_t frequency) {
-    uint32_t remainder;return native_muldiv32(ticks,1000000u,frequency,&remainder);
+static uint32_t microseconds(uint32_t ticks,const NativeAmigaClock *clock) {
+    const uint32_t seconds=ticks/clock->frequency,remainder=ticks%clock->frequency;
+    return seconds*1000000u+((remainder*clock->us_per_tick_q12)>>12);
 }
 static int benchmark_main(int argc,char **argv) {
     if(argc!=4) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8)");return 20;}
@@ -60,12 +61,12 @@ static int benchmark_main(int argc,char **argv) {
     memcpy(snapshot,g->storage.buffers,0x80000u);memcpy(snapshot+0x80000u,g->storage.source,0x80000u);
     char ram[65],pixels[65];amiga_sha256_hex(snapshot,0x100000u,ram);
     amiga_sha256_hex(o->pages,sizeof o->pages,pixels);
-    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu ram=%s pixels=%s violations=%lu planes=%u\n",
+    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu eclock_hz=%lu cost_ticks=%lu ram=%s pixels=%s violations=%lu planes=%u\n",
         g->fog_enabled,interval,g->ticks,g->simulation_time.steps,o->worlds,
-        (unsigned long)microseconds(cost,clock.frequency),
-        (unsigned long)(draws?microseconds(draw_cost,clock.frequency)/draws:0),
-        (unsigned long)(skips?microseconds(skip_cost,clock.frequency)/skips:0),
-        (unsigned long)microseconds(max,clock.frequency),ram,pixels,
+        (unsigned long)microseconds(cost,&clock),
+        (unsigned long)(draws?microseconds(draw_cost,&clock)/draws:0),
+        (unsigned long)(skips?microseconds(skip_cost,&clock)/skips:0),
+        (unsigned long)microseconds(max,&clock),(unsigned long)clock.frequency,(unsigned long)cost,ram,pixels,
         (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);
     /* Startup now follows the reconstructed frontend. Report its active-step
      * count rather than asserting the previous frontend's 752-step delay. */

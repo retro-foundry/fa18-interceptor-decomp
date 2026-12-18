@@ -66,10 +66,48 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
     native_game_image.view_depth = (int16_t)out[2];
 }
 
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+void native_transform_xz_points(const GroundPoint *src,unsigned count,unsigned shift,
+    int16_t ox,int16_t oz,const Matrix3 *matrix,const int16_t *base,GameWord *out) {
+    unsigned remaining=count-1;
+    int32_t x,z,sum,term;
+    /* The original consumes X/Z words and writes three wrapped Q8 dot
+     * products. ASR.W uses the same six-bit count, including 16..63.
+     * Keep the matrix and base reads ordered with the output writes. */
+#define GROUND_ROW(mx,mz,b) \
+        "move.w %[x],%[sum]\n\t" \
+        "muls.w " mx "(%[matrix]),%[sum]\n\t" \
+        "move.w %[z],%[term]\n\t" \
+        "muls.w " mz "(%[matrix]),%[term]\n\t" \
+        "add.l %[term],%[sum]\n\tasr.l #8,%[sum]\n\t" \
+        "add.w " b "(%[base]),%[sum]\n\tmove.w %[sum],(%[out])+\n\t"
+    __asm__ volatile(
+            "1: move.w (%[src])+,%[x]\n\tmove.w (%[src])+,%[z]\n\t"
+            "asr.w %[shift],%[x]\n\tasr.w %[shift],%[z]\n\t"
+            "add.w %[ox],%[x]\n\tadd.w %[oz],%[z]\n\t"
+            GROUND_ROW("0","4","0")
+            GROUND_ROW("6","10","2")
+            GROUND_ROW("12","16","4")
+            "dbra %[remaining],1b"
+            : [src] "+&a"(src),[out] "+&a"(out),[remaining] "+&d"(remaining),
+              [x] "=&d"(x),[z] "=&d"(z),[sum] "=&d"(sum),[term] "=&d"(term)
+            : [shift] "d"(shift),[ox] "d"(ox),[oz] "d"(oz),
+              [matrix] "a"(matrix),[base] "a"(base) : "cc","memory");
+#undef GROUND_ROW
+}
+#endif
+
 void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shift, const int16_t offset[3], GameWord *out) {
     int16_t ox = (int16_t)(offset[0] + native_game_image.bound_offset_x[0]), oz = (int16_t)(offset[2] + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));
     const int16_t *base = offset + 3;
     int count_bits = shift & 63;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(count>0) {
+        native_transform_xz_points(src,(unsigned)count,(unsigned)count_bits,ox,oz,
+            &native_game_image.view_angle_matrix,base,out);
+        return;
+    }
+#endif
     do {
     int16_t x = src->x, z = src->z, row;
         ++src;

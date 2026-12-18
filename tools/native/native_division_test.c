@@ -9,6 +9,20 @@ static uint32_t signed_reference(int32_t n,int16_t d) {
     return q < -32768 || q > 32767?(uint32_t)n:
         ((uint32_t)(uint16_t)(n-q*d)<<16)|(uint16_t)q;
 }
+/* Independent fixed-width reference for the clipped-edge product, including
+ * a quotient that wraps to its low longword and a full-width divisor. */
+static uint32_t muldiv_reference(uint32_t a,uint32_t b,uint32_t d,uint32_t *remainder) {
+    const uint32_t whole=a/d,part=a%d;
+    uint32_t q=0,r=0;
+    for(unsigned bit=32;bit--;) {
+        q+=q;
+        if(r>=d-r) {r-=d-r;++q;} else r+=r;
+        if(b&(UINT32_C(1)<<bit)) {
+            if(r>=d-part) {r-=d-part;++q;} else r+=part;
+        }
+    }
+    *remainder=r;return whole*b+q;
+}
 int main(void) {
     const uint32_t shifts[][5]={
         {0,0x12345678u,0x9abcdef1u,0x12345678u,0x9abcdef1u},
@@ -65,6 +79,17 @@ int main(void) {
             }
         }
     }
-    puts("Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients and 262140 reciprocal, shift, signed and packed-word cases passed");
+    uint32_t wide_random=0x13579bdfu;
+    for(unsigned i=0;i<4096;++i) {
+        wide_random=wide_random*1664525u+1013904223u;const uint32_t a=wide_random;
+        wide_random=wide_random*1664525u+1013904223u;const uint32_t b=wide_random>>(i&7u);
+        wide_random=wide_random*1664525u+1013904223u;const uint32_t d=(wide_random>>(i&15u))|1u;
+        uint32_t expected_r,actual_r;
+        const uint32_t expected=muldiv_reference(a,b,d,&expected_r);
+        if(native_muldiv32(a,b,d,&actual_r)!=expected || actual_r!=expected_r) {
+            printf("Wide raster product failure %u\n",i);return 20;
+        }
+    }
+    puts("Arithmetic: 7 wide shifts, 5 wide products, 7 wide quotients, 4096 wide raster products and 262140 reciprocal, shift, signed and packed-word cases passed");
     return 0;
 }
