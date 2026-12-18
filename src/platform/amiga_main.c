@@ -229,7 +229,7 @@ static int game_main(int argc,char **argv) {
         }
     }
     FA18FixedStep step={0};FA18FramePacer images={0};NativeCounter started=0;
-    unsigned presented=0,fog_images=0,presented_worlds=0;int picture_fog=0;
+    unsigned presented=0,fog_images=0,presented_worlds=0,catchup_skipped=0;int picture_fog=0;
     unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
     if(app.profile==AMIGA_PROFILE_FPS)log_message("FPS-only profile: detailed CPU timers disabled\n");
     NativeCounter game_cost=0,transfer_cost=0;
@@ -247,8 +247,9 @@ static int game_main(int argc,char **argv) {
          * it neither observes render buffers nor changes geometry/binding. */
         native_cooperative_set_nonrendering(audio_service,NULL);
     }
-    /* At the full RTG service rate, every completed world owns a presentation.
-     * A faster renderer must not lose one at a fractional clock boundary. */
+    /* At full RTG cadence retain a completed world until its presentation.
+     * When service debt accumulates, advance intermediate physics without
+     * rasterizing those states. The final step in each bounded slice draws. */
 #if defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_RTG060)
     const int preserve_worlds=!headless && render_hz>=app.game->simulation_time.rate;
 #else
@@ -297,19 +298,24 @@ static int game_main(int argc,char **argv) {
             if(app.simulation_phase>=app.video.service_hz) {app.simulation_phase-=app.video.service_hz;++delta;}
             app.simulation_us+=delta;app.simulation_fraction+=delta;
             if(app.simulation_fraction>=1000000u) {app.simulation_fraction-=1000000u;++app.simulation_seconds;}
-            /* Keep every pending step, but draw when an image is due. Return
-             * to presentation as soon as a complete world is ready below. */
+            /* Keep every pending step. Under overload, drawing the first
+             * overdue state would spend another display period on stale work.
+             * Draw the latest due state, or the last step of a bounded slice,
+             * so simulation and the independent Paula clock can catch up. */
             const NativeCounter service_started=native_amiga_clock_now();
-            app.game->simulation_draw=preserve_worlds || native_counter_reached(service_started,images.deadline);
+            const int last_due=!step.pending || service==1 ||
+                (frames && pal && app.game->ticks+1>=frames);
+            app.game->simulation_draw=last_due &&
+                (preserve_worlds || native_counter_reached(service_started,images.deadline));
             /* The final pending step owns the latest available state. If no
              * further simulation service precedes the image deadline, prepare
              * it now rather than display the previous world at that deadline. */
-            if(!app.game->simulation_draw && !step.pending)
+            if(last_due && !app.game->simulation_draw && !step.pending)
                 app.game->simulation_draw=native_counter_reached(fa18_fixed_step_deadline(&step),images.deadline);
             const unsigned worlds=app.chunky->worlds;
             const NativeCounter start=app.profile==AMIGA_PROFILE_DETAILED?native_amiga_clock_now():service_started;
             const unsigned physics=app.game->simulation_time.steps;
-            /* PAL services keep their own clock between 30 Hz flight steps. */
+            /* PAL services keep their independent 50 Hz clock. */
             app.flight_phase+=app.game->simulation_time.rate;
             const int simulation_due=app.flight_phase>=app.video.service_hz;
             if(simulation_due) app.flight_phase-=app.video.service_hz;
@@ -320,6 +326,7 @@ static int game_main(int argc,char **argv) {
                     app.tick_cost[0]+=cost;if(cost>app.max_tick_cost) app.max_tick_cost=cost;
                 }
                 const int active=app.game->simulation_time.steps!=physics;
+                if(active && !last_due) ++catchup_skipped;
                 if(active && !app.flight_active) {app.flight_started=start;app.flight_active=1;app.transferred_worlds=worlds;}
                 if(!active && app.flight_active) {app.flight_elapsed+=start-app.flight_started;app.flight_active=0;}
                 if(active) app.flight_worlds+=app.chunky->worlds-worlds;
@@ -371,8 +378,11 @@ static int game_main(int argc,char **argv) {
             presented_worlds=app.chunky->worlds;
             ++presented;
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
+            audio_service(NULL);
         }
-        if(amiga_runtime_memory_violations()) {log_message("Gameplay allocation guard failed\n");goto done;}
+        if(app.audio.failed || amiga_runtime_memory_violations()) {
+            log_message("Paula I/O or project allocation guard failed\n");goto done;
+        }
         /* Paula replies are reaped by its PAL owner. Waiting on its port here
          * wakes this task without consuming the reply and defeats the timer
          * yield. The separate audio alarm wakes us at its music deadline;
@@ -416,6 +426,7 @@ done:
             app.video.transfers,app.video.palette_loads,app.chunky->publishes);
         log_message("Simulation: %u complete flight steps at %u Hz; music ticks %u at 50 Hz\n",
             app.game->simulation_time.steps,app.game->simulation_time.rate,app.game->audio.ticks);
+        if(app.profile) log_message("Catch-up: %u intermediate flight rasterizations skipped\n",catchup_skipped);
         if(app.profile==AMIGA_PROFILE_DETAILED && app.game->ticks) log_message("Profile per PAL game tick: frontend %lu us, Paula controls %lu us, audio clock/requests %lu us; longest frontend step %lu us\n",
             (unsigned long)(microseconds(app.tick_cost[0]/app.game->ticks)),
             (unsigned long)(microseconds(app.tick_cost[1]/app.game->ticks)),

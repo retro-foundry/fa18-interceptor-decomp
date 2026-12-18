@@ -20,6 +20,9 @@ restriction from release 0.9.3 has been removed. Input/service scheduling
 runs at the selected 50/60 Hz cadence. PAL services and Paula keep their
 independent 50 Hz owners. Menu/viewport/audio services and original-paced
 scene setup continue normally.
+Under display overload, intermediate flight steps retain their simulation work
+while suppressing the raster. The last due step of each bounded catch-up slice
+may render; audio is serviced between steps and following presentation.
 
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
 scales the source's motion, angular response, fuel and countdown

@@ -52,6 +52,8 @@ TIMING
 All CPU variants target the full display cadence: PAL AGA 50 Hz, NTSC AGA
 60 Hz, and RTG 60 Hz by default (50 Hz with --display-hz 50).
 PAL game services and Paula music keep their independent 50 Hz clock.
+When rendering falls behind, intermediate flight rasters are skipped so
+simulation can catch up and Paula audio receives priority over stale pictures.
 These are simulation/display targets; physical accelerator frame rates depend
 on the machine and scene. Amiga rendering uses live frames without interpolation.
 

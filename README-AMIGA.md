@@ -31,6 +31,8 @@ RTG defaults to 60 Hz, with `--display-hz 50` for a 50 Hz RTG mode.
 Choose RTG-020 (68020+) for a modern RTG accelerator. Menus, viewport
 services and Paula retain their independent 50 Hz clock. Amiga builds
 display live frames without interpolation.
+When service debt builds up, the game skips intermediate world rasterizations
+while keeping the physics steps and the independent Paula clock.
 
 WinUAE 5.3.1 audio was checked with maximum CPU speed, compatible CPU enabled,
 JIT disabled, exact 48 kHz sound, sinc interpolation and a 32768-byte sound
