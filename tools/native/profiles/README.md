@@ -3,9 +3,11 @@
 ## Current 68060 feedback
 
 `rtg060-demo-arcs.json.gz` contains checked GCC 15.2.0 branch counts for 183
-source units from the December 2026 RTG-060 build with fused cockpit fills,
-batched targeting marks, dirty instrument caching, discarded-world HUD
-suppression and normalized wide raster division.
+source units from the December 2026 RTG-060 build with cached HUD strokes,
+direct fresh-world indexed artwork and glyphs, dirty instrument caching,
+discarded-world HUD suppression and normalized wide raster division. The
+target collection uses the local reviewed WinUAE 68060 emulator with SHA-256
+`7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`.
 Its assisted demo workload covers the cockpit-heavy scenes over 3,500 PAL
 ticks, 3,955 physics steps and 3,965 world draws. The reference and trainer finish with
 identical indexed pages. Their complete 1 MiB state dumps differ at 948

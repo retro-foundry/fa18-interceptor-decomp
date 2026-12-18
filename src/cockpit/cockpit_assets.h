@@ -11,8 +11,10 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask);
 int native_cockpit_indexed_image(const uint8_t *const sources[4],const uint8_t **pixels,
     unsigned *stride,unsigned *offset,unsigned *bytes);
 /* Immutable frame image and its C16AD4 four-plane union mask. */
+enum { NATIVE_FRAME_WIDTH=288,NATIVE_FRAME_HEIGHT=12 };
+typedef struct {uint16_t left,right;} NativeFrameRun;
 int native_cockpit_indexed_panel(const uint8_t *const sources[4],const uint8_t *mask,const uint8_t **pixels,
-    unsigned *stride,unsigned *offset,unsigned *bytes);
+    const NativeFrameRun **runs,unsigned *stride,unsigned *offset,unsigned *bytes);
 enum { NATIVE_PANEL_WIDTH=320,NATIVE_PANEL_HEIGHT=55 };
 typedef struct {
     uint16_t left[NATIVE_PANEL_HEIGHT],right[NATIVE_PANEL_HEIGHT];

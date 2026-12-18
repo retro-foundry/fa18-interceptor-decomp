@@ -1,5 +1,49 @@
 # RTG performance checks
 
+## Cached HUD strokes and fresh indexed artwork, 2026-12-18
+
+This iteration uses the newer local reviewed WinUAE 6.1 executable, SHA-256
+`7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`.
+Its 68060 cache conflict, writeback, unaligned access and cache-flush probes
+pass. The cache-only timing probe reports 28,496, 14,246 and 9,467 EClock
+ticks at 25, 50 and 75 MHz respectively. The F/A-18 comparisons use the
+same executable and cycle-exact 50 MHz 68060 configuration, 16 MiB Fast RAM,
+2 MiB Chip RAM, exact Paula audio with muted host output, and no JIT.
+
+The completed unfogged terrain background establishes four-bit material
+indices in the fresh world area. Full-component HUD strokes may write their
+covered pixels directly there, with the earlier checked material-preserving
+path retained elsewhere. The original five-row glyph masks and targeting
+ring offsets are cached, and the original fixed HUD frame's Bresenham
+positions are batched by stroke. Assembly writes each covered indexed pixel
+to the two Fast RAM owners. The front panel's original union mask contains
+one contiguous interval on each of its twelve rows, so its covered artwork
+can be copied directly after a new world draw. The moving mark retains only
+the rows it actually touches, using an unrolled 68k equality loop.
+
+| PAL tick interval | Reviewed baseline HUD mean | Reviewed candidate HUD mean | Candidate, draw every eighth step |
+|---|---:|---:|---:|
+| 1,000–1,499 | 0.889 ms | 0.651 ms | 0.535 ms |
+| 1,500–1,999 | 3.018 ms | 1.737 ms | 1.286 ms |
+| 2,000–2,499 | 4.262 ms | 2.282 ms | 1.629 ms |
+| 2,500–2,999 | 4.411 ms | 2.257 ms | 1.582 ms |
+| 3,000–3,499 | 4.369 ms | 2.948 ms | 2.158 ms |
+
+In the 2,500–2,999 interval the sampled panel artwork drops from 0.802 to
+0.268 ms, fixed HUD marks from 0.672 to 0.150 ms, flight tapes from 0.837
+to 0.535 ms, and targeting variation from 0.543 to 0.140 ms. The small
+instrument mark reuses 1,837 of 2,004 eligible updates. The instrumented
+all-draw comparison improves from 83.624 to 79.409 seconds. The candidate's
+ordinary uninstrumented 3,500-tick reference takes 78.708 seconds. Both the
+all-draw and interval-eight comparisons retain the previous indexed pages
+and complete state, including 948 equivalent relocated pointer words.
+The focused indexed check adds 2,048 fresh/retained glyph cases and a
+sparse shape, including shaded display bytes and nonzero retained material
+high bits. The diagnostic also checks the fresh material invariant during
+the flight sample.
+The checked 183-unit GCC feedback from the reviewed executable has SHA-256
+`9da1646b59673a7f628221713a2407dc1efdb83a2f03c6cb5491645aaececb2e`.
+
 ## Cockpit raster costs, 2026-12-18
 
 An instrumented 3,500-PAL-tick assisted 60 Hz benchmark on the cycle-exact

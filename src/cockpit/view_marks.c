@@ -10,6 +10,7 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 #include "game/stream.h"
+#include <string.h>
 
 void draw_view_marker(void) {
     int16_t x = (int16_t)(0xA0 + native_game_image.span_origin_y), y;
@@ -108,6 +109,26 @@ static void walk_ring(Ring *r) {
     r->at -= 2;
     ring_quarter(r, 0, -1, -1);               /* upper left */
 }
+static int cached_range_ring(int16_t x,int16_t y,const uint8_t *outline) {
+    static struct {
+        uint8_t source[44];
+        uint16_t positions[0x51];
+        unsigned count,extent,valid;
+    } cache;
+    /* The backward walk also reads the original leading -1 sentinel. */
+    if(!cache.valid || memcmp(cache.source,outline-2,sizeof cache.source)) {
+        Ring shape={.x=14,.y=13,.points=0x50,.at=outline,.positions=cache.positions};
+        walk_ring(&shape);
+        if(shape.invalid)return 0;
+        cache.count=shape.count;cache.extent=0;
+        for(unsigned i=0;i<shape.count;++i)
+            if(cache.positions[i]>=cache.extent)cache.extent=cache.positions[i]+1u;
+        memcpy(cache.source,outline-2,sizeof cache.source);cache.valid=1;
+    }
+    const unsigned base=320u*(unsigned)(y-13)+(unsigned)(x-14);
+    return native_chunky_hud_shape(cache.positions,cache.count,base,cache.extent,
+        (uint8_t)native_game_image.current_colour);
+}
 void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
     /* C3494C's original range ring has a twelve-row radius and is
      * clipped inside the HUD. Its discarded world needs no ring walk. */
@@ -117,6 +138,8 @@ void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
         .clipped=!(x>14 && x<0x132 && x>(int16_t)(0x63+shift) && x<(int16_t)(0xDB+shift) && y>0x39 && y<0x84)};
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->hud_plane_table && !native_canvas_current() && points>=0 && points<=0x50) {
+        if(!r.clipped && points==0x50 && outline==native_game_image.range_ring &&
+           cached_range_ring(x,y,outline))return;
         uint16_t positions[0x51];
         Ring batch=r;batch.positions=positions;
         walk_ring(&batch);

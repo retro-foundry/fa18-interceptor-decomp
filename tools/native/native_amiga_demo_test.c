@@ -153,7 +153,50 @@ static void indexed_check(const char *adf,const char *saves) {
             assert(o->revision[0]==revision);
             ++glyphs;
         }
+    /* The fresh-world writer may discard the read/modify/write only where
+     * the background has initialized all material bytes to four-bit indices.
+     * Exercise every source glyph and shift over independently shaded output,
+     * then repeat outside that guarantee with high material bits present. */
+    native_game_image.draw_page=0;o->presented=1;w->raster_suppressed=0;o->fresh_material_page=1;
+    native_chunky_begin_hud(o);
+    assert(o->hud_plane_table==native_game_image.page_plane_table);
+    const unsigned world_offset=2400;
+    unsigned fresh_glyphs=0;
+    for(unsigned fresh=0;fresh<2;++fresh) {
+        o->fresh_material_bytes=fresh?145u*320u:0;
+        for(unsigned code=0;code<64;++code)for(unsigned shift=0;shift<16;++shift) {
+            const uint8_t ch=(uint8_t)(0x20+code),ink=(uint8_t)((code+shift)&15u);
+            const uint8_t *source=(const uint8_t *)native_game_image.small_glyphs+native_game_image.small_glyphs[code];
+            for(unsigned row=0;row<5;++row)for(unsigned x=0;x<32;++x) {
+                const unsigned at=(world_offset+40*row)*8+x;
+                const uint8_t prior=(uint8_t)(x*7u+row*29u+shift);
+                o->materials[0][at]=fresh?prior&15u:prior;o->pages[0][at]=(uint8_t)~prior;
+            }
+            const GameWord layout[2]={0,(GameWord)(shift<<12)};
+            Text line={.count=1,.chars=&ch,.layout=layout,.rows=world_offset};
+            native_game_image.current_colour=ink;draw_text_in_view(&line);
+            for(unsigned row=0;row<5;++row)for(unsigned x=0;x<32;++x) {
+                const unsigned at=(world_offset+40*row)*8+x;
+                const uint8_t prior=(uint8_t)(x*7u+row*29u+shift),before=fresh?prior&15u:prior;
+                const int covered=ch!=' ' && x>=shift && x<shift+8 && (source[row]&(0x80u>>(x-shift)));
+                const uint8_t material=covered?(uint8_t)((before&0xf0u)|ink):before;
+                assert(o->materials[0][at]==material && o->pages[0][at]==(covered?material:(uint8_t)~prior));
+            }
+            ++fresh_glyphs;
+        }
+    }
+    const uint16_t shape[]={0,2,320,350,640};
+    const unsigned base=40000;
+    memset(o->materials[0]+base,7,641);memset(o->pages[0]+base,0x93,641);
+    native_game_image.line_style=0x000fffffu;
+    assert(native_chunky_hud_shape(shape,5,base,641,12));
+    for(unsigned at=0;at<641;++at) {
+        int covered=0;for(unsigned i=0;i<5;++i)covered|=at==shape[i];
+        assert(o->materials[0][base+at]==(covered?12:7) && o->pages[0][base+at]==(covered?12:0x93));
+    }
+    native_chunky_end_hud(o);
     printf("Indexed address lookup: 64000 component bytes, 65535 masks, %u line walks and %u dirty colour glyphs passed\n",checked,glyphs);
+    printf("Fresh and retained HUD colour glyphs: %u cases and sparse shape passed\n",fresh_glyphs);
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);
 }

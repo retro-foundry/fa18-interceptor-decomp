@@ -6,12 +6,15 @@
 #include "game/memory.h"
 #include "render/plot.h"
 #include "render/render_line.h"
+#include "render/chunky.h"
+#include "render/canvas.h"
 #include "cockpit/view_marks.h"
 #include "flight/simulation_time.h"
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include <string.h>
 
 #define HUD_COLOUR  10
 #define HUD_FRAME_LINES 5
@@ -59,6 +62,77 @@ static void frame_line(int i) {
     draw_line(x0, down(y0), x1, down(y1));
 }
 
+/* A level, centred cockpit has a fixed HUD frame. Cache its original
+ * Bresenham positions, including the blitter's below-vertex first row. */
+enum { HUD_FRAME_CAPACITY=5*321+32 };
+typedef struct {
+    int16_t corners[6][2],last_row;
+    uint16_t colours[10],positions[HUD_FRAME_CAPACITY];
+    NativeHudStroke strokes[HUD_FRAME_LINES+1];
+    unsigned count,basic_extent,extent,valid;
+} HudFrameCache;
+static int cache_frame_line(HudFrameCache *cache,int16_t x0,int16_t y0,int16_t x1,int16_t y1) {
+    LineSetup line={0};
+    if((unsigned)x0>=320 || (unsigned)x1>=320 || (unsigned)y0>=145 || (unsigned)y1>=145 ||
+       !setup_line(x0,y0,x1,y1,cache->last_row,1,0,&line))return 0;
+    const unsigned dots=line.size>>6;
+    if(!dots || dots>HUD_FRAME_CAPACITY-cache->count)return 0;
+    const int direction=(line.con1&(line.x_major?4u:8u))?-1:1;
+    int at=(line.offset&~1)*8+(line.x&15),negative=(line.con1&0x40u)!=0;
+    int16_t error=line.error;
+    for(unsigned dot=0;dot<dots;++dot) {
+        if((unsigned)at>=320u*145u)return 0;
+        cache->positions[cache->count++]=(uint16_t)at;
+        if((unsigned)at>=cache->extent)cache->extent=(unsigned)at+1u;
+        at+=line.x_major?direction:320;
+        if(!negative)at+=line.x_major?320:direction;
+        error=(int16_t)(error+(negative?line.step_minor:line.step_both));negative=error<0;
+    }
+    return 1;
+}
+static int cache_hud_frame(HudFrameCache *cache) {
+    cache->valid=0;cache->count=0;cache->extent=0;
+    cache->last_row=native_game_image.line_last_row;
+    memcpy(cache->corners,native_game_image.hud_frame_points,sizeof cache->corners);
+    memcpy(cache->colours,native_game_image.hud_frame_colours,sizeof cache->colours);
+    const unsigned centre=0x9f;
+    cache->positions[cache->count++]=(uint16_t)(320*0x47+centre);
+    cache->positions[cache->count++]=(uint16_t)(320*0x48+centre);
+    cache->positions[cache->count++]=(uint16_t)(320*0x4a+centre);
+    cache->positions[cache->count++]=(uint16_t)(320*0x4b+centre);
+    cache->extent=320*0x4b+centre+1;
+    if(!cache_frame_line(cache,0x9d,0x48,0xa1,0x48) ||
+       !cache_frame_line(cache,0x8d,0x5a,0x91,0x5a) ||
+       !cache_frame_line(cache,0xad,0x5a,0xb1,0x5a))return 0;
+    cache->strokes[0]=(NativeHudStroke){0,cache->count,HUD_COLOUR};
+    cache->basic_extent=cache->extent;
+    for(unsigned i=0;i<HUD_FRAME_LINES;++i) {
+        const unsigned first=cache->count;
+        if(!cache_frame_line(cache,cache->corners[i][0],cache->corners[i][1],
+            cache->corners[i+1][0],cache->corners[i+1][1]))return 0;
+        cache->strokes[i+1]=(NativeHudStroke){first,cache->count-first,(uint8_t)cache->colours[2*i]};
+    }
+    cache->valid=1;return 1;
+}
+static int draw_cached_hud_frame(void) {
+    NativeChunky *chunky=native_chunky_current();
+    if(!chunky || !chunky->hud_plane_table || native_canvas_current() || native_game_image.span_origin ||
+       native_game_image.span_origin_y || native_game_image.redraw_state_word)return 0;
+    static HudFrameCache cache;
+    if(!cache.valid || cache.last_row!=native_game_image.line_last_row ||
+       memcmp(cache.corners,native_game_image.hud_frame_points,sizeof cache.corners) ||
+       memcmp(cache.colours,native_game_image.hud_frame_colours,sizeof cache.colours))
+        if(!cache_hud_frame(&cache))return 0;
+    const uint8_t type=control_record_at((int32_t)native_game_image.view_record)->object_type;
+    const int frame=type==0x10 || type==0x11 || type==0x12;
+    if(!native_chunky_hud_strokes(cache.positions,cache.strokes,frame?HUD_FRAME_LINES+1:1,
+        frame?cache.extent:cache.basic_extent))return 0;
+    native_game_image.current_colour=frame?cache.colours[2*(HUD_FRAME_LINES-1)]:HUD_COLOUR;
+    native_game_image.poly_plane_bits=native_game_image.current_colour;
+    if(frame)native_game_image.hud_line_index=4*HUD_FRAME_LINES;
+    return 1;
+}
+
 void draw_hud_marks(void) {
     int32_t centre = (int32_t)0x9F + native_game_image.span_origin_y;
     uint8_t type;
@@ -66,6 +140,7 @@ void draw_hud_marks(void) {
 
     native_game_image.line_style = 0xFFFFF;
     native_game_image.current_colour = HUD_COLOUR;
+    if(draw_cached_hud_frame())return;
     if (centre >= 0 && (int16_t)centre < 0x140) {
         int16_t x = (int16_t)centre, y = down(0x47);
         plot_pixel(x, y);

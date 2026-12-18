@@ -141,6 +141,15 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         if(draw->canvas && !draw->terrain_only && game->chunky &&
            draw->terrain==game->chunky->canvas)native_material_begin(draw->terrain);
         if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
+        /* The unfogged background initializes every material byte in the
+         * visible world to an original four-bit colour. Map/model material
+         * writes in that region also retain four-bit indices. */
+        if(draw->canvas && !draw->terrain_only && chunky && draw->terrain==chunky->canvas &&
+           !draw->terrain->raster_suppressed && !draw->terrain->atmosphere.enabled && draw->terrain->width==320 &&
+           native_game_image.draw_page<2 && draw->terrain->target_materials==chunky->materials[native_game_image.draw_page]) {
+            chunky->fresh_material_bytes=320u*native_canvas_height(draw->terrain);
+            chunky->fresh_material_page=1u+native_game_image.draw_page;
+        }
         ++game->scene_frames; break;
     }
     case UPDATE_MAP: {

@@ -12,8 +12,13 @@ typedef struct {
     uint8_t pixels[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
     uint8_t materials[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
     uint16_t points[2*NATIVE_MARK_POINTS];
-    unsigned count,valid;
+    unsigned count,rows,valid;
 } NativeMarkCache;
+typedef struct {
+    uint32_t pattern;
+    uint8_t final_row,count;
+    uint16_t positions[40];
+} NativeHudGlyph;
 /* Indexed pages and unfogged material indices. Legacy addresses identify a
  * colour component and pixel position only; they never back screen bitplanes. */
 typedef struct NativeChunky {
@@ -35,6 +40,8 @@ typedef struct NativeChunky {
     unsigned hud_skip_page;
     const void *hud_plane_table;
     unsigned hud_page;
+    unsigned fresh_material_bytes,fresh_material_page;
+    NativeHudGlyph hud_glyphs[64];
     NativeMarkCache mark[2];
     unsigned mark_reuses,mark_updates;
 } NativeChunky;
@@ -50,6 +57,8 @@ int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned 
 /* Complete three-pixel cells without bound text coverage. Zero retains the
  * scalar owner for component-layout, source or destination exceptions. */
 int native_chunky_glyph3(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int clear,int inverse);
+int native_chunky_hud_glyph3(const uint8_t *glyph,const void *table,unsigned plane,unsigned offset,
+    int shift,int clear,int inverse);
 /* Source bits cover eight pixels; the same source and component exceptions
  * retain the scalar owner. Call only without bound text coverage. */
 int native_chunky_glyph8(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int draw);
@@ -57,6 +66,8 @@ int native_chunky_glyph8(const uint8_t *glyph,uint8_t *destination,int shift,int
  * The source mask selects covered pixels, and unchanged lanes stay clean. */
 int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations[4],
     int shift,int rows,uint8_t colour);
+int native_chunky_hud_glyph8_colour(const uint8_t *glyph,unsigned character,const void *table,
+    unsigned offset,int shift,uint8_t colour);
 #endif
 /* Ordered masked words from complete checked CPU views. A NULL pattern
  * means all mask bits; source row steps and +/-2 word steps stay inside
@@ -91,6 +102,10 @@ int native_chunky_hud_points(const void *table,unsigned offset,uint16_t mask,uns
     unsigned enabled,uint8_t colour,int toggle);
 /* Absolute indexed offsets of a HUD shape, with all four colour components. */
 int native_chunky_hud_pixels(const uint16_t *positions,unsigned count,uint8_t colour);
+/* A cached, validated shape relative to a freshly painted world position. */
+int native_chunky_hud_shape(const uint16_t *positions,unsigned count,unsigned base,unsigned extent,uint8_t colour);
+typedef struct {unsigned first,count;uint8_t colour;} NativeHudStroke;
+int native_chunky_hud_strokes(const uint16_t *positions,const NativeHudStroke *strokes,unsigned count,unsigned extent);
 int native_chunky_hud_hidden(void);
 int native_chunky_hud_text_hidden(uint32_t rows,int x_origin);
 int native_chunky_hud_line_hidden(int x0,int y0,int x1,int y1);

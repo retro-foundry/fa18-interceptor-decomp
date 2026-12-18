@@ -120,7 +120,8 @@ TextDrawResult draw_small_text(const SmallText *text) {
         const uint8_t *glyph;
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
-        dest = plane + (uint32_t)(int32_t)(int16_t)(column + at) + text->rows;
+        const uint32_t offset=(uint32_t)(int32_t)(int16_t)(column + at)+text->rows;
+        dest=plane+offset;
         glyph = (((uint8_t *)&native_game_image.small_glyphs) + (uint32_t)(int32_t)native_game_image.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
         if (native_address((uint32_t)(uintptr_t)(dest)) & 1) {
@@ -131,6 +132,11 @@ TextDrawResult draw_small_text(const SmallText *text) {
             uint16_t bits = (uint16_t)(text->mode | mode);
             uint16_t selector = (uint16_t)(bits & 0xF0);
             GlyphMode how = !selector ? GLYPH_CLEAR : (selector & 0xC0) ? GLYPH_DRAW : GLYPH_INVERSE;
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+            if(!coverage && !(text->plane_offset&3) && native_chunky_hud_glyph3(glyph,
+                native_game_image.page_plane_table,(unsigned)text->plane_offset/4u,offset,
+                (bits>>12)&15,how==GLYPH_CLEAR,how==GLYPH_INVERSE))continue;
+#endif
             plot_glyph3(glyph, dest, (bits >> 12) & 15, 5, how);
         }
     }
@@ -184,9 +190,11 @@ TextDrawResult draw_text(const Text *text) {
         if (((uintptr_t)(planes->plane[0] + offset) & 1)) continue;
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         if(!coverage) {
+            const uint8_t ink=mode&0xf0u?15u:colour;
+            if(native_chunky_hud_glyph8_colour(glyph,(unsigned)ch-0x20u,planes,
+                offset,(mode>>12)&15,ink))continue;
             uint8_t *destinations[4];
             for(k=0;k<4;++k)destinations[k]=planes->plane[k]+offset;
-            const uint8_t ink=mode&0xf0u?15u:colour;
             if(native_chunky_glyph8_colour(glyph,destinations,(mode>>12)&15,5,ink))continue;
         }
 #endif

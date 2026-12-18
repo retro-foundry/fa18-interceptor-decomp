@@ -15,7 +15,9 @@ enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
        INSTRUMENT_OBJECT=0xc1ab08,INSTRUMENT_HEADER=0xc1ab0c,INSTRUMENT_PLANES=0xc1ab20,
        FRAME_OBJECT=0xc1ab38,FRAME_HEADER=0xc1ab3c,FRAME_PLANES=0xc1ab50,
        PANEL_MASK=0xc1ab34,PANEL_WORKSPACE=0xc1ab60,PANEL_SUBIMAGES=0xc1ab64 };
-static uint8_t indexed_instruments[320*55],indexed_frame[288*12];
+static uint8_t indexed_instruments[320*55],indexed_frame[NATIVE_FRAME_WIDTH*NATIVE_FRAME_HEIGHT];
+static NativeFrameRun indexed_frame_runs[NATIVE_FRAME_HEIGHT];
+static int indexed_frame_contiguous;
 static const uint8_t *indexed_sources[2][4];
 static unsigned indexed_strides[2],indexed_sizes[2];
 static const uint8_t *indexed_frame_mask;
@@ -84,12 +86,13 @@ int native_cockpit_indexed_image(const uint8_t *const sources[4],const uint8_t *
     return 0;
 }
 int native_cockpit_indexed_panel(const uint8_t *const sources[4],const uint8_t *mask,const uint8_t **pixels,
-    unsigned *stride,unsigned *offset,unsigned *bytes) {
+    const NativeFrameRun **runs,unsigned *stride,unsigned *offset,unsigned *bytes) {
     if(!indexed_frame_mask || sources[0]<indexed_sources[1][0]) return 0;
     const unsigned delta=(unsigned)(sources[0]-indexed_sources[1][0]);
     if(delta>=indexed_sizes[1] || mask!=indexed_frame_mask+delta) return 0;
     for(unsigned c=1;c<4;++c) if(sources[c]!=indexed_sources[1][c]+delta) return 0;
-    *pixels=indexed_frame;*stride=indexed_strides[1];*offset=delta;*bytes=indexed_sizes[1];return 1;
+    *pixels=indexed_frame;*runs=indexed_frame_contiguous?indexed_frame_runs:NULL;
+    *stride=indexed_strides[1];*offset=delta;*bytes=indexed_sizes[1];return 1;
 }
 void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
     /* C16982..C16ACC: source cache offsets and four-plane mask composition.
@@ -106,6 +109,20 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
         uint8_t bits=0;
         for(unsigned p=0;p<4;++p) bits|=((ByteTable *)native_game_image.frame_planes[p])->b[i];
         mask[i] = bits; /* C16B2A copies plane zero; C16B58 ORs the rest. */
+    }
+    /* The original front artwork has one covered interval per row. Derive
+     * its exact bounds from the generated union mask, retaining the ordinary
+     * mask owner if an asset has any additional holes. */
+    indexed_frame_contiguous=bytes==sizeof indexed_frame/8;
+    if(indexed_frame_contiguous)for(unsigned y=0;y<NATIVE_FRAME_HEIGHT;++y) {
+        unsigned left=NATIVE_FRAME_WIDTH,right=0,count=0;
+        for(unsigned x=0;x<NATIVE_FRAME_WIDTH;++x)if(mask[y*(NATIVE_FRAME_WIDTH/8)+x/8]&(0x80u>>(x&7))) {
+            if(x<left)left=x;
+            right=x+1;++count;
+        }
+        if(!count)left=right=0;
+        if(count!=right-left)indexed_frame_contiguous=0;
+        indexed_frame_runs[y]=(NativeFrameRun){(uint16_t)left,(uint16_t)right};
     }
     indexed_frame_mask=mask;
 }
