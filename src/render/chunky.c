@@ -120,7 +120,20 @@ static void hud_write_pixels(uint8_t *material,uint8_t *pixels,const uint16_t *p
     unsigned count,uint8_t colour) {
     if(!count)return;
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
-    uint32_t at;--count;
+    uint32_t at;
+    if(count>=16) {
+        unsigned groups=(count>>2)-1;
+        __asm__ volatile("moveq #0,%[at]\n\t1:\n\t.rept 4\n\t"
+            "move.w (%[positions])+,%[at]\n\t"
+            "move.b %[colour],(%[material],%[at].l)\n\t"
+            "move.b %[colour],(%[pixels],%[at].l)\n\t.endr\n\tdbra %[groups],1b"
+            : [positions] "+&a"(positions),[groups] "+&d"(groups),[at] "=&d"(at)
+            : [material] "a"(material),[pixels] "a"(pixels),[colour] "d"(colour)
+            : "cc","memory");
+        count&=3u;
+        if(!count)return;
+    }
+    --count;
     __asm__ volatile("moveq #0,%[at]\n\t"
         "1: move.w (%[positions])+,%[at]\n\t"
         "move.b %[colour],(%[material],%[at].l)\n\t"
@@ -137,6 +150,15 @@ static void hud_copy_run(uint8_t *material,uint8_t *pixels,const uint8_t *source
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
     while(bytes && ((uintptr_t)material&3u)) {*material++=*pixels++=*source++;--bytes;}
     unsigned longs=bytes>>2;
+    if(longs>=8) {
+        unsigned groups=(longs>>2)-1;uint32_t value;
+        __asm__ volatile("1:\n\t.rept 4\n\tmove.l (%[source])+,%[value]\n\t"
+            "move.l %[value],(%[material])+\n\tmove.l %[value],(%[pixels])+\n\t.endr\n\t"
+            "dbra %[groups],1b"
+            : [material] "+&a"(material),[pixels] "+&a"(pixels),[source] "+&a"(source),
+              [groups] "+&d"(groups),[value] "=&d"(value) : : "cc","memory");
+        longs&=3u;
+    }
     if(longs) {
         uint32_t value;--longs;
         __asm__ volatile("1: move.l (%[source])+,%[value]\n\t"

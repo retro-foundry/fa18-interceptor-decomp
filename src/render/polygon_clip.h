@@ -47,5 +47,10 @@ int clip_and_draw_polygon(void);
 /* C2AA9C's map child only: retain the C24956/C24970 return-address word,
  * or the saved Y of C249D6 on the second closing boundary, for C1F8DE. */
 int clip_and_draw_polygon_retained(uint16_t *model_carry);
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+struct NativeWidescreen;
+/* The prepared terrain canvas just projected the same input tuple list. */
+int native_clip_terrain_retained(struct NativeWidescreen *canvas,uint16_t *model_carry);
+#endif
 
 #endif

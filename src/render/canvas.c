@@ -330,6 +330,37 @@ static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
 
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 typedef struct {int last;uint32_t x,step,error,part,limit,direction;} CanvasScanEdge;
+/* Adjacent map faces often traverse the same projected edge in opposite
+ * directions. Retain the exact first-row division and step for that edge,
+ * deriving the reversed directed quotient without another wide divide. */
+typedef struct {
+    unsigned valid;
+    NativeCanvasScreen a,b;
+    NativeCanvasEdge edge;
+} MaterialEdgeMemo;
+static MaterialEdgeMemo material_edges[128];
+static MaterialEdgeMemo *material_edge_entry(NativeCanvasScreen a,NativeCanvasScreen b,unsigned first,unsigned last) {
+    const NativeCanvasScreen low=a.y<b.y?a:b,high=a.y<b.y?b:a;
+    unsigned hash=(unsigned)low.x^geometry_rotate((unsigned)low.y);
+    hash=geometry_rotate(hash)^(unsigned)high.x;
+    hash=geometry_rotate(hash)^(unsigned)high.y^(first<<8)^last;
+    hash^=hash>>16;hash^=hash>>8;
+    return &material_edges[hash&127u];
+}
+static int material_edge_restore(const MaterialEdgeMemo *memo,NativeCanvasScreen a,NativeCanvasScreen b,
+                                 unsigned first,unsigned last,NativeCanvasEdge *edge) {
+    if(!memo->valid || memo->edge.first!=first || memo->edge.last!=last)return 0;
+    if(memo->a.x==a.x && memo->a.y==a.y && memo->b.x==b.x && memo->b.y==b.y) {
+        *edge=memo->edge;return 1;
+    }
+    if(memo->a.x!=b.x || memo->a.y!=b.y || memo->b.x!=a.x || memo->b.y!=a.y)return 0;
+    *edge=memo->edge;
+    const uint32_t span=b.x<a.x?(uint32_t)a.x-(uint32_t)b.x:(uint32_t)b.x-(uint32_t)a.x;
+    edge->origin=a.x;edge->negative=b.x<a.x;edge->descending=b.y<a.y;
+    edge->quotient=span-edge->quotient-(edge->remainder!=0);
+    if(edge->remainder)edge->remainder=edge->denominator-edge->remainder;
+    return 1;
+}
 static inline __attribute__((always_inline)) void scan_edge_start(CanvasScanEdge *to,const NativeCanvasEdge *edge) {
     const int negative=edge->negative^edge->descending;
     to->last=(int)edge->last;
@@ -597,6 +628,11 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+    const int memo_material_edges=prepared_materials && subpixel && native_material_owner==w &&
+        !geometry_overlap(w,sizeof *w,material_edges,sizeof material_edges) &&
+        !geometry_overlap(pixels,320u*(unsigned)height,material_edges,sizeof material_edges);
+#endif
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     int cross=0,solid=!w->atmosphere.active;
     uint32_t keep=0,flip=0;
@@ -663,6 +699,13 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
                 const uint32_t denominator=(uint32_t)(dy<0?-dy:dy);
                 const CanvasValue offset=(subpixel?first*256+128:first)-a.y;
 #ifdef FA18_AMIGA
+#if defined(__GNUC__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+                MaterialEdgeMemo *memo=NULL;
+                if(memo_material_edges) {
+                    memo=material_edge_entry(a,b,(unsigned)first,(unsigned)last);
+                    if(material_edge_restore(memo,a,b,(unsigned)first,(unsigned)last,edge)) {a=b;continue;}
+                }
+#endif
                 edge->first=(unsigned)first;edge->last=(unsigned)last;edge->origin=a.x;
                 edge->negative=b.x<a.x;edge->descending=dy<0;edge->denominator=denominator;
                 const uint32_t span=b.x<a.x?(uint32_t)a.x-(uint32_t)b.x:(uint32_t)b.x-(uint32_t)a.x;
@@ -670,6 +713,9 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
                 edge->quotient_step=edge->remainder_step=0;
                 if(first<last) edge->quotient_step=native_muldiv32(span,subpixel?256u:1u,
                     denominator,&edge->remainder_step);
+#if defined(__GNUC__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+                if(memo) {*memo=(MaterialEdgeMemo){1,a,b,*edge};}
+#endif
 #else
                 const uint64_t numerator=(uint64_t)width*(uint32_t)(dy<0?-offset:offset);
                 edge->first=(unsigned)first;edge->last=(unsigned)last;edge->origin=a.x;

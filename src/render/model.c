@@ -122,7 +122,27 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     entry->shift=(unsigned)(uint16_t)shift;entry->attached=attached;
     for(unsigned k=0;k<3;++k)entry->origin[k]=origin[k];
     record_transform_copy(entry->matrices,bound,9);record_transform_copy(entry->matrices+18,view,9);
-    record_transform_copy(entry->input,source,3u*count);*prepared=entry;
+    record_transform_copy(entry->input,source,3u*count);
+#if defined(FA18_AMIGA) && defined(__m68k__)
+    if(!attached) {
+        /* A cache miss has the same independent ranges as a hit. The
+         * remaining local rotations and visible projections can therefore
+         * use two complete 68k walks, including the original extra local
+         * point and the 58-point record cache limit. */
+        Point3 rotated[RECORD_TRANSFORM_POINTS];
+        const int16_t zero[3]={0,0,0};
+        const unsigned rotated_count=local_count>(unsigned)visible?local_count:(unsigned)visible;
+        native_transform_xyz_points((const Point3 *)source,rotated_count,0,zero,
+            (const Matrix3 *)bound,(GameWord *)rotated);
+        record_transform_copy(entry->local,(const uint8_t *)rotated,3u*local_count);
+        if(visible)native_transform_xyz_points(rotated,(unsigned)visible,(unsigned)shift&63u,origin,
+            (const Matrix3 *)view,(GameWord *)entry->shown);
+        record_transform_copy(local,entry->local,3u*local_count);
+        record_transform_copy(shown,entry->shown,3u*(unsigned)visible);
+        entry->valid=1;return 1;
+    }
+#endif
+    *prepared=entry;
     return 0;
 }
 static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
@@ -236,25 +256,7 @@ static int transform_remaining_vertices(const uint8_t *input,uint8_t *output,
             (const Matrix3 *)matrix,(const int16_t *)(frame+DRAW_FRAME_AT(horizontal)),(GameWord *)output);
         return 1;
     }
-    unsigned remaining=count-1;
-    int32_t x,y,z,sum,term;
-#define MODEL_ROW(mx,my,mz) \
-    "move.w %[x],%[sum]\n\tmuls.w " mx "(%[matrix]),%[sum]\n\t" \
-    "move.w %[y],%[term]\n\tmuls.w " my "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
-    "move.w %[z],%[term]\n\tmuls.w " mz "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
-    "asr.l #8,%[sum]\n\tmove.w %[sum],(%[out])+\n\t"
-    __asm__ volatile(
-        "1: move.w (%[in])+,%[x]\n\tmove.w (%[in])+,%[y]\n\tmove.w (%[in])+,%[z]\n\t"
-        "asr.w %[shift],%[x]\n\tasr.w %[shift],%[y]\n\tasr.w %[shift],%[z]\n\t"
-        "add.w 0(%[origin]),%[x]\n\tadd.w 2(%[origin]),%[y]\n\tadd.w 4(%[origin]),%[z]\n\t"
-        MODEL_ROW("0","2","4")
-        MODEL_ROW("6","8","10")
-        MODEL_ROW("12","14","16")
-        "dbra %[remaining],1b"
-        : [in] "+&a"(input),[out] "+&a"(output),[remaining] "+&d"(remaining),
-          [x] "=&d"(x),[y] "=&d"(y),[z] "=&d"(z),[sum] "=&d"(sum),[term] "=&d"(term)
-        : [shift] "d"(shift),[matrix] "a"(matrix),[origin] "a"(origin) : "cc","memory");
-#undef MODEL_ROW
+    native_transform_xyz_points((const Point3 *)input,count,shift,origin,(const Matrix3 *)matrix,(GameWord *)output);
     return 1;
 }
 #endif

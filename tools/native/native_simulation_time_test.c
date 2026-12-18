@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <math.h>
+#include <string.h>
 static char test_keys[8],test_keys_large[256];
 #define KEY(n) ((const void *)&test_keys[n])
 
@@ -238,7 +239,48 @@ static void range_rate_slow(unsigned hz) {
     assert(native_simulation_range_rate((const void *)&test_keys_large[0],1234)==1234);
     native_simulation_time_bind(NULL);
 }
+static void reset_ranges(void) {
+    NativeSimulationTime *time=malloc(sizeof *time),*expected=malloc(sizeof *expected);
+    assert(time && expected);
+    native_simulation_time_init(time,60);
+    native_simulation_time_bind(time);
+    native_simulation_time_step(time);
+    for(unsigned i=0;i<sizeof test_keys_large;++i)if(i%3u) {
+        native_simulation_delta(&test_keys_large[i],(int32_t)i-118);
+        native_simulation_control_response(&test_keys_large[i],(uint16_t)(i*13),17,1);
+    }
+    uint32_t random=17;
+    for(unsigned trial=0;trial<256;++trial) {
+        random=random*1664525u+1013904223u;
+        const uintptr_t key=(uintptr_t)&test_keys_large[random>>24];
+        const unsigned bytes=trial%9u?trial%9u:64u;
+        for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i)if(time->fields[i].key) {
+            NativeSimulationField *f=&time->fields[i];
+            f->remainder=(int32_t)(i%100)-50;f->applied=17;
+            f->rotation_remainder=5;f->rotation_motion_remainder=-3;
+            f->step=f->response_step=time->steps;
+        }
+        memcpy(expected,time,sizeof *time);
+        for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i) {
+            NativeSimulationField *f=&expected->fields[i];
+            if((uintptr_t)f->key>=key && (uintptr_t)f->key-key<bytes) {
+                f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;
+                f->applied=0;f->step=f->response_step=0;
+            }
+        }
+        native_simulation_time_reset((const void *)key,bytes);
+        assert(!memcmp(time,expected,sizeof *time));
+    }
+    for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i)if(time->fields[i].key) {
+        NativeSimulationField *f=&time->fields[i];
+        const int32_t remainder=f->remainder;
+        assert(!native_simulation_delta(f->key,0));
+        assert(f->remainder==remainder && !f->applied && f->step==time->steps);
+    }
+    native_simulation_time_bind(NULL);free(expected);free(time);
+}
 int main(void) {
+    reset_ranges();
     exact_fraction(25);assert(travel(25)==travel(30));
     rotation_response(25,4000);rotation_response(25,-4000);
     control_response(25,1,4000);control_response(25,1,-4000);

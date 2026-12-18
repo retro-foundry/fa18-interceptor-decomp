@@ -34,6 +34,8 @@ void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shif
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
 /* Shared ground/flat-model kernel. Count is positive and shift uses the
  * original six-bit count. Matrix and base are live, native-order words. */
+void native_transform_xyz_points(const Point3 *src,unsigned count,unsigned shift,
+    const int16_t origin[3],const Matrix3 *matrix,GameWord *out);
 void native_transform_xz_points(const GroundPoint *src,unsigned count,unsigned shift,
     int16_t ox,int16_t oz,const Matrix3 *matrix,const int16_t *base,GameWord *out);
 #endif

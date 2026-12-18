@@ -8,6 +8,8 @@
 #include "render/m68k_memory.h"
 #include "render/material_phase.h"
 #include "render/widescreen.h"
+#include "cockpit/numbers.h"
+#include "game/game_image.h"
 #include "render/view_transform.h"
 #include "world/map_packet_transform.h"
 /* Typed native views must alias ordinary word/long objects, including odd
@@ -40,9 +42,11 @@ static int render_word_kernels(void) {
 #define NEXT_WORD() ((int16_t)(random=random*1664525u+1013904223u))
     for(unsigned trial=0;trial<512;++trial) {
         FA18MapPacketTransform transform={0};Matrix3 matrix;
-        GroundPoint points[7];FA18MapPacketPair pairs[7];GameWord rotated[21];
+        GroundPoint points[7];FA18MapPacketPair pairs[7];GameWord rotated[21],xyz[21];
+        Point3 full[7];
         FA18MapPacketProjectionRecord projected[7];FA18MapPacketTransformRegisters registers;
         int16_t ox=NEXT_WORD(),oz=NEXT_WORD();
+        const int16_t origin[3]={ox,NEXT_WORD(),oz};
         transform.packed_seed=((uint32_t)(uint16_t)ox<<16)|(uint16_t)oz;
         for(unsigned row=0;row<3;++row) {
             transform.output_base[row]=NEXT_WORD();
@@ -52,19 +56,24 @@ static int render_word_kernels(void) {
         }
         for(unsigned i=0;i<7;++i) {
             points[i].x=pairs[i].value[0]=NEXT_WORD();points[i].z=pairs[i].value[1]=NEXT_WORD();
+            full[i]=(Point3){points[i].x,NEXT_WORD(),points[i].z};
         }
         unsigned shift=trial&63u;transform.detail_shift=(uint16_t)shift;
         native_transform_xz_points(points,7,shift,ox,oz,&matrix,transform.output_base,rotated);
+        native_transform_xyz_points(full,7,shift,origin,&matrix,xyz);
         uint16_t count;
         if(fa18_transform_map_packet_pairs(&transform,pairs,7,7,projected,7,&count,&registers) || count!=7)return 0;
         uint32_t expected_y=0;
         for(unsigned i=0;i<7;++i) {
             int16_t x=(int16_t)((shift>=16?(points[i].x<0?-1:0):points[i].x>>shift)+ox);
             int16_t z=(int16_t)((shift>=16?(points[i].z<0?-1:0):points[i].z>>shift)+oz);
+            int16_t y=(int16_t)((shift>=16?(full[i].y<0?-1:0):full[i].y>>shift)+origin[1]);
             const int16_t map_x=(int16_t)(pairs[i].value[0]+ox),map_z=(int16_t)(pairs[i].value[1]+oz);
             for(unsigned row=0;row<3;++row) {
                 int32_t sum=(int32_t)((uint32_t)(x*matrix.m[row][0])+(uint32_t)(z*matrix.m[row][2]));
                 if(rotated[3*i+row]!=(int16_t)((sum>>8)+transform.output_base[row]))return 0;
+                sum=(int32_t)((uint32_t)(x*matrix.m[row][0])+(uint32_t)(y*matrix.m[row][1])+(uint32_t)(z*matrix.m[row][2]));
+                if(xyz[3*i+row]!=(int16_t)(sum>>8))return 0;
                 sum=(int32_t)((uint32_t)(map_x*matrix.m[row][0])+(uint32_t)(map_z*matrix.m[row][2]));
                 const uint32_t value=(uint32_t)(sum>>8);
                 const uint16_t word=(uint16_t)((int16_t)value+transform.output_base[row]);
@@ -160,6 +169,26 @@ done:
     if(passed)printf("Deferred terrain: material/pixel publication, disjoint and overlapping spans, alias and early synchronization passed\n");
     return passed;
 }
+static int bcd_check(void) {
+    static const uint32_t places[]={10000000u,1000000u,100000u,10000u,1000u,100u,10u,1u};
+    uint32_t random=0x92f34611u;
+    for(unsigned trial=0;trial<8192;++trial) {
+        random=random*1664525u+1013904223u;
+        uint32_t value=trial<4096?trial:random;
+        const uint32_t input=value;
+        uint32_t packed=0;
+        for(unsigned i=0;i<8;++i)while(value>=places[i]) {
+            value-=places[i];packed+=1u<<(28-4*i);
+        }
+        if(to_packed_bcd(input)!=packed)return 0;
+        uint32_t decoded=0;
+        for(unsigned i=0;i<8;++i)decoded+=((random>>(28-4*i))&15u)*places[i];
+        native_game_image.display_value_bcd=random;unpack_display_value();
+        if(native_game_image.display_value!=decoded)return 0;
+    }
+    puts("Cockpit BCD: 8192 packed and unpacked values passed");
+    return 1;
+}
 #endif
 /* Words and longs are viewed in the host's value order (storage.h), so the expected bytes are the host's own encoding. */
 static uint16_t host16(const uint8_t *b) {uint16_t v;memcpy(&v,b,sizeof v);return v;}
@@ -198,7 +227,7 @@ int main(void) {
     }
     puts("Storage: typed-view alias probes passed");
     if(!render_word_kernels()) {puts("Storage: render word kernel mismatch");return 20;}
-    puts("Storage: 1040 varied-length copy/equality checks and 512 ground/map transform cases passed");
+    puts("Storage: 1040 varied-length copy/equality checks and 512 ground/map/XYZ transform cases passed");
 #endif
     NativeStorage *a=calloc(1,sizeof *a),*b=calloc(1,sizeof *b);
     if(!a || !b) return 20;
@@ -212,7 +241,7 @@ int main(void) {
         {uint8_t w[2];put16(w,0x8765);if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=w[1]) return 20;}
     }
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-    if(!material_check())return 20;
+    if(!material_check() || !bcd_check())return 20;
 #endif
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");

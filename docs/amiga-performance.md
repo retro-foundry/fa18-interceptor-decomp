@@ -1,5 +1,36 @@
 # RTG performance checks
 
+## Model transforms, map edge reuse and cockpit arithmetic, 2026-12-18
+
+The shared native XYZ transform handles the explicit model-command points
+and the remaining model hull work. Checked independent record ranges admit
+bulk local and view transforms on a cache miss. The map's fractional
+projection supplies the exact canonical whole quotients for wholly visible
+faces. Adjacent terrain polygons retain their directed edge division; a
+reversed edge derives its quotient and remainder from that exact result.
+One-use map clipping keys no longer displace useful retained preparations.
+Small accumulator resets use the existing hash table, while zero increments
+retain their fractional remainder. Cockpit BCD conversion uses exact digit
+pairs, including the original wrapping upper nibble. Sparse HUD strokes
+and fresh artwork copies unroll their native indexed writes.
+
+The target checks pass 512 ground/map/XYZ transform cases, 8,192 packed
+and unpacked BCD values, 4,096 directed edge memo cases and the previous
+material, clipping, DDA and horizon checks. The host simulation test
+passes the small-range and zero-increment checks, including the existing
+ten-minute travel, countdown and response cases. Both 4,660-PAL-tick
+unassisted fixed schedules retain complete source state and indexed pages
+(956 equivalent relocated words). The all-draw mean improves from
+22.567 to 22.169 ms, with the maximum falling from 57.218 to 53.162 ms.
+The interval-eight workload takes 63.495 seconds versus 64.454 seconds.
+
+The matched unprofiled actual 60 Hz flight measures 33.04 fresh images/s
+versus 32.70 for the preceding unprofiled terrain build, with the same
+5,347 simulation steps and final bitmap. The minimum remains 16 and the
+longest fresh gap falls from 80.049 to 75.754 ms. The previous profiled
+renderer measures 37.93 fresh images/s. Longer target feedback will
+include the late flight and discarded intermediate raster paths.
+
 ## Exact terrain spans and source clipping, 2026-12-18
 
 The compact deferred material pass retains up to two disjoint row intervals

@@ -52,16 +52,24 @@ static uint32_t project(int resolved) {
 }
 uint32_t native_scene_project(void) { return project(0); }
 uint32_t native_scene_project_resolved(void) { return project(1); }
-static int polygon(void *context,int16_t origin) {
-    NativeFrontend *game=context;
-    (void)origin;
+static int source_polygon(NativeFrontend *game,NativeWidescreen *terrain) {
     /* C2AA9C -> C246A0 map clipping leaves an observable word in the later
      * model frame. C1F074 expiry skips initialization and C1F8DE returns it.
      * Publish the actual clipping owner's retained output, not reference RAM. */
     uint16_t carry=native_model_retained_result();
-    if(clip_and_draw_polygon_retained(&carry)) ++game->terrain_polygons;
+    int drawn=0;
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    if(terrain)drawn=native_clip_terrain_retained(terrain,&carry);
+#else
+    (void)terrain;
+#endif
+    if(!drawn)drawn=clip_and_draw_polygon_retained(&carry);
+    if(drawn)++game->terrain_polygons;
     native_model_retain_result(carry);
     return 0; /* Packet walker expects submission success, including rejection. */
+}
+static int polygon(void *context,int16_t origin) {
+    (void)origin;return source_polygon(context,NULL);
 }
 static int32_t followup(void *context,const FollowupPlacementEvent *call) {
     ScenePlacementCall descriptor={.routine=call->routine,.parameters=call->parameters,.header=call->header,
@@ -94,7 +102,7 @@ static int terrain_polygon(void *context,int16_t origin) {
     if(draw->canvas) {
         NativeChunky *chunky=native_chunky_current();
         if(chunky) ++chunky->semantic_only;
-        const int result=polygon(draw->game,origin);
+        const int result=source_polygon(draw->game,draw->terrain);
         if(chunky) --chunky->semantic_only;
         return result;
     }

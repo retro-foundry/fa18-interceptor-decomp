@@ -2,6 +2,7 @@
 #include "render/polygon_clip.h"
 #include "render/m68k_memory.h"
 #include "render/model_clip.h"
+#include "platform/cooperative.h"
 
 #include "game/fault.h"
 #include "game/globals.h"
@@ -16,6 +17,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+extern void native_lockstep_draw_op(void);
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
  * at + 6; flags: started[k] at CLIP_FLAGS + k, passed[k] at + 4 + k. */
@@ -226,7 +228,7 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     const uintptr_t a=(uintptr_t)word,b=(uintptr_t)bytes;
     return word && (a>=b?a-b<count:b-a<2);
 }
-static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
+static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry,int fractional) {
     const unsigned count=native_game_image.clip_input.count;
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
@@ -246,6 +248,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
     }
     uint8_t *vertices=native_storage_view(POLY_VERTICES,2+4*count);
     if(retained_overlaps(carry,vertices,2+4*count)) return 0;
+    if(fractional)native_lockstep_draw_op();
     native_storage_store16(vertices,(uint16_t)count);
     const int left=(int)(canvas->width-320)/2,top=NATIVE_WIDE_HEIGHT-200;
     for(unsigned i=0;i<count;++i) {
@@ -253,6 +256,13 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
         const ClipPoint value={(int16_t)p.x,(int16_t)p.y,(int16_t)p.z};
         CLIP_STORE(output+6*i,value);
         int x=canvas->scratch.screen[i].x-left,y=canvas->scratch.screen[i].y-top;
+        if(fractional) {
+            /* Truncating the signed Q8 quotient again gives the original
+             * signed whole quotient. These vertices are inside all four
+             * mathematical planes, so the original DIVS.W cannot overflow. */
+            x=159-(((left+159)*256-canvas->scratch.screen[i].x)/256);
+            y=89-(((top+89)*256-canvas->scratch.screen[i].y)/256);
+        }
         if(x<0)x=0;else if(x>319)x=319;
         if(y<0)y=0;else if(y>179)y=179;
         native_storage_store16(vertices+2+4*i,(uint16_t)x);
@@ -269,6 +279,11 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
     draw_polygon();
     native_game_image.list_count = (uint16_t)(native_game_image.list_count+1);
     return 1;
+}
+int native_clip_terrain_retained(NativeWidescreen *canvas,uint16_t *carry) {
+    if(!canvas || canvas->raster_suppressed || native_canvas_current() || native_model_clip_current() ||
+       !native_cooperative_nonrendering())return 0;
+    return reuse_projection(canvas,carry,1);
 }
 #endif
 
@@ -432,6 +447,8 @@ typedef struct {
 } ClipPreparation;
 static ClipPreparation clip_preparations[CLIP_PREP_ENTRIES];
 static uint8_t clip_next[CLIP_PREP_SETS];
+static uint32_t clip_map_seen[CLIP_PREP_ENTRIES];
+static uint8_t clip_map_seen_next[CLIP_PREP_SETS];
 static uint32_t clip_pending_hash;
 static inline __attribute__((always_inline)) void clip_copy(void *destination,const void *source,unsigned bytes) {
 #if defined(__m68k__)
@@ -473,6 +490,14 @@ static ClipPreparation *clip_preparation(unsigned count,uint16_t *carry,int *hit
             clip_next[set]=(uint8_t)(i^1u);*hit=1;return entry;
         }
     }
+    /* Moving terrain rarely repeats its complete shifted vertices. Learn
+     * only recurring map keys, keeping one-use polygons from replacing
+     * the already useful model and map preparations. */
+    if(carry && clip_map_seen[2*set]!=hash && clip_map_seen[2*set+1]!=hash) {
+        clip_map_seen[2*set+clip_map_seen_next[set]]=hash;
+        clip_map_seen_next[set]^=1;
+        return NULL;
+    }
     const unsigned next=!entries[0].input_count?0u:!entries[1].input_count?1u:clip_next[set];
     clip_next[set]=(uint8_t)(next^1u);clip_pending_hash=hash;
     return &entries[next];
@@ -500,7 +525,6 @@ static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess 
 }
 #endif
 
-extern void native_lockstep_draw_op(void);
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     if(native_model_clip_current()) {
         /* Keep the shared input owner intact. Sub faces are convex; allow
@@ -532,7 +556,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         if(chunky) ++chunky->semantic_only;
         native_canvas_bind(NULL);
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-        const int canonical=reuse_projection(canvas,model_carry)?1:clip_and_draw_polygon_retained(model_carry);
+        const int canonical=reuse_projection(canvas,model_carry,0)?1:clip_and_draw_polygon_retained(model_carry);
 #else
         const int canonical=clip_and_draw_polygon_retained(model_carry);
 #endif

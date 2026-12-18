@@ -67,6 +67,34 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
 }
 
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+static int vertex_ranges_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
+    const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return an && bn && (x>=y?x-y<bn:y-x<an);
+}
+void native_transform_xyz_points(const Point3 *src,unsigned count,unsigned shift,
+    const int16_t origin[3],const Matrix3 *matrix,GameWord *out) {
+    unsigned remaining=count-1;
+    int32_t x,y,z,sum,term;
+    /* The same wrapped Q8 dot products used by the source model commands.
+     * Read the live matrix and publish each coordinate in its original order. */
+#define MODEL_ROW(mx,my,mz) \
+    "move.w %[x],%[sum]\n\tmuls.w " mx "(%[matrix]),%[sum]\n\t" \
+    "move.w %[y],%[term]\n\tmuls.w " my "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
+    "move.w %[z],%[term]\n\tmuls.w " mz "(%[matrix]),%[term]\n\tadd.l %[term],%[sum]\n\t" \
+    "asr.l #8,%[sum]\n\tmove.w %[sum],(%[out])+\n\t"
+    __asm__ volatile(
+        "1: move.w (%[in])+,%[x]\n\tmove.w (%[in])+,%[y]\n\tmove.w (%[in])+,%[z]\n\t"
+        "asr.w %[shift],%[x]\n\tasr.w %[shift],%[y]\n\tasr.w %[shift],%[z]\n\t"
+        "add.w 0(%[origin]),%[x]\n\tadd.w 2(%[origin]),%[y]\n\tadd.w 4(%[origin]),%[z]\n\t"
+        MODEL_ROW("0","2","4")
+        MODEL_ROW("6","8","10")
+        MODEL_ROW("12","14","16")
+        "dbra %[remaining],1b"
+        : [in] "+&a"(src),[out] "+&a"(out),[remaining] "+&d"(remaining),
+          [x] "=&d"(x),[y] "=&d"(y),[z] "=&d"(z),[sum] "=&d"(sum),[term] "=&d"(term)
+        : [shift] "d"(shift),[matrix] "a"(matrix),[origin] "a"(origin) : "cc","memory");
+#undef MODEL_ROW
+}
 void native_transform_xz_points(const GroundPoint *src,unsigned count,unsigned shift,
     int16_t ox,int16_t oz,const Matrix3 *matrix,const int16_t *base,GameWord *out) {
     unsigned remaining=count-1;
@@ -148,6 +176,22 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
         y >>= down;
         z >>= down;
         out = native_game_image.view_vertex_bytes + (int32_t)first;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+        const unsigned bytes=(unsigned)count*6u;
+        if(count>0 && count<=128 && !(frame_ref->camera_flags&1) &&
+           !vertex_ranges_overlap(in,bytes,out,bytes) &&
+           !vertex_ranges_overlap(out,bytes,frame_ref,sizeof *frame_ref) &&
+           !vertex_ranges_overlap(out,bytes,native_game_image.bound_matrix,18) &&
+           !vertex_ranges_overlap(out,bytes,&native_game_image.view_angle_matrix,18)) {
+            Point3 local[128];
+            const int16_t zero[3]={0,0,0},origin[3]={(int16_t)x,(int16_t)y,(int16_t)z};
+            native_transform_xyz_points((const Point3 *)in,(unsigned)count,(unsigned)shift,zero,
+                (const Matrix3 *)native_game_image.bound_matrix,(GameWord *)local);
+            native_transform_xyz_points(local,(unsigned)count,0,origin,
+                &native_game_image.view_angle_matrix,(GameWord *)out);
+            return;
+        }
+#endif
         do {
             int16_t px = (int16_t)(((Point3 *)in)->x >> shift), py = (int16_t)(((Point3 *)in)->y >> shift);
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
@@ -167,6 +211,14 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     frame_ref->screen_origin[1] = (uint16_t)y;
     if (!(mode & 2)) {
         out = native_game_image.view_vertex_bytes + (int32_t)first;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+        if(count>0) {
+            const int16_t origin[3]={(int16_t)x,(int16_t)y,(int16_t)z};
+            native_transform_xyz_points((const Point3 *)in,(unsigned)count,(unsigned)shift,
+                origin,&native_game_image.view_angle_matrix,(GameWord *)out);
+            return;
+        }
+#endif
         do {
             int16_t px = (int16_t)((((Point3 *)in)->x >> shift) + (int16_t)x);
             int16_t py = (int16_t)((((Point3 *)in)->y >> shift) + (int16_t)y);
@@ -179,6 +231,13 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     }
     /* Flat points: (x, z) pairs on the ground, moved by the frame's offset. */
     out = native_game_image.view_vertex_bytes + (int32_t)(int16_t)(first + (first >> 1));
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(count>0) {
+        native_transform_xz_points((const GroundPoint *)in,(unsigned)count,(unsigned)shift,
+            (int16_t)x,(int16_t)z,&native_game_image.view_angle_matrix,frame_ref->horizontal,(GameWord *)out);
+        return;
+    }
+#endif
     do {
         int16_t px = (int16_t)((((Point3 *)in)->x >> shift) + (int16_t)x);
         int16_t pz = (int16_t)((((Point3 *)in)->y >> shift) + (int16_t)z);

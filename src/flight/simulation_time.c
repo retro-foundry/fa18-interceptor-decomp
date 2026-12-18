@@ -40,13 +40,17 @@ static NativeSimulationField *field(const void *key) {
     unsigned hash=field_index(key);
     for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
         NativeSimulationField *f=&active->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
-        if(!f->key || f->key==key) {f->key=key;return f;}
+        if(f->key==key)return f;
+        if(!f->key) {f->key=key;return f;}
     }
     fputs("Simulation time accumulator capacity exceeded\n",stderr);abort();
 }
 int32_t native_simulation_delta(const void *key,int32_t increment) {
     if(!active) return increment;
     NativeSimulationField *f=field(key);const int32_t denominator=(int32_t)active->denominator;
+    if(!increment) {
+        f->applied=0;f->step=active->steps;return 0;
+    }
     /* Each byte contributes a whole quotient and a remainder <denominator.
      * Four remainders plus the carried signed remainder need at most four
      * subtractions. This is exact for INT32_MIN too; no divide or wide product.
@@ -209,10 +213,29 @@ uint16_t native_simulation_angle(const void *key,uint16_t old,uint16_t target) {
     if(result<0) result+=28800;if(result>=28800) result-=28800;
     return (uint16_t)result;
 }
+static inline void clear_time_field(NativeSimulationField *f) {
+    f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;
+    f->applied=0;f->step=f->response_step=0;
+}
 void native_simulation_time_reset(const void *key,uint32_t bytes) {
-    if(!active) return;
+    if(!active || !bytes) return;
+    /* Seeker and lifetime resets name just two or four bytes. Look up those
+     * existing keys without sweeping the entire 32 KiB accumulator table,
+     * which also evicts live record and raster data from the 060 cache. */
+    if(key && bytes<=8 && (uintptr_t)key<=UINTPTR_MAX-bytes) {
+        for(unsigned i=0;i<bytes;++i) {
+            const void *address=(const void *)((uintptr_t)key+i);
+            const unsigned hash=field_index(address);
+            for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
+                NativeSimulationField *f=&active->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
+                if(!f->key)break;
+                if(f->key==address) {clear_time_field(f);break;}
+            }
+        }
+        return;
+    }
     for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i) {
         NativeSimulationField *f=&active->fields[i];
-        if((uintptr_t)f->key>=(uintptr_t)key && (uintptr_t)f->key-(uintptr_t)key<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=f->response_step=0;}
+        if((uintptr_t)f->key>=(uintptr_t)key && (uintptr_t)f->key-(uintptr_t)key<bytes)clear_time_field(f);
     }
 }

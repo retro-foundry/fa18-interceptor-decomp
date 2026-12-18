@@ -105,10 +105,15 @@ int native_material_background(uint8_t *pixels,unsigned count,unsigned colour) {
     phase.bg_end=at+count;return 1;
 }
 static void mask_span(uint8_t *mask,unsigned first,unsigned last) {
-    while(first<last && (first&7u)) {mask[first>>3]|=(uint8_t)(1u<<(first&7u));++first;}
-    unsigned bytes=(last-first)>>3;
-    if(bytes) {memset(mask+(first>>3),255,bytes);first+=8*bytes;}
-    if(first<last)mask[first>>3]|=(uint8_t)((1u<<(last-first))-1u);
+    if(first>=last)return;
+    const unsigned start=first>>3,end=(last-1)>>3;
+    const uint8_t leading=(uint8_t)(255u<<(first&7u));
+    const uint8_t trailing=(uint8_t)(255u>>(7u-((last-1)&7u)));
+    if(start==end)mask[start]|=leading&trailing;
+    else {
+        mask[start]|=leading;mask[end]|=trailing;
+        if(end>start+1)memset(mask+start+1,255,end-start-1);
+    }
 }
 int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height) {
     return native_material_owner && pixels==phase.pixels && width==320 &&
@@ -119,27 +124,34 @@ static inline void extend_span(Coverage *r,unsigned first,unsigned last) {
     if(first<r->lo)r->lo=(uint16_t)first;
     if(last>r->hi)r->hi=(uint16_t)last;
 }
-void native_material_map_row(unsigned y,unsigned first,unsigned last) {
+static inline __attribute__((always_inline)) int map_row_simple(unsigned y,unsigned first,unsigned last) {
     Coverage *r=&phase.rows[y];
     const unsigned kind=phase.kind[y];
-    if(kind==ROW_FULL)return;
-    if(!first && last==320) {phase.kind[y]=ROW_FULL;return;}
+    if(kind==ROW_FULL)return 1;
+    if(!first && last==320) {phase.kind[y]=ROW_FULL;return 1;}
     if(kind==ROW_EMPTY) {
         *r=(Coverage){(uint16_t)first,(uint16_t)last};
-        phase.kind[y]=ROW_SINGLE;return;
+        phase.kind[y]=ROW_SINGLE;return 1;
     }
     if(kind==ROW_SINGLE) {
-        if(first>=r->lo && last<=r->hi)return;
+        if(first>=r->lo && last<=r->hi)return 1;
         if(first<=r->hi && last>=r->lo) {
             extend_span(r,first,last);
             if(!r->lo && r->hi==320)phase.kind[y]=ROW_FULL;
-        } else {
-            if(last<r->lo) {
-                phase.second[y]=*r;
-                *r=(Coverage){(uint16_t)first,(uint16_t)last};
-            } else phase.second[y]=(Coverage){(uint16_t)first,(uint16_t)last};
-            phase.kind[y]=ROW_DOUBLE;
+            return 1;
         }
+    }
+    return 0;
+}
+static __attribute__((noinline)) void map_row_complex(unsigned y,unsigned first,unsigned last) {
+    Coverage *r=&phase.rows[y];
+    const unsigned kind=phase.kind[y];
+    if(kind==ROW_SINGLE) {
+        if(last<r->lo) {
+            phase.second[y]=*r;
+            *r=(Coverage){(uint16_t)first,(uint16_t)last};
+        } else phase.second[y]=(Coverage){(uint16_t)first,(uint16_t)last};
+        phase.kind[y]=ROW_DOUBLE;
         return;
     }
     if(kind==ROW_MASK) {mask_span(phase.bits[y],first,last);return;}
@@ -160,6 +172,9 @@ void native_material_map_row(unsigned y,unsigned first,unsigned last) {
         phase.kind[y]=ROW_MASK;
     }
 }
+void native_material_map_row(unsigned y,unsigned first,unsigned last) {
+    if(!map_row_simple(y,first,last))map_row_complex(y,first,last);
+}
 void native_material_map_full_rows(unsigned first,unsigned last) {
     memset(phase.kind+first,ROW_FULL,last-first);
 }
@@ -174,7 +189,8 @@ int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,u
         if(lo<0)lo=0;
         if(hi>=320)hi=319;
         if(lo<=hi) {
-            native_material_map_row(y,(unsigned)lo,(unsigned)hi+1);
+            if(!map_row_simple(y,(unsigned)lo,(unsigned)hi+1))
+                map_row_complex(y,(unsigned)lo,(unsigned)hi+1);
             drawn=1;
         }
     }
@@ -252,6 +268,27 @@ static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
     unsigned kind=phase.kind[y];
     return kind==ROW_EMPTY?0:kind==ROW_FULL?2:4;
 }
+/* Number of consecutive equal low bits in a coverage byte. Most mixed
+ * bytes have one transition, so emit those two runs instead of eight
+ * one-pixel background intersections. */
+static const uint8_t low_run[256]={
+    8,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
+    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,6,
+    6,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
+    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,7,
+    7,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
+    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,6,
+    6,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
+    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
+    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,8,
+};
 static void finish(uint8_t *display) {
     native_material_owner=NULL;
     if(!phase.bg_count)return;
@@ -277,8 +314,16 @@ static void finish(uint8_t *display) {
             } else for(unsigned x=0;x<320;x+=8) {
                 unsigned bits=phase.bits[y][x>>3];
                 if(!bits || bits==255)background_until(&p,row+x+8,bits?2:0);
-                else for(unsigned bit=0;bit<8;++bit)
-                    background_until(&p,row+x+bit+1,(bits>>bit&1u)?2:0);
+                else {
+                    unsigned at=row+x,end=at+8;
+                    do {
+                        unsigned run=low_run[bits];
+                        if(run>end-at)run=end-at;
+                        at+=run;
+                        background_until(&p,at,(bits&1u)?2:0);
+                        bits>>=run;
+                    } while(at<end);
+                }
             }
             ++y;
         }
