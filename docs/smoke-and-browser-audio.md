@@ -28,6 +28,30 @@ expiry in approximately half a second. The actual history renderer draws
 Removing the cadence gate fails the sample-count assertion. These are focused
 producer/render checks, rather than new whole-game original-emulator parity.
 
+## Missile impacts and smoke, 2026-12-18
+
+An original A500 PAL replay of the retained disk demo enters the first target
+expiry at source update 636 (VBlank 6599). The target in slot 10 has type
+`0x12`, status `0x42` and an expiry timer of 15. The timer counts down by
+one per source update, and the smoke history fills to six positions with four
+visible intervals. The native 50 and 60 Hz demo traces, with aircraft pose
+checkpoints and natural missile motion, reproduce that countdown and history
+growth. The captured impact has the original yellow-orange fragments and
+grey smoke.
+
+The corrected C2D082 radius calculation preserves the 68000 DIVU.W overflow
+result in the last two explosion stages. C2D16C shape vertices reach polygon
+clipping even when they cross the compact cockpit raster boundary. C2F1C0
+circle drawing uses the original compact row clipping and fills contiguous
+indexed spans. Suppressed rasters retain circle table and coverage state.
+The C1F02E impact request arms when the countdown reaches 14, with the C12950
+positive delay advancing on source updates.
+
+The focused `fa18_native_effects` test checks the full positive signed-word
+radius range at all 16 scales, clipped fragment coverage, the symmetric
+circle spans, suppressed drawing, six-slot history rollover and decay, the
+17 projected samples from four intervals, and sound delay at 50 and 60 Hz.
+
 ## Browser presentation policy
 
 The original audio sequencer and mixer still generate every PAL 20 ms block.

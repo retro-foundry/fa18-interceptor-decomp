@@ -3,7 +3,8 @@
 ## Current 68060 feedback
 
 `rtg060-demo-arcs.json.gz` contains checked GCC 15.2.0 branch counts for 183
-source units from the December 2026 RTG-060 build. It records 1,000 PAL ticks,
+source units from the December 2026 RTG-060 build with the corrected missile
+impact and smoke rendering. It records 1,000 PAL ticks,
 955 physics steps and 965 world draws. The reference and trainer finish with
 identical indexed pages. Their complete 1 MiB state dumps differ at 948
 relocated address words, each of which points to the same offset in the

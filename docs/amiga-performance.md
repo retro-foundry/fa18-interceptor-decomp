@@ -1,5 +1,31 @@
 # RTG performance checks
 
+## Missile impacts and smoke, 2026-12-18
+
+The corrected effect renderer fills unfogged smoke circles through contiguous
+indexed spans and skips pixel work during suppressed drawing. The original
+circle radius arithmetic, fragment clipping and source-cadence impact sound
+are covered by the focused effects check.
+
+The refreshed 183-unit GCC 15.2.0 RTG-060 profile has SHA-256
+`14322d207e943bf1f2d12ab97440c525797c6aa055ee76ac5d2b44761d609af1`.
+The reference, trainer and optimized benchmark have identical indexed pages
+and equivalent complete 1 MiB states after the same 948 address relocations.
+The optimized 965-world all-draw workload takes 16.672 seconds.
+
+Using the same locally fixed WinUAE 6.1 profile described below, the
+1,000-PAL-tick flight retains 45.63 fresh images/s, 728 presented flight images,
+796 complete simulation steps and the previous final bitmap hash. The
+4,660-tick flight reaches the first missile impact at source update 642,
+with the original target expiry timer of 9 (previous build: 8), history
+count 6, history length 4, type `0x12` and status
+`0x42`. All 4,456 flight simulation steps complete with exact Paula
+emulation and zero allocation violations. Its broader scene workload averages
+26.62 fresh world images/s in both the previous and corrected builds.
+
+The RTG-060 arithmetic, storage and driver pixel-readback checks pass.
+All five Amiga targets build with the corrected renderer.
+
 ## Prepared renderer and checked RTG-060 feedback, 2026-12-18
 
 The shared GCC fast core previously enabled deferred terrain material drawing
