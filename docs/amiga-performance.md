@@ -1,12 +1,68 @@
 # RTG performance checks
 
+## Native 68k inner loops, 2026-12-18
+
+The GCC/LTO build now uses native assembly for clipped lines, point unpacking
+and projection, map and model transforms, cached word copies/comparisons and
+wide raster products. The existing 128-entry polygon cache has two candidates
+per index and reuses projection and edge setup during suppressed rasterization.
+The renderer retains the original indexed resolution, materials and clipping.
+
+The release v1.0.0 RTG-060 executable and the new build were run in WinUAE
+5.3.1 with a 50 MHz 68060, CPU and memory cycle-exact modes, JIT disabled, 16 MiB
+Fast RAM, 2 MiB Chip RAM, a 320x200 indexed screen at 50 Hz and exact Paula
+audio. Host sound was muted during the tests. The old executable was retained
+for the matched comparison. The new executable uses GCC 15.2 with `-O3` and LTO.
+
+| Workload | Release baseline | Optimized |
+| --- | ---: | ---: |
+| 600 PAL ticks, fresh flight images/s | 23.28 | 24.86 |
+| 1,000 PAL ticks, fresh flight images/s | 22.38 | 23.60 |
+| 1,000 ticks, complete flight steps | 796 | 796 |
+| 1,000 ticks, fresh flight images | 418 | 424 |
+| Deterministic core, every draw | 24.639 s | 23.692 s |
+| Mean drawn core step | 25.450 ms | 24.469 ms |
+| Deterministic core, interval eight | 18.477 s | 17.668 s |
+
+Fresh-image throughput improves by 6.8% in the 600-tick flight and 5.5% in
+the longer flight.
+Both flights retained matching final bitmap hashes and complete simulation
+step counts. With one draw every eight simulation steps, core time fell by 4.4%.
+The deterministic benchmark processes 1,200 simulation calls, 1,000 PAL ticks
+and 955 active flight steps. All-draw and interval-eight runs retain the same
+complete indexed-page hashes as their respective baseline runs:
+
+- Every draw: `73fb80c7404c3f8fc13ed8d11aeb146ed3c219474f479abfda38c0eed4c4ab40`
+- Interval eight: `b1c0c7809b2d7a1841d970629a029e330467336db5cd65bd5fa1eea7ecf1b39c`
+
+The benchmark now uses the same EClock conversion as the game and reports
+the raw frequency and tick count. The matched all-draw costs are 17,478,319
+and 16,806,621 ticks at 709,379 Hz. The earlier diagnostic conversion could
+report an incorrect elapsed duration on the target. Compiler experiments with
+`-O2` (27.267 seconds) and `-Os` (33.368 seconds) were slower, so `-O3` remains
+the production setting. There were zero heap or renderer bitplane violations.
+All 4,096 added wide-product cases, 1,040 varied-length copy/equality cases and
+512 ground/map transform cases passed on the 68060, along with the existing
+arithmetic and storage checks. All five GCC/LTO Amiga targets build successfully
+and complete their focused demo runs. The RTG-040, AGA-040 and AGA-060 each
+complete 96 flight steps in 300 PAL ticks, with identical final indexed bitmaps
+and zero heap or renderer bitplane violations.
+The generic 68020 RTG target also passes both kernel checks and completes a
+600-tick demo flight at 49.94 fresh images/s with 8 MiB Fast RAM, maximum CPU
+speed and JIT disabled. Its final bitmap matches the 68060 flight. The focused
+desktop arithmetic, model clipping, canvas span and 50/60 Hz enhanced-state
+checks pass. The cycle-exact measurements continue to fall below 30 or 50 fresh
+images/s on a 50 MHz 68060 in this flight workload.
+
+## Earlier measurements
+
 The [2026-10-29 matched before/after comparison](amiga-typed-comparison.md)
 measures about 22% less core CPU time after the typed reconstruction/current
 fixes, with matching update counts and indexed pages. It separates the 040's
 30 Hz display policy from CPU headroom and records scene/records/HUD timings.
 
-The [2026-10-28 typed-core qualification](amiga-qualification.md) is the current
-build/runtime/performance record. It recommends unprofiled GCC/LTO across all
+The [2026-10-28 typed-core qualification](amiga-qualification.md) records the
+earlier build/runtime/performance checks. It recommends unprofiled GCC/LTO across all
 five Amiga targets. The 040 RTG build measures 29.50 fresh frames/s; the 060
 RTG build measures 36.20/36.80 and AGA about 22–23, under the recorded WinUAE
 configurations. The 060's 50/60 Hz targets remain unmet. See

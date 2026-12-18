@@ -20,9 +20,12 @@ and share `fa18.adf` and `saves`:
 
 The [typed-core Amiga qualification](docs/amiga-qualification.md) records all
 five targets with both compilers, complete demo and mission-entry checks, and
-current performance. Use unprofiled GCC/LTO for the measured builds: WinUAE
+earlier performance. Use unprofiled GCC/LTO for the measured builds: WinUAE
 gives about 29.5 fresh frames/s on RTG-040, 36–37 on RTG-060 and 22–23 on AGA.
 These historical results reflect older binaries and configurations.
+The [December 2026 native assembly optimization](docs/amiga-performance.md)
+improves sustained flight rendering from 22.38 to 23.60 fresh frames/s in the
+matched cycle-exact 50 MHz 68060 test.
 Physical accelerator throughput depends on the machine and scene.
 Fog is off by default.
 
