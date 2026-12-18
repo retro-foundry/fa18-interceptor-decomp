@@ -111,14 +111,10 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
        entry->origin[0]==origin[0] && entry->origin[1]==origin[1] && entry->origin[2]==origin[2] &&
        record_transform_equal(entry->matrices,bound,9) && record_transform_equal(entry->matrices+18,view,9) &&
        record_transform_equal(entry->input,source,3u*count)) {
-        /* Preserve local-cache then projected-workspace writes for each
-         * point; suffixes outside these original prefixes stay untouched. */
-        for(unsigned i=0;i<count;++i) {
-            if(i<local_count)for(unsigned k=0;k<3;++k)
-                native_storage_store16(local+6*i+2*k,native_storage_load16(entry->local+6*i+2*k));
-            if(i<(unsigned)visible)for(unsigned k=0;k<3;++k)
-                native_storage_store16(shown+6*i+2*k,native_storage_load16(entry->shown+6*i+2*k));
-        }
+        /* The range checks above prove these destinations independent.
+         * Copy the two retained prefixes in bulk, preserving their suffixes. */
+        record_transform_copy(local,entry->local,3u*local_count);
+        record_transform_copy(shown,entry->shown,3u*(unsigned)visible);
         return 1;
     }
     entry->valid=0;entry->count=count;entry->visible=(unsigned)visible;entry->local_count=local_count;

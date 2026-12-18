@@ -86,7 +86,7 @@ extern int native_exact_raster;
 static int terrain_polygon(void *context,int16_t origin) {
     SceneDraw *draw=context;
     (void)origin;
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     /* UPDATE_DISPLAY_PLANES initialized these material rows before UPDATE_MAP. */
     if(draw->canvas)native_terrain_polygon_prepared(draw->terrain);else
 #endif

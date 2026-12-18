@@ -40,7 +40,7 @@ static void plane_lanes(uint8_t *dest, uint32_t cover, uint32_t ink) {
 }
 
 void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int draw) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
 #endif
     const uint8_t *row = glyph;
@@ -54,7 +54,7 @@ void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int d
 }
 
 void plot_glyph3(const uint8_t *glyph, uint8_t *dest, int shift, int rows, GlyphMode mode) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(!coverage && native_chunky_glyph3(glyph,dest,shift,rows,mode==GLYPH_CLEAR,mode==GLYPH_INVERSE)) return;
 #endif
     const uint32_t cell = 0xE0000000u >> shift;
