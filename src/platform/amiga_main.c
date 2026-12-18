@@ -46,6 +46,7 @@ typedef struct {
     int flight_active;
     NativeCounter profile_window_start,profile_previous_image,profile_max_gap;
     unsigned profile_window_images,profile_min_images,profile_windows;
+    unsigned profile_min_tick,profile_max_gap_tick;
     int profile_has_image;
     FA18FixedStep audio_step;
     NativeCounter audio_due,simulation_us;
@@ -104,8 +105,10 @@ static uint32_t microseconds(uint32_t ticks) {
 }
 static void profile_complete_windows(NativeCounter now) {
     while(native_counter_reached(now,app.profile_window_start+app.clock.frequency)) {
-        if(!app.profile_windows || app.profile_window_images<app.profile_min_images)
+        if(!app.profile_windows || app.profile_window_images<app.profile_min_images) {
             app.profile_min_images=app.profile_window_images;
+            app.profile_min_tick=app.game->ticks;
+        }
         ++app.profile_windows;
         app.profile_window_images=0;
         app.profile_window_start+=app.clock.frequency;
@@ -116,7 +119,10 @@ static void profile_world_image(NativeCounter now) {
     ++app.profile_window_images;
     if(app.profile_has_image) {
         const NativeCounter gap=now-app.profile_previous_image;
-        if(gap>app.profile_max_gap)app.profile_max_gap=gap;
+        if(gap>app.profile_max_gap) {
+            app.profile_max_gap=gap;
+            app.profile_max_gap_tick=app.game->ticks;
+        }
     }
     app.profile_previous_image=now;
     app.profile_has_image=1;
@@ -472,8 +478,9 @@ done:
         log_message("Active flight: %lu us; %u complete world draws; %u world images transferred; %u.%02u full world images/s\n",
             (unsigned long)microseconds(app.flight_elapsed),app.flight_worlds,app.world_images,fps100/100,fps100%100);
         if(app.profile_windows)
-            log_message("Flight lows: %u fresh images in the slowest complete second; %lu us longest fresh-image gap; %u complete seconds\n",
-                app.profile_min_images,(unsigned long)microseconds(app.profile_max_gap),app.profile_windows);
+            log_message("Flight lows: %u fresh images in the slowest complete second (PAL tick %u); %lu us longest fresh-image gap (PAL tick %u); %u complete seconds\n",
+                app.profile_min_images,app.profile_min_tick,(unsigned long)microseconds(app.profile_max_gap),
+                app.profile_max_gap_tick,app.profile_windows);
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

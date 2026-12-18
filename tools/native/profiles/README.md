@@ -3,9 +3,9 @@
 ## Current 68060 feedback
 
 `rtg060-demo-arcs.json.gz` contains checked GCC 15.2.0 branch counts for 183
-source units from the December 2026 RTG-060 build with the corrected missile
-impact and smoke rendering. It records 1,000 PAL ticks,
-955 physics steps and 965 world draws. The reference and trainer finish with
+source units from the December 2026 RTG-060 build with dirty cockpit rendering.
+Its assisted demo workload covers the cockpit-heavy scenes over 3,500 PAL
+ticks, 3,955 physics steps and 3,965 world draws. The reference and trainer finish with
 identical indexed pages. Their complete 1 MiB state dumps differ at 948
 relocated address words, each of which points to the same offset in the
 corresponding native memory bank. All other state bytes match.
@@ -17,13 +17,14 @@ python scripts/build_amiga_rtg.py --cpu 68060 --vbcc-root <vbcc> --gcc-root <gcc
 ```
 
 For fresh training, first build the same target without `--gcc-profile`, then
-run `scripts/train_amiga_gcc.py build --cpu 68060` with the selected compiler
-roots, object cache and a fresh output directory. Supply state-dump paths to
-the benchmark and trainer after their regular arguments:
+run `scripts/train_amiga_gcc.py build --cpu 68060 --pal-ticks 3500 --assist-demo`
+with the selected compiler roots, object cache and a fresh output directory.
+Supply state-dump paths and matching workload arguments to the benchmark and
+trainer:
 
 ```text
-FA18:FA18-RTG-060-Bench-1.0.0 FA18:fa18.adf FA18PROF:reference-save 1 FA18PROF:reference.state >FA18PROF:reference.log
-FA18PROF:FA18-RTG-060-ProfileTrain FA18:fa18.adf FA18PROF:training-save 1 FA18PROF:training.raw FA18PROF:training.state >FA18PROF:training.log
+FA18:FA18-RTG-060-Bench-1.0.0 FA18:fa18.adf FA18PROF:reference-save 1 FA18PROF:reference.state 3500 1 >FA18PROF:reference.log
+FA18PROF:FA18-RTG-060-ProfileTrain FA18:fa18.adf FA18PROF:training-save 1 FA18PROF:training.raw FA18PROF:training.state 3500 1 >FA18PROF:training.log
 ```
 
 Add `--reference-state` and `--training-state` to the import command below.

@@ -21,6 +21,19 @@ and complete state match after 948 address relocations. The focused 68060
 indexed check passes all 64,000 component addresses, 65,535 nonempty masks,
 512 line walks and 512 dirty colour-glyph cases.
 
+The refreshed 3,500-tick target feedback has SHA-256
+`00be2064011fa16a682c6f00dd0bc5b70a012d73f4a27427a18e340a878d3e00`.
+The optimized all-draw workload takes 81.701 seconds with the same
+complete state and indexed pages. The target arithmetic, storage and RTG
+pixel-readback checks also pass.
+The matched 50 MHz cycle-exact, Paula-active flight retains 45.59 fresh
+images/s over 1,000 PAL ticks and improves from 26.62 to 30.78 over 4,660
+ticks. The longer flight retains all 4,456 simulation steps and the previous
+missile-impact bitmap. Its slowest complete second contains 15 images
+(PAL tick 3864), and its longest fresh-image gap is 133.481 ms
+(PAL tick 4324). At a 60 Hz service cadence the first 1,000 ticks measure
+36.92 fresh images/s with all 955 simulation steps.
+
 ## Missile impacts and smoke, 2026-12-18
 
 The corrected effect renderer fills unfogged smoke circles through contiguous
