@@ -182,7 +182,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
                                 (uint32_t)accumulated[i]);
     level_flags = level->flags;
     linked = placement_model_descriptor(level->descriptor);
-    if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
+    if (!(level_flags & 0x50u) && (int32_t)native_address((uint32_t)(uintptr_t)linked->data) > 0) {
         const uint8_t *data = linked->data;
         const int16_t offset = model_header_selector(data);
         if (offset != -1 &&

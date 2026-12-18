@@ -101,7 +101,8 @@ static void model_headers(void) {
     }
 }
 static void level_descriptors(void) {
-    uint8_t model[16]={0};
+    uint8_t *model=native_game_image.workspace_bytes;
+    memset(model,0,16);
     *(GameWord *)model=(int16_t)0x8000;
     model[7]=0x10;
     native_game_image.model_descriptors[20]=(ModelDescriptor){.data=model};
