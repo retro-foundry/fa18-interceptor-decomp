@@ -145,6 +145,9 @@ def equivalent_state_dumps(reference, training, logs):
 
 def build(args):
     output = args.output.resolve()
+    if not 1 <= args.pal_ticks <= 15000:
+        raise ValueError('Training PAL ticks must be 1..15000')
+    workload = {'pal': args.pal_ticks, 'assisted': int(args.assist_demo)}
     if output.exists():
         raise ValueError(f'Training output already exists: {output}; select a fresh directory')
     cache = (args.object_dir or ROOT / f'build/amiga-rtg{args.cpu[-3:]}-gcc-obj').resolve()
@@ -206,9 +209,11 @@ def build(args):
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         units = list(pool.map(instrument, enumerate(gnu)))
     headers = {p.relative_to(ROOT).as_posix(): source_hash(p) for p in sorted((ROOT/'src').rglob('*.h'))}
-    identifier = hashlib.sha256(json.dumps({'units': units, 'headers': headers, 'flags': base_flags}, sort_keys=True).encode()).hexdigest()
+    identifier = hashlib.sha256(json.dumps({'units': units, 'headers': headers, 'flags': base_flags,
+                                            'workload': workload}, sort_keys=True).encode()).hexdigest()
     metadata = {'schema': 1, 'identifier': identifier, 'gcc_version': gcc.version,
-                'semantic_flags': semantic_flags(base_flags), 'headers': headers, 'units': units}
+                'semantic_flags': semantic_flags(base_flags), 'headers': headers, 'units': units,
+                'workload': workload}
     (output/'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
 
     suffix = '.exe' if os.name == 'nt' else ''
@@ -230,7 +235,7 @@ def build(args):
         raise ValueError('Benchmark entry changed; review the training hook')
     bench = ('void fa18_profile_dump(const char *);\nstatic const char *fa18_profile_output;\n' + bench.replace(
         unlock, unlock+'\n    if(result==0)fa18_profile_dump(fa18_profile_output);').replace(
-        main, 'int main(int argc,char **argv) {if(argc!=5 && argc!=6){puts("ProfileTrain ADF SAVE-DIR INTERVAL OUTPUT [STATE-DUMP]");return 20;}fa18_profile_output=argv[4];if(argc==6)argv[4]=argv[5];return native_amiga_fast_main(benchmark_main,argc-1,argv);}'))
+        main, 'int main(int argc,char **argv) {if(argc<5 || argc>8){puts("ProfileTrain ADF SAVE-DIR INTERVAL OUTPUT [STATE-DUMP [PAL-TICKS [ASSISTED]]]");return 20;}fa18_profile_output=argv[4];for(int i=4;i<argc-1;++i)argv[i]=argv[i+1];return native_amiga_fast_main(benchmark_main,argc-1,argv);}'))
     entry = output/'entry.c'
     entry.write_text(bench)
     entry_obj = compile_vbcc(entry, 'entry')
@@ -259,6 +264,7 @@ def build(args):
 
 def import_capture(args):
     metadata = json.loads(args.metadata.read_text())
+    workload = metadata.get('workload', {'pal': 1000, 'assisted': 0})
     with args.raw.open('rb') as stream:
         raw = stream.read(512 * 1024 * 1024 + 1)
     counts = read_dump(raw, metadata)
@@ -270,7 +276,7 @@ def import_capture(args):
         if len(lines) != 1:
             raise ValueError(f'Expected one complete benchmark result: {path}')
         values = dict(re.findall(r'(\w+)=([^\s]+)', lines[0]))
-        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': '1000', 'violations': '0', 'planes': '0'}.items()) or any(int(values.get(k, '0')) <= 0 for k in ('physics', 'worlds')):
+        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': str(workload['pal']), 'violations': '0', 'planes': '0'}.items()) or values.get('assisted', '0') != str(workload['assisted']) or any(int(values.get(k, '0')) <= 0 for k in ('physics', 'worlds')):
             raise ValueError(f'Training/reference workload did not complete correctly: {path}')
         logs.append(values)
     if any(logs[0][k] != logs[1][k] for k in ['physics', 'worlds', 'pixels']):
@@ -300,7 +306,8 @@ def import_capture(args):
             'target': 'm68k-amiga-elf', 'semantic_flags': metadata['semantic_flags'],
             'headers': metadata['headers'], 'units': units,
             'training': {'identifier': metadata['identifier'], 'raw_sha256': hashlib.sha256(raw).hexdigest(),
-                         'pal_services': 1000, 'worlds': int(logs[0]['worlds']), 'physics': int(logs[0]['physics']),
+                         'pal_services': workload['pal'], 'assisted': workload['assisted'],
+                         'worlds': int(logs[0]['worlds']), 'physics': int(logs[0]['physics']),
                          'ram_sha256': ram_hash, 'relocated_words': relocated, 'pages_sha256': logs[0]['pixels'],
                          'scope': 'Complete base demo with full drawing; counter collection only, not FPS.'}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -318,6 +325,8 @@ def main():
     make.add_argument('--object-dir', type=Path)
     make.add_argument('--output', type=Path, default=ROOT/'build/amiga-gcc-profile-training')
     make.add_argument('--jobs', type=int, default=4)
+    make.add_argument('--pal-ticks', type=int, default=1000)
+    make.add_argument('--assist-demo', action='store_true')
     collect = commands.add_parser('import')
     for option in ['metadata', 'raw', 'reference-log', 'training-log', 'output']:
         collect.add_argument('--'+option, type=Path, required=True)

@@ -5,6 +5,7 @@
 #include "render/widescreen.h"
 #include "game/clock.h"
 #include "game/image_pointers.h"
+#include "flight/demo_corrections.h"
 #include "assets/sha256.h"
 #include "math/integer.h"
 #include "platform/runtime_memory.h"
@@ -22,9 +23,19 @@ static uint32_t microseconds(uint32_t ticks,const NativeAmigaClock *clock) {
     return seconds*1000000u+((remainder*clock->us_per_tick_q12)>>12);
 }
 static int benchmark_main(int argc,char **argv) {
-    if(argc!=4 && argc!=5) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8) [STATE-DUMP]");return 20;}
+    if(argc<4 || argc>7) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8) [STATE-DUMP [PAL-TICKS [ASSISTED]]]");return 20;}
     char *end;unsigned interval=(unsigned)strtoul(argv[3],&end,10);
     if(!*argv[3] || *end || (interval!=1 && interval!=8)) return 20;
+    unsigned pal_ticks=1000,assisted=0;
+    if(argc>=6) {
+        pal_ticks=(unsigned)strtoul(argv[5],&end,10);
+        if(!*argv[5] || *end || !pal_ticks || pal_ticks>15000u)return 20;
+    }
+    if(argc==7) {
+        if(strcmp(argv[6],"0") && strcmp(argv[6],"1"))return 20;
+        assisted=argv[6][0]=='1';
+    }
+    NativeDemoCorrections corrections={0};
     int opened=0,attached=0,result=20;
     NativeFrontend *g=AllocVec(sizeof *g,MEMF_FAST|MEMF_CLEAR);
     NativeChunky *o=AllocVec(sizeof *o,MEMF_FAST|MEMF_CLEAR);
@@ -35,11 +46,13 @@ static int benchmark_main(int argc,char **argv) {
     if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {puts(error);goto done;}
     opened=1;
     native_chunky_attach(g,o,w,g);attached=1;o->defer_publication=1;g->flight_cadence.enabled=1;
+    if(assisted)g->demo_corrections=&corrections;
     native_simulation_time_init(&g->simulation_time,60);native_frontend_start_demo(g);
     native_clock_set_source(clock_read,NULL);amiga_runtime_memory_lock(1);
     unsigned phase=0,time_phase=0;uint32_t simulation_us=0,cost=0,max=0,draw_cost=0,skip_cost=0;
     unsigned draws=0,skips=0;
-    for(unsigned step=0;step<1200;++step) {
+    const unsigned services=(pal_ticks*6u+4u)/5u;
+    for(unsigned step=0;step<services;++step) {
         uint32_t delta=16666u;time_phase+=40u;
         if(time_phase>=60u) {time_phase-=60u;++delta;}
         simulation_us+=delta;simulation_time.microseconds+=delta;
@@ -62,7 +75,7 @@ static int benchmark_main(int argc,char **argv) {
      * low buffers, or omit half of the game state from the retained result. */
     memcpy(snapshot,g->storage.buffers,0x80000u);memcpy(snapshot+0x80000u,g->storage.source,0x80000u);
     char ram[65],normalized[65],pixels[65];amiga_sha256_hex(snapshot,0x100000u,ram);
-    if(argc==5) {
+    if(argc>=5) {
         const uint32_t bases[]={ (uint32_t)(uintptr_t)g->storage.buffers,(uint32_t)(uintptr_t)g->storage.source };
         FILE *state=fopen(argv[4],"wb");
         if(!state)goto done;
@@ -74,16 +87,16 @@ static int benchmark_main(int argc,char **argv) {
     native_image_pointers_to_original(snapshot+0x80000u,0,0x80000u);
     amiga_sha256_hex(snapshot,0x100000u,normalized);
     amiga_sha256_hex(o->pages,sizeof o->pages,pixels);
-    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu eclock_hz=%lu cost_ticks=%lu ram=%s normalized_ram=%s pixels=%s violations=%lu planes=%u\n",
+    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu eclock_hz=%lu cost_ticks=%lu ram=%s normalized_ram=%s pixels=%s violations=%lu planes=%u assisted=%u\n",
         g->fog_enabled,interval,g->ticks,g->simulation_time.steps,o->worlds,
         (unsigned long)microseconds(cost,&clock),
         (unsigned long)(draws?microseconds(draw_cost,&clock)/draws:0),
         (unsigned long)(skips?microseconds(skip_cost,&clock)/skips:0),
         (unsigned long)microseconds(max,&clock),(unsigned long)clock.frequency,(unsigned long)cost,ram,normalized,pixels,
-        (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);
+        (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses,assisted);
     /* Startup now follows the reconstructed frontend. Report its active-step
      * count rather than asserting the previous frontend's 752-step delay. */
-    result=g->ticks==1000 && g->simulation_time.steps && draws &&
+    result=g->ticks==pal_ticks && g->simulation_time.steps && draws &&
         !amiga_runtime_memory_violations() && !o->plane_accesses?0:20;
 done:
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
