@@ -40,6 +40,23 @@ state, with 948 relocated pointer words. The arithmetic and indexed checks
 pass. The new checked 183-unit GCC feedback has SHA-256
 `45ed3ae024a158b242eb6d38ce4820cb66cc414bbae7639b98dc811aeb6c1bf0`.
 
+With that feedback, the all-draw benchmark takes 77.139 s versus 81.830 s
+previously, with the same complete state and indexed pages. The focused
+indexed, storage and RTG pixel-readback checks pass on the target.
+
+In the matched ordinary-Paula, non-JIT 50 MHz 68060 flights, the first 1,000
+PAL ticks at 60 Hz improve from 36.97 to 41.80 fresh world images/s. The
+slowest complete second improves from 26 to 30 images and the longest
+fresh-image gap falls from 109.824 to 41.358 ms. The 4,660-tick 50 Hz flight
+improves from 31.32 to 35.70 fresh images/s with the same 4,456 complete
+simulation steps and identical missile-impact bitmap and record. The
+slowest complete second remains at 15 images (PAL tick 3973), while the
+longest gap falls from 129.183 to 69.503 ms (PAL tick 3803).
+The 600-tick 50 Hz check with 8 MiB Fast RAM completes with 49.51 fresh
+images/s, a slowest complete second of 47, and 562,520 free Fast bytes.
+It retains all 396 simulation steps and the previous bitmap without heap
+violations.
+
 ## Cockpit-heavy flight and dirty indexed rendering, 2026-12-18
 
 The first 1,000 PAL ticks include relatively little cockpit work. A longer
