@@ -514,12 +514,14 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
 #ifndef FA18_AMIGA
     if(!presented && game->presentation) native_text_coverage_begin(&game->presentation->hud_text,1);
 #endif
+    if(!presented)native_chunky_begin_hud(game->chunky);
     game->completed_input_return=native_hud_draw(saved_tick);
     if(presented) native_simulation_time_bind(hud_time);
     if(game->chunky && presented) native_game_image.redraw_first = (uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode);
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
+    if(!presented)native_chunky_end_hud(game->chunky);
     /* C2B3C2 normally follows the live timer/counter owner. Isolated images
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);

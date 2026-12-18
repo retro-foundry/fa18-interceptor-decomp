@@ -141,6 +141,40 @@ static inline uint32_t native_quotient32(uint32_t n,uint32_t d,uint32_t *remaind
 #endif
     const uint32_t q=n/d;*remainder=n-q*d;return q;
 }
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && (defined(FA18_AMIGA_RTG060) || defined(FA18_AMIGA_AGA060))
+/* Normalized base-65536 long division. The leading divisor limb is at
+ * least 32768, so each estimated quotient digit needs at most two
+ * corrections. The 060 never executes an unimplemented wide divide. */
+static inline uint32_t native_divide_digit(uint32_t upper,uint32_t next,
+    uint32_t divisor_high,uint32_t divisor_low) {
+    uint32_t quotient=upper/divisor_high;
+    uint32_t remainder=upper-quotient*divisor_high;
+    while(quotient>=65536u || quotient*divisor_low>(remainder<<16)+next) {
+        --quotient;remainder+=divisor_high;
+        if(remainder>=65536u)break;
+    }
+    return quotient;
+}
+static __attribute__((noinline)) uint32_t native_muldiv64_060(uint32_t a,uint32_t b,uint32_t d,uint32_t *remainder) {
+    if(!d)abort();
+    const uint32_t p0=(a&65535u)*(b&65535u);
+    const uint32_t p1=(a>>16)*(b&65535u),p2=(a&65535u)*(b>>16);
+    const uint32_t middle=(p0>>16)+(p1&65535u)+(p2&65535u);
+    const uint32_t low=(p0&65535u)|(middle<<16);
+    uint32_t high=(a>>16)*(b>>16)+(p1>>16)+(p2>>16)+(middle>>16);
+    /* A discarded high quotient contributes a multiple of 2^32. */
+    if(high>=d)high%=d;
+    const unsigned shift=(unsigned)__builtin_clz(d);
+    const uint32_t divisor=d<<shift,divisor_high=divisor>>16,divisor_low=divisor&65535u;
+    const uint32_t upper=shift?(high<<shift)|(low>>(32u-shift)):high;
+    const uint32_t lower=low<<shift,limb1=lower>>16,limb0=lower&65535u;
+    const uint32_t q1=native_divide_digit(upper,limb1,divisor_high,divisor_low);
+    const uint32_t partial=(upper<<16)+limb1-q1*divisor;
+    const uint32_t q0=native_divide_digit(partial,limb0,divisor_high,divisor_low);
+    *remainder=((partial<<16)+limb0-q0*divisor)>>shift;
+    return (q1<<16)|q0;
+}
+#endif
 static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t *remainder) {
     if((a|b)<=65535u) {
         return native_quotient32(a*b,d,remainder);
@@ -156,6 +190,9 @@ static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t
             return native_quotient32(low+(cross<<16),d,remainder);
         }
     }
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && (defined(FA18_AMIGA_RTG060) || defined(FA18_AMIGA_AGA060))
+    return native_muldiv64_060(a,b,d,remainder);
+#else
     uint32_t part;
     const uint32_t whole=native_quotient32(a,d,&part);
     uint32_t quotient=0,r=0;
@@ -191,5 +228,6 @@ static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t
     }
 #endif
     *remainder=r;return integral+quotient;
+#endif
 }
 #endif

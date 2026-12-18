@@ -105,6 +105,23 @@ static int source_overlaps_image(const void *pointer,size_t bytes) {
     return address<active->end_components &&
         (address>=active->first_component || bytes>active->first_component-address);
 }
+enum { HUD_WORLD_ROWS=128 };
+static inline int hidden_hud_span(unsigned page,unsigned offset,unsigned bytes) {
+    return active->hud_skip_page==page+1 && offset<40u*HUD_WORLD_ROWS &&
+        bytes<=40u*HUD_WORLD_ROWS-offset;
+}
+void native_chunky_begin_hud(NativeChunky *o) {
+    if(!o)return;
+    o->hud_skip_page=0;
+    /* The stable cockpit's next fresh scene overwrites these rows. Never
+     * suppress persistent panel cells or a changing cockpit viewport. */
+    if(o->live && o->presented && o->canvas->raster_suppressed &&
+       native_canvas_height(o->canvas)>=145 && !native_game_image.context_select &&
+       !native_game_image.redraw_keep_state && !native_game_image.redraw_state_word &&
+       !native_game_image.redraw_first)
+        o->hud_skip_page=1u+native_game_image.draw_page;
+}
+void native_chunky_end_hud(NativeChunky *o) {if(o)o->hud_skip_page=0;}
 int native_chunky_screen_range(const void *pointer,size_t bytes) {
     const uint32_t address=screen_offset(pointer);
     if(!active || !bytes) return 0;
@@ -173,6 +190,7 @@ int native_chunky_mask_rows(uint8_t *dest,const uint8_t *mask,const uint8_t *pat
     const int row=(int)(rows-1)*dest_row,word=(int)(words-1)*word_step;
     const int low=(row<0?row:0)+(word<0?word:0),high=(row>0?row:0)+(word>0?word:0)+2;
     if((int)offset+low<0 || (int)offset+high>8000) return 0;
+    if(hidden_hud_span(page,(unsigned)((int)offset+low),(unsigned)(high-low)))return 1;
     const unsigned plane=component==8?3:component==4?2:component==2?1:0;
     const uint32_t *bits=spread_four[plane];
     NativeChunky *o=active;unsigned changed=0,writes=0;
@@ -201,6 +219,7 @@ int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned 
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
     if(active->semantic_only) return 1;
+    if(hidden_hud_span(page,offset,bytes))return 1;
     int changed=0;
     const unsigned plane=component==8?3:component==4?2:component==2?1:0;
     const uint32_t *bits=spread_four[plane];
@@ -229,6 +248,7 @@ int native_chunky_glyph3(const uint8_t *glyph,uint8_t *dest,int shift,int rows,i
         source=glyph;
     }
     if(active->semantic_only) return 1;
+    if(hidden_hud_span(page,offset,(unsigned)(rows-1)*40+4))return 1;
     uint8_t *material=active->materials[page]+8*offset+shift;
     uint8_t *pixels=active->pages[page]+8*offset+shift;
     unsigned changes=0;
@@ -269,6 +289,7 @@ int native_chunky_glyph8(const uint8_t *glyph,uint8_t *dest,int shift,int rows,i
     if(source_overlaps_image(glyph,(unsigned)rows)) return 0;
     const uint8_t *source=glyph;
     if(active->semantic_only) return 1;
+    if(hidden_hud_span(page,offset,(unsigned)(rows-1)*40+4))return 1;
     uint8_t *material=active->materials[page]+8*offset+shift;
     uint8_t *pixels=active->pages[page]+8*offset+shift;
     const uint32_t *bits=spread_four[(component>>1)-(component>>3)];
@@ -301,6 +322,7 @@ int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations
     for(unsigned c=1;c<4;++c)
         if(screen_offset(destinations[c])!=active->components[page][c]+offset)return 0;
     if(active->semantic_only)return 1;
+    if(hidden_hud_span(page,offset,(unsigned)(rows-1)*40+4))return 1;
     uint8_t *material=active->materials[page]+8*offset+shift;
     uint8_t *pixels=active->pages[page]+8*offset+shift;
     const uint32_t ink=0x01010101u*(colour&15u);
@@ -450,6 +472,7 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
     if(line->x_major && (line->con1&0x40u) && line->error<0 && !line->step_minor) {
         const int low=first+(direction<0?-(int)(dots-1):0);
         if(low<0 || (unsigned)low>NATIVE_CHUNKY_BYTES-dots) return 0;
+        if(active->hud_skip_page==page+1 && (unsigned)low+dots<=320u*HUD_WORLD_ROWS)return 1;
         uint8_t *m=active->materials[page]+low,*p=active->pages[page]+low;
         unsigned remaining=dots,changes=0;
         const uint32_t mask=0x01010101u*enabled,ink=0x01010101u*(colour&enabled);
@@ -470,7 +493,8 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
     const int axis=line->x_major?direction:320,both=320+direction;
     int low=first+(direction<0?-(int)(dots-1):0);
     unsigned high=(unsigned)first+(dots-1)*(320u+(direction>0?1u:0u));
-    if(low<0 || high>=NATIVE_CHUNKY_BYTES) {
+    if(low<0 || high>=NATIVE_CHUNKY_BYTES ||
+       (active->hud_skip_page==page+1 && high>=320u*HUD_WORLD_ROWS)) {
         /* Ordinary setup_line has a bounded signed error and advances the
          * minor coordinate at most 'minor' times during all major steps.
          * This tighter bound avoids a complete validation walk for long
@@ -497,6 +521,7 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
             }
         }
     }
+    if(active->hud_skip_page==page+1 && low>=0 && high<320u*HUD_WORLD_ROWS)return 1;
     uint8_t *m=active->materials[page]+first,*p=active->pages[page]+first;
     const uint8_t keep=(uint8_t)~enabled,ink=(uint8_t)(colour&enabled);
     unsigned changes=0;
@@ -618,6 +643,7 @@ int native_chunky_points(uint8_t *const planes[4],uint16_t mask,unsigned rows,un
     for(unsigned c=1;c<4;++c) if(screen_offset(planes[c])!=active->components[page][c]+offset) return 0;
     enabled&=15u;
     if(active->semantic_only || !enabled || !mask) return 1;
+    if(hidden_hud_span(page,offset,(rows-1)*40+2))return 1;
     /* Locate only the covered bits; ordinary marks touch one or two pixels. */
 #if !defined(__GNUC__) || !defined(__m68k__)
     static const uint8_t first_bit[16]={0,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0};

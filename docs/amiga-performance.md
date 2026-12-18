@@ -34,6 +34,32 @@ missile-impact bitmap. Its slowest complete second contains 15 images
 (PAL tick 4324). At a 60 Hz service cadence the first 1,000 ticks measure
 36.92 fresh images/s with all 955 simulation steps.
 
+Timer reply polling now checks the dedicated port before entering Exec. The
+matched longer flight improves to 30.93 fresh images/s, and the shorter 60 Hz
+flight to 37.30. During suppressed world draws, the stable cockpit can also
+omit HUD raster operations wholly inside the first 128 rows, which the next
+fresh world repaints. The persistent panel and cockpit transitions retain
+their existing update paths. The 68060 wide raster-product path uses two
+normalized 16-bit quotient digits, avoiding the bit-serial wide division.
+
+The 3,500-tick interval-eight benchmark takes 59.357 seconds compared with
+60.630 before these changes. Both runs retain 3,955 simulation steps,
+505 world draws and equivalent complete game state. Discarded HUD pixels
+can differ between rasterizations. The all-draw reference retains identical
+indexed pages and complete state. The new checked 183-unit GCC feedback
+has SHA-256 `daf64ba707e77a96073e1ed8cb169fe681a84b5bc7d5d548b9e4c743f1e97c49`.
+The optimized all-draw workload takes 81.830 seconds, compared with 81.701
+previously. The arithmetic, indexed, storage and RTG readback checks pass.
+
+On the same 50 MHz cycle-exact 68060 the longer 50 Hz flight now produces
+31.32 fresh images/s with all 4,456 simulation steps, the same missile-impact
+bitmap and the same impact record. The slowest complete second still has 15
+fresh images (PAL tick 3901), with a longest gap of 129.183 ms (PAL tick 3511).
+The early 60 Hz workload produces 36.97 fresh images/s, slightly below the
+timer-only result of 37.30, with the same 955 simulation steps and bitmap.
+The same executable also completes the 600-tick check with 8 MiB Fast RAM,
+retaining 581,904 free Fast bytes and reporting no heap violations.
+
 ## Missile impacts and smoke, 2026-12-18
 
 The corrected effect renderer fills unfogged smoke circles through contiguous

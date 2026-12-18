@@ -25,6 +25,7 @@ typedef struct NativeChunky {
     int published_valid;
     uint16_t canonical_last_row;
     int semantic_only,presented,live,defer_publication;
+    unsigned hud_skip_page;
 } NativeChunky;
 void native_chunky_attach(struct NativeFrontend *game,NativeChunky *output,struct NativeWidescreen *canvas,
     const struct NativeFrontend *layout);
@@ -56,6 +57,10 @@ void native_chunky_clear(void);
 void native_chunky_publish(struct NativeFrontend *game);
 void native_chunky_changed(NativeChunky *output,unsigned page);
 void native_chunky_world_target(struct NativeFrontend *game);
+/* A discarded world does not need its overlaid HUD repainted. Persistent
+ * cockpit artwork and instruments retain their normal update path. */
+void native_chunky_begin_hud(NativeChunky *output);
+void native_chunky_end_hud(NativeChunky *output);
 int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,unsigned words,unsigned rows,int stride);
 /* C309B6/C30EAA's four unshifted $0FCE planes, composed together. Returns
  * zero when these addresses are not one owned indexed page. */
