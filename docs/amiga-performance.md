@@ -1,5 +1,36 @@
 # RTG performance checks
 
+## Word-wide complex terrain coverage, 2026-12-18
+
+Complex map rows use ten aligned coverage longs. Repeated spans merge their
+whole words directly, and a complete covered rectangle no longer requires a
+new edge scan even when its rows have multiple disjoint intervals. At
+publication the native 68k loop expands each coverage byte into two indexed
+longwords and writes both scene owners together. Background transitions,
+unusual destination alignment and single-owner synchronization retain their
+exact pixel rules.
+
+The storage oracle exercises all 256 coverage bytes with single and dual
+owners, all background transition phases, odd destination alignment and
+cross-word spans. Both complete fixed flights retain the source state and
+indexed pages (956 equivalent relocated words). The all-draw time falls
+from 118.033 to 111.169 seconds, its mean from 22.022 to 20.741 ms, and its
+maximum from 52.724 to 41.803 ms. The interval-eight run takes 61.697
+seconds versus 62.548 seconds, with a maximum of 40.788 ms.
+
+The matched actual 60 Hz flight transfers 3,325 fresh images at 35.13 FPS
+and completes all 5,347 simulation steps with the same final bitmap. The
+slowest second rises from 16 to 19 fresh images, and the longest gap falls
+from 77.595 to 70.391 ms. These are unprofiled builds. The previous checked
+feedback build remains faster on average at 37.93 FPS.
+
+The preceding message-cell and compact-row iteration also completes the
+matched 3,500-PAL-tick HUD diagnostics with exact source state and pages.
+The sampled HUD means for ticks 2,000 through 3,499 are 2.024, 2.010 and
+2.528 ms in three 500-tick intervals, and 1.404, 1.372 and 1.901 ms in the
+interval-eight workload. The full and interval-eight cores take 74.644 and
+41.691 seconds respectively.
+
 ## Indexed message cells and compact map row coverage, 2026-12-18
 
 The ordinary and whole-word-panned message line publishes its three colour

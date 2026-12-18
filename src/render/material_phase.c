@@ -19,7 +19,7 @@ static struct {
     Background bg[400];
     _Alignas(4) uint32_t rows[200];
     Coverage second[200];
-    uint8_t bits[200][40];
+    _Alignas(4) uint32_t bits[200][10];
 } phase;
 /* floor(at/320), exact for every uint16_t address, without target division. */
 static const uint8_t row_of_64[1024]={
@@ -105,15 +105,18 @@ int native_material_background(uint8_t *pixels,unsigned count,unsigned colour) {
     }
     phase.bg_end=at+count;return 1;
 }
-static void mask_span(uint8_t *mask,unsigned first,unsigned last) {
+/* Pixel zero is the most significant bit of the first long. Keep complete
+ * spans in native aligned words; complex rows are frequently covered again
+ * by adjacent map packets. */
+static inline void mask_span(uint32_t *mask,unsigned first,unsigned last) {
     if(first>=last)return;
-    const unsigned start=first>>3,end=(last-1)>>3;
-    const uint8_t leading=(uint8_t)(255u<<(first&7u));
-    const uint8_t trailing=(uint8_t)(255u>>(7u-((last-1)&7u)));
+    const unsigned start=first>>5,end=(last-1)>>5;
+    const uint32_t leading=UINT32_MAX>>(first&31u);
+    const uint32_t trailing=UINT32_MAX<<(31u-((last-1)&31u));
     if(start==end)mask[start]|=leading&trailing;
     else {
         mask[start]|=leading;mask[end]|=trailing;
-        if(end>start+1)memset(mask+start+1,255,end-start-1);
+        for(unsigned word=start+1;word<end;++word)mask[word]=UINT32_MAX;
     }
 }
 int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height) {
@@ -132,12 +135,28 @@ static inline uint32_t pack_row(unsigned first,unsigned last) {
 static inline Coverage unpack_row(uint32_t row) {
     return (Coverage){(uint16_t)((row&~ROW_FLAGS)>>16),(uint16_t)row};
 }
+static inline int mask_contains(const uint32_t *mask,unsigned first,unsigned last) {
+    const unsigned start=first>>5,end=(last-1)>>5;
+    const uint32_t leading=UINT32_MAX>>(first&31u);
+    const uint32_t trailing=UINT32_MAX<<(31u-((last-1)&31u));
+    if(start==end) {
+        const uint32_t required=leading&trailing;
+        return (mask[start]&required)==required;
+    }
+    if((mask[start]&leading)!=leading || (mask[end]&trailing)!=trailing)return 0;
+    for(unsigned word=start+1;word<end;++word)if(mask[word]!=UINT32_MAX)return 0;
+    return 1;
+}
 int native_material_contains_rect(unsigned first_y,unsigned last_y,unsigned first,unsigned last) {
     if(first_y>last_y || last_y>=phase.height || first>=last || last>320)return 0;
     for(unsigned y=first_y;y<=last_y;++y) {
         const uint32_t row=phase.rows[y];
         if(row==ROW_FULL)continue;
-        if(!row || (row&ROW_MASK))return 0;
+        if(!row)return 0;
+        if(row&ROW_MASK) {
+            if(!mask_contains(phase.bits[y],first,last))return 0;
+            continue;
+        }
         const Coverage primary=unpack_row(row);
         if(first>=primary.lo && last<=primary.hi)continue;
         if((row&ROW_DOUBLE) && first>=phase.second[y].lo && last<=phase.second[y].hi)continue;
@@ -154,6 +173,7 @@ static inline __attribute__((always_inline)) int map_row_simple(unsigned y,unsig
     if(row==ROW_FULL)return 1;
     if(!first && last==320) {phase.rows[y]=ROW_FULL;return 1;}
     if(!row) {phase.rows[y]=pack_row(first,last);return 1;}
+    if(row&ROW_MASK) {mask_span(phase.bits[y],first,last);return 1;}
     if(!(row&ROW_FLAGS)) {
         unsigned lo=row>>16,hi=(uint16_t)row;
         if(first>=lo && last<=hi)return 1;
@@ -178,7 +198,6 @@ static __attribute__((noinline)) void map_row_complex(unsigned y,unsigned first,
         }
         return;
     }
-    if(row&ROW_MASK) {mask_span(phase.bits[y],first,last);return;}
     Coverage *other=&phase.second[y];
     if(first<=r.hi && last>=r.lo) {
         extend_span(&r,first,last);
@@ -292,27 +311,86 @@ static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
     const uint32_t row=phase.rows[y];
     return !row?0:row==ROW_FULL?2:4;
 }
-/* Number of consecutive equal low bits in a coverage byte. Most mixed
- * bytes have one transition, so emit those two runs instead of eight
- * one-pixel background intersections. */
-static const uint8_t low_run[256]={
-    8,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
-    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,6,
-    6,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
-    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,7,
-    7,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
-    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,6,
-    6,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,5,
-    5,1,1,2,2,1,1,3,3,1,1,2,2,1,1,4,
-    4,1,1,2,2,1,1,3,3,1,1,2,2,1,1,8,
+/* Expand eight coverage bits into eight indexed pixels. The table supplies
+ * just the map bit in each byte; the current background colour is ORed into
+ * both words. Build it as constants so it costs no startup preparation. */
+#if defined(FA18_AMIGA) && defined(__m68k__)
+#define MAP_NIBBLE(n) (((uint32_t)((n)&8u)<<22)|((uint32_t)((n)&4u)<<15)| \
+                        ((uint32_t)((n)&2u)<<8)|((uint32_t)((n)&1u)<<1))
+#define MAP_BYTE(n) {MAP_NIBBLE((n)>>4),MAP_NIBBLE(n)}
+#define MAP_BLOCK(n) MAP_BYTE(n),MAP_BYTE((n)+1),MAP_BYTE((n)+2),MAP_BYTE((n)+3), \
+    MAP_BYTE((n)+4),MAP_BYTE((n)+5),MAP_BYTE((n)+6),MAP_BYTE((n)+7), \
+    MAP_BYTE((n)+8),MAP_BYTE((n)+9),MAP_BYTE((n)+10),MAP_BYTE((n)+11), \
+    MAP_BYTE((n)+12),MAP_BYTE((n)+13),MAP_BYTE((n)+14),MAP_BYTE((n)+15)
+static const uint32_t map_pixels[256][2]={
+    MAP_BLOCK(0),MAP_BLOCK(16),MAP_BLOCK(32),MAP_BLOCK(48),
+    MAP_BLOCK(64),MAP_BLOCK(80),MAP_BLOCK(96),MAP_BLOCK(112),
+    MAP_BLOCK(128),MAP_BLOCK(144),MAP_BLOCK(160),MAP_BLOCK(176),
+    MAP_BLOCK(192),MAP_BLOCK(208),MAP_BLOCK(224),MAP_BLOCK(240)
 };
+#undef MAP_BLOCK
+#undef MAP_BYTE
+#undef MAP_NIBBLE
+
+static void expand_map_bytes(uint8_t *material,uint8_t *display,const uint8_t *bits,
+                             unsigned count,unsigned colour) {
+    const uint32_t ink=native_canvas_byte_lanes(colour);
+    unsigned remaining=count-1,index=0;
+    uint32_t first,second;
+    /* One table lookup and two sequential long stores for each eight
+     * pixels. The two independent scene owners can be published together. */
+#define EXPAND_MAP(DISPLAY_STORES,DISPLAY_OPERANDS) \
+    __asm__ volatile("1: move.b (%[bits])+,%[index]\n\t" \
+        "move.l (%[table],%[index].l*8),%[first]\n\t" \
+        "move.l 4(%[table],%[index].l*8),%[second]\n\t" \
+        "or.l %[ink],%[first]\n\tor.l %[ink],%[second]\n\t" \
+        "move.l %[first],(%[material])+\n\tmove.l %[second],(%[material])+\n\t" \
+        DISPLAY_STORES "dbra %[remaining],1b" \
+        : [bits] "+&a"(bits),[material] "+&a"(material),[remaining] "+&d"(remaining), \
+          [index] "+&d"(index),[first] "=&d"(first),[second] "=&d"(second) DISPLAY_OPERANDS \
+        : [table] "a"(map_pixels),[ink] "d"(ink) : "cc","memory")
+#define DISPLAY_OUTPUT , [display] "+&a"(display)
+    if(display)EXPAND_MAP("move.l %[first],(%[display])+\n\tmove.l %[second],(%[display])+\n\t",DISPLAY_OUTPUT);
+    else EXPAND_MAP("",);
+#undef DISPLAY_OUTPUT
+#undef EXPAND_MAP
+}
+#endif
+
+static inline unsigned coverage_bit(const uint32_t *bits,unsigned x) {
+    return ((bits[x>>5]>>(31u-(x&31u)))&1u)<<1;
+}
+static void publish_mask_run(Pending *p,const uint32_t *bits,unsigned row,unsigned end) {
+    unsigned x=p->position-row,last=end-row;
+    const unsigned colour=p->bg_colour;
+    uint8_t *material=phase.pixels+row,*display=p->display?p->display+row:NULL;
+#if defined(FA18_AMIGA) && defined(__m68k__)
+    for(;x<last && (x&7u);++x) {
+        const uint8_t value=(uint8_t)(colour|coverage_bit(bits,x));
+        material[x]=value;if(display)display[x]=value;
+    }
+    const unsigned count=(last-x)>>3;
+    if(count) {
+        expand_map_bytes(material+x,display?display+x:NULL,(const uint8_t *)bits+(x>>3),count,colour);
+        x+=count*8;
+    }
+#endif
+    for(;x<last;++x) {
+        const uint8_t value=(uint8_t)(colour|coverage_bit(bits,x));
+        material[x]=value;if(display)display[x]=value;
+    }
+    p->position=end;
+    if(end==p->bg_end && ++p->bg_index<phase.bg_count) {
+        const Background b=phase.bg[p->bg_index];p->bg_end=b.end;p->bg_colour=b.colour;
+    }
+}
+static void publish_mask_row(Pending *p,unsigned y) {
+    flush(p);
+    const unsigned row=y*320,end=row+320;
+    while(p->position<end) {
+        publish_mask_run(p,phase.bits[y],row,end<p->bg_end?end:p->bg_end);
+    }
+}
 static void finish(uint8_t *display) {
     native_material_owner=NULL;
     if(!phase.bg_count)return;
@@ -337,20 +415,7 @@ static void finish(uint8_t *display) {
                     background_until(&p,row+phase.second[y].hi,2);
                 }
                 background_until(&p,row+320,0);
-            } else for(unsigned x=0;x<320;x+=8) {
-                unsigned bits=phase.bits[y][x>>3];
-                if(!bits || bits==255)background_until(&p,row+x+8,bits?2:0);
-                else {
-                    unsigned at=row+x,end=at+8;
-                    do {
-                        unsigned run=low_run[bits];
-                        if(run>end-at)run=end-at;
-                        at+=run;
-                        background_until(&p,at,(bits&1u)?2:0);
-                        bits>>=run;
-                    } while(at<end);
-                }
-            }
+            } else publish_mask_row(&p,y);
             ++y;
         }
     }

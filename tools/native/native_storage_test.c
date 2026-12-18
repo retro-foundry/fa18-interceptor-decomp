@@ -167,6 +167,42 @@ static int material_check(void) {
         CHECK_MATERIAL(materials[bytes]==(display==materials?0x95:0x8a));
         CHECK_MATERIAL(display[bytes]==0x95);
     }
+    /* Force the masked-row owner, then exercise every coverage byte on
+     * aligned runs and across every possible background transition. */
+    for(unsigned mode=0;mode<3;++mode)for(unsigned bank=0;bank<2;++bank) {
+        uint8_t *materials=w->target_materials;
+        w->target_indices=mode==2?materials:mode==1?unaligned+1:w->indices;
+        uint8_t *display=w->target_indices;
+        memset(materials,0x8a,bytes+1);memset(display,0x95,bytes+1);
+        CHECK_MATERIAL(native_material_begin(w));
+        for(unsigned row=0;row<height;++row) {
+            const unsigned pattern=(bank*128+row)%256;
+            const unsigned split=128+(pattern&7u),base=pattern&15u,other=(base+5)&15u;
+            const unsigned at=row*320;
+            CHECK_MATERIAL(native_material_background(materials+at,split,base));
+            CHECK_MATERIAL(native_material_background(materials+at+split,320-split,other));
+            memset(expected+at,base,split);memset(expected+at+split,other,320-split);
+            for(unsigned x=0;x<30;x+=10) {
+                native_material_map_row(row,x,x+1);expected[at+x]|=2;
+            }
+            for(unsigned bit=0;bit<8;++bit)if(pattern&(128u>>bit)) {
+                native_material_map_row(row,64+bit,65+bit);expected[at+64+bit]|=2;
+                native_material_map_row(row,128+bit,129+bit);expected[at+128+bit]|=2;
+            }
+            native_material_map_row(row,159,225);
+            for(unsigned x=159;x<225;++x)expected[at+x]|=2;
+            CHECK_MATERIAL(native_material_contains_rect(row,row,159,225));
+            CHECK_MATERIAL(!native_material_contains_rect(row,row,158,225));
+            CHECK_MATERIAL(!native_material_contains_rect(row,row,159,226));
+            for(unsigned bit=0;bit<8;++bit)
+                CHECK_MATERIAL(native_material_contains_rect(row,row,64+bit,65+bit)==!!(pattern&(128u>>bit)));
+        }
+        if(mode==0) {native_material_sync();CHECK_MATERIAL(display[0]==0x95);}
+        else {CHECK_MATERIAL(native_material_publish(w));CHECK_MATERIAL(!memcmp(display,expected,bytes));}
+        CHECK_MATERIAL(!memcmp(materials,expected,bytes));
+        CHECK_MATERIAL(materials[bytes]==(display==materials?0x95:0x8a));
+        CHECK_MATERIAL(display[bytes]==0x95);
+    }
     CHECK_MATERIAL(native_material_begin(w));
     memset(w->target_materials,0x7f,bytes);
     CHECK_MATERIAL(native_material_background(w->target_materials,223,4));
