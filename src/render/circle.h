@@ -17,4 +17,11 @@ typedef struct GAME_PACKED CircleTable {
 void draw_filled_circle(int16_t x, int16_t y, int16_t radius);
 
 GAME_PACK_END
+
+/* Original C2F250 clipping and initial span-table cursor. */
+typedef struct {
+    const CircleSpan *span;
+    int16_t row,rising,falling;
+} CircleRows;
+int native_circle_clipped_rows(const CircleTable *table,int16_t y,int16_t radius,int16_t last_row,CircleRows *rows);
 #endif

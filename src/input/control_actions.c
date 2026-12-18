@@ -2,6 +2,7 @@
  * control_readouts.c and analysis/data/control_readouts_source_scope.json.
  * No CPU working state, source stack, instruction helper or frame adapter. */
 #include "input/control_actions.h"
+#include "flight/simulation_time.h"
 #include "game/globals.h"
 #include "audio/sound.h"
 #include "math/fixed_math.h"
@@ -133,7 +134,10 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); native_game_image.command_gear_message = 0;
     }
     if(native_game_image.event_bits && ((int8_t)native_game_image.tone_mute)<=0) pending_sound(record, sink, context);
-    if(native_game_image.fire_record_pending_01) {
+    /* The impact delay is counted in original main-loop updates. The signed
+     * immediate sound request (FF) still dispatches on its first service. */
+    if(native_game_image.fire_record_pending_01 &&
+       ((int8_t)native_game_image.fire_record_pending_01<0 || native_simulation_source_due())) {
         uint8_t count=(uint8_t)(native_game_image.fire_record_pending_01-1); native_game_image.fire_record_pending_01 = count;
         if((int8_t)count<=0) {
             int32_t period=((int8_t)native_game_image.selection_active_02),ticks=((int8_t)native_game_image.selection_active_01);

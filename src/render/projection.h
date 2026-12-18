@@ -26,6 +26,9 @@ void draw_fixed_matrix_mark(void);
 void draw_scaled_view_circle(const Point3 *point, int16_t shift, int16_t radius);
 void draw_scaled_stream_circle(StreamPtr stream, int16_t shift);
 
+/* C2D0C0-C2D0DC: distance-scaled expiry circle, including DIVU.W overflow. */
+int16_t native_expiry_circle_radius(uint16_t scale,int16_t distance);
+
 /* A small shape at view-space (x, y, z) ($C2D16C): each of its parts
  * placed from byte offsets times `scale`, its points shifted down by
  * `shift`, turned by VIEW_ANGLE_MATRIX and projected; a part with a point

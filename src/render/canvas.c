@@ -1004,18 +1004,38 @@ void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
 }
 void native_canvas_circle(int16_t x,int16_t y,int radius,const CircleTable *table) {
     native_material_sync();
-    uint8_t colours[16];
-    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(native_game_image.current_colour&15u);
-    int row=y-radius+1,rising=radius-1,falling=radius;
-    const CircleSpan *span=table->spans;
-    const int left=(int)(active->width-320)/2;
+    NativeWidescreen *w=active;
+    if(w->raster_suppressed) {++w->points;return;}
+    const unsigned colour=native_game_image.current_colour&15u,height=native_canvas_height(w);
+    const uint32_t ink=native_canvas_byte_lanes(colour);
+    uint8_t colours[16];memset(colours,(int)colour,sizeof colours);
+    CircleRows rows={table->spans,(int16_t)(y-radius+1),(int16_t)(radius-1),(int16_t)radius};
+    /* The compact view uses the same row-1 and bottom clipping as C2F250.
+     * Expanded views retain their additional visible rows. */
+    if(NATIVE_VERTICAL_EXTRA==0 && w->width==320 &&
+       !native_circle_clipped_rows(table,y,(int16_t)radius,(int16_t)(height-1),&rows)) {
+        ++w->points;return;
+    }
+    int row=rows.row,rising=rows.rising,falling=rows.falling;
+    const CircleSpan *span=rows.span;
+    const int left=(int)(w->width-320)/2;
+    uint8_t *pixels=native_canvas_pixels(w);
     for(;;) {
-    int first=x+left+span->left,last=x+left+span->right;
-        if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
-        for(int col=first;col<=last;++col) pixel(active,native_canvas_pixels(active),col,row+NATIVE_VERTICAL_EXTRA,colours);
+        const int py=row+NATIVE_VERTICAL_EXTRA;
+        if((unsigned)py<height) {
+            int first=x+left+span->left,last=x+left+span->right;
+            if(first<0)first=0;if(last>=(int)w->width)last=(int)w->width-1;
+            if(first<=last) {
+                if(!w->atmosphere.active)native_canvas_fill_span(pixels+(unsigned)py*w->width+first,(unsigned)(last-first+1),ink);
+                else {
+                    if(!(py&15) && native_cooperative_nonrendering())native_cooperative_poll();
+                    for(int col=first;col<=last;++col)colour_pixel(w,pixels,(unsigned)col,(unsigned)py,colours);
+                }
+            }
+        }
         ++row;
         if(rising>=0) {++span;if(--rising>=0) continue;}
         --span;if(--falling<0) break;
     }
-    ++active->points;
+    ++w->points;
 }

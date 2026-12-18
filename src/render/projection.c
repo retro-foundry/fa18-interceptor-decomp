@@ -14,6 +14,8 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "render/canvas.h"
+#include "render/widescreen.h"
+#include "math/integer.h"
 #include "game/game_image.h"
 #include "game/stream.h"
 
@@ -133,6 +135,16 @@ void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     draw_scaled_view_circle(point, shift, words[2]);
 }
 
+int16_t native_expiry_circle_radius(uint16_t scale,int16_t distance) {
+    if(distance<=0)return 127;
+    /* C2D0C6 DIVU.W, ADDI.W, EXT.L, then another DIVU.W. At the
+     * final stages the sign-extended numerator overflows the unsigned word
+     * quotient; the original retains its dividend and draws a pixel pair. */
+    const uint16_t numerator=(uint16_t)(native_divu_word(0x2800u*scale,6)+0x2800u);
+    const int16_t radius=(int16_t)native_divu_word((uint32_t)(int32_t)(int16_t)numerator,(uint16_t)distance);
+    return radius>127?127:radius;
+}
+
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each
  * part and a colour per part; each part's word in SHAPE_POINT_SETS picks
  * its list of word (x, y, z) points. */
@@ -156,9 +168,8 @@ static ShapeKind shape_kind(int8_t kind) {
 /* A view-space point to the screen, or 0 outside the view. */
 static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *sx, int16_t *sy) {
     int16_t vx, vy, vz;
-    x = (int16_t)(x >> shift);
-    y = (int16_t)(y >> shift);
-    z = (int16_t)(z >> shift);
+    const unsigned bits=(uint16_t)shift&63u;
+    x=(int16_t)native_asr32(x,bits);y=(int16_t)native_asr32(y,bits);z=(int16_t)native_asr32(z,bits);
     vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][0] * x) +
                              (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][1] * y) +
                              (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[0][2] * z)) >> 8);
@@ -172,7 +183,14 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }
-    if(native_canvas_current()) return native_canvas_project(vx,vy,vz,89,sx,sy);
+    NativeWidescreen *canvas=native_canvas_current();
+    /* Keep the extra viewport available on expanded canvases. For the
+     * original view C2D2E0-C2D32E accepts the whole projected triangle,
+     * including edge vertices above/below the current raster. C2FF48 clips
+     * the resulting spans; rejecting a single vertex loses an entire shard. */
+    if(canvas && (canvas->width>320 || NATIVE_WIDE_HEIGHT>200) &&
+       native_canvas_project(vx,vy,vz,89,sx,sy))return 1;
+    if(vz<=0)return 0;
     if (vx > vz || (int16_t)-vx > vz || vy > vz || (int16_t)-vy > vz) return 0;
     *sx = (int16_t)((int32_t)vx * 160 / vz + 160);
     if (*sx < 0) *sx = 0;
@@ -182,6 +200,7 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
     else if (*sy >= 180) *sy = 179;
     *sx = (int16_t)(319 - *sx);
     *sy = (int16_t)(179 - *sy);
+    if(canvas)native_atmosphere_primitive(&canvas->atmosphere,vx,vy,vz);
     return 1;
 }
 
@@ -190,12 +209,13 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
     int drawn = 0, part;
 
     native_game_image.poly_vertex_words[0] = 3;
+    const unsigned bits=(uint16_t)shift&63u;
     for (part = k.parts - 1; part >= 0; part--) {
         const int8_t *offset_bytes = k.offsets + 3 * part;
         Point3 *points;
-        int16_t px = (int16_t)(x + (int16_t)((int16_t)(offset_bytes[0] * scale) >> shift));
-        int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
-        int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
+        int16_t px=(int16_t)(x+native_asr32((int16_t)(offset_bytes[0]*scale),bits));
+        int16_t py=(int16_t)(y+native_asr32((int16_t)(offset_bytes[1]*scale),bits));
+        int16_t pz=(int16_t)(z+native_asr32((int16_t)(offset_bytes[2]*scale),bits));
         uint16_t set = native_game_image.shape_point_sets[part + scale];
         Point2 *out = (((Point2 *)(((uint8_t *)native_game_image.poly_vertex_words) + (2))));
         int visible = 1;

@@ -9,6 +9,7 @@
 #include "render/model_clip.h"
 #include "render/m68k_memory.h"
 #include "render/frame_layouts.h"
+#include "flight/simulation_time.h"
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "render/draw_stream.h"
@@ -288,9 +289,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
                 }
                 int down=maximum<=0x4000?0:maximum<=0x40000?4:8;
                 int16_t length=(int16_t)magnitude3((int16_t)(distance[0]>>down),(int16_t)(distance[1]>>down),(int16_t)(distance[2]>>down));
-                uint16_t numerator=(uint16_t)((0x2800u*(uint16_t)scale)/6u+0x2800u);
-                radius=length>0?(int16_t)((uint32_t)(int32_t)(int16_t)numerator/(uint16_t)length):127;
-                if(radius>127) radius=127;
+                radius=native_expiry_circle_radius((uint16_t)scale,length);
             }
             int16_t point[3];int shift=native_game_image.bound_shift;
             world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words[0]);
@@ -323,7 +322,10 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     record->model_flags = *(frame_bytes+DRAW_FRAME_AT(model_flags));
     if(record->head&0x400) {
         int16_t timer=((int16_t)record->maneuver_timer);
-        if(timer==14) {
+        /* C1F02E arms the impact sound once when the expiry reaches stage
+         * 14. A fine simulation can render that same integer stage several
+         * times without progressing the original countdown. */
+        if(timer==14 && native_simulation_applied((uint8_t *)record+76,-1)<0) {
             unsigned count=((uint16_t)native_game_image.bound_shift)&63;
             uint32_t scaled=count>=32?0:(uint32_t)(int32_t)(int16_t)native_storage_load16(frame_bytes+DRAW_FRAME_AT(range))<<count;
             int32_t denominator=shift_long((int32_t)scaled,1);
@@ -886,6 +888,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
                  * the parameters while C09DD0 clears only this selection. */
                 const ContextPublicationHooks hooks={.consume=expiry_selection_child};
                 record->maneuver_timer = 15;
+                native_simulation_time_reset((uint8_t *)record+76,2);
                 record->head = (flags&0xfdffu)|0x400u;
                 clear_matching_record_selection(&hooks);
             }

@@ -40,11 +40,34 @@ static void circle_spans(CircleTable *table, int16_t radius) {
     }
 }
 
+int native_circle_clipped_rows(const CircleTable *table,int16_t y,int16_t radius,int16_t last_row,CircleRows *rows) {
+    const CircleSpan *span=table->spans;
+    int16_t top=(int16_t)(y-(radius-1)),rising=(int16_t)(radius-1),falling=radius;
+    if(top<1) {
+        --top;
+        rising=(int16_t)(rising+top);
+        if(rising<0) {
+            falling=(int16_t)(falling+rising);
+            if(falling<=0)return 0;
+        }
+        span+=(uint16_t)(-top)&0x3fffu;
+        top=1;
+    }
+    if((int16_t)(top+rising+falling)>=last_row) {
+        const int16_t cut=(int16_t)(top+rising+falling-last_row);
+        if(top>last_row)return 0;
+        falling=(int16_t)(falling-cut);
+        if(falling<0)rising=(int16_t)(rising+falling);
+    }
+    *rows=(CircleRows){span,top,rising,falling};
+    return 1;
+}
+
 void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     CircleTable *table;
     const CircleSpan *span;
     uint8_t *row_base;
-    int16_t top, rising, falling, limit;
+    int16_t top, rising, falling;
     uint16_t colour;
 
     if (radius <= 0) {
@@ -61,27 +84,9 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         circle_spans(table, radius);
     }
     if(native_canvas_current()) {native_canvas_circle(x,y,radius,table);return;}
-    span = table->spans;
-    top = (int16_t)(y - (radius - 1));
-    rising = (int16_t)(radius - 1);
-    falling = radius;
-    if (top < 1) {
-        top--;
-        rising = (int16_t)(rising + top);
-        if (rising < 0) {
-            falling = (int16_t)(falling + rising);
-            if (falling <= 0) return;
-        }
-        span += (uint16_t)(-top) & 0x3FFFu;        /* the byte offset (-top * 4) wrapped at 16 bits */
-        top = 1;
-    }
-    limit = ((int16_t)native_game_image.line_last_row);
-    if ((int16_t)(top + rising + falling) >= limit) {
-        int16_t cut = (int16_t)(top + rising + falling - limit);
-        if (top > limit) return;
-        falling = (int16_t)(falling - cut);
-        if (falling < 0) rising = (int16_t)(rising + falling);
-    }
+    CircleRows rows;
+    if(!native_circle_clipped_rows(table,y,radius,(int16_t)native_game_image.line_last_row,&rows))return;
+    span=rows.span;top=rows.row;rising=rows.rising;falling=rows.falling;
 
     row_base = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + 12)) + (int16_t)(top * 40);
     colour = native_game_image.current_colour;

@@ -367,7 +367,9 @@ motion_slot:
     DYNAMICS_WAIT(DY_MOTION_SLOT,DYNAMICS_AFTER_SLOT);
 resume_slot:
 mark_expiry:
-    w.record->head |= 0x400; w.record->maneuver_timer = 15; w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 1)) << 8); if(native_game_image.stream_mode) w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 1)) << 8)); goto record_timer;
+    w.record->head |= 0x400; w.record->maneuver_timer = 15;
+    native_simulation_time_reset((uint8_t *)w.record+76,2);
+    w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 1)) << 8); if(native_game_image.stream_mode) w.record->head &= (uint16_t)(0x00FFu | ((uint16_t)(uint8_t)((uint8_t)~(1u << 1)) << 8)); goto record_timer;
 no_collision:
     if(((w.record->status & (1u << 1)) != 0) && ((((uint8_t)w.record->f02w) & (1u << 7)) != 0) && !(((uint8_t)(w.record->head >> 8)) & (1u << 2))) { w.record->head &= (uint16_t)(0xefff); goto mark_expiry; }
     w.x=low_byte(w.x,(uint8_t)(w.record->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==48) goto record_timer;
