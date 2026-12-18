@@ -1,5 +1,20 @@
 # RTG performance checks
 
+## Fused cockpit masks and panned HUD strokes, 2026-12-18
+
+The moving instrument mark combines its original clear mask and polygon
+coverage in one indexed pass. The bar renderer prepares its component
+masks once for all rows. Batched tape ticks, neighbouring pixels and the
+cached frame and instrument mark now support full-word cockpit panning.
+The 3,500-tick matched reviewed WinUAE diagnostics retain both complete
+indexed pages and the complete game state (948 equivalent relocated
+words). The sampled HUD mean is 2.073, 2.056 and 2.579 ms over the three
+cockpit-heavy 500-tick intervals from PAL tick 2,000 to 3,499.
+With every eighth world drawn, those means are 1.444, 1.407 and
+1.943 ms. The all-draw diagnostic takes 78.808 seconds and the
+interval-eight diagnostic takes 49.088 seconds. The latter retains
+1,837 of 2,004 eligible mark updates.
+
 ## Cached HUD strokes and fresh indexed artwork, 2026-12-18
 
 This iteration uses the newer local reviewed WinUAE 6.1 executable, SHA-256

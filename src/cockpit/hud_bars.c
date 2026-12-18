@@ -8,6 +8,7 @@
 #include "render/plot.h"
 #include "render/render_line.h"
 #include "render/render_polygon.h"
+#include "render/render_buffers.h"
 #include "render/render_span.h"
 #include "render/render_state.h"
 #include "game/records.h"
@@ -329,16 +330,26 @@ void draw_panel_mark(void) {
         /* The cached filled polygon already has the correct pixels. Its
          * scaled vertices and bounds still become the original state, as
          * do the line style and colour left by the fixed mark. */
-        prepare_polygon_to_row(0xc7);
+        if((int16_t)native_game_image.display_secondary_record>0)prepare_polygon_to_row(0xc7);
         native_game_image.line_style=0x0007ffffu;
         native_game_image.poly_plane_bits=2;
         native_game_image.current_colour=0x0d;
         native_chunky_mark_end(mark_mode);
         return;
     }
-    native_raster_mark_clear(((uint8_t *)(native_storage_buffers + MARK_PANEL_IMAGE)),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
-
-    draw_mark_polygon();
+    const uint8_t *clear_mask=native_storage_buffers+MARK_PANEL_IMAGE;
+    if(mark_mode==1 && (int16_t)native_game_image.display_secondary_record>0 && !prepare_polygon_to_row(0xc7)) {
+        /* The mark's erase mask and filled lane set mask affect the same
+         * plane. Composite their final coverage once before the carets. */
+        if(!blit_mark_lane(clear_mask)) {
+            native_raster_mark_clear((uint8_t *)clear_mask,dest,MARK_PANEL_SIZE-cut,(int16_t)(cut*2+MARK_PANEL_MODULO));
+            blit_lane(4,1);
+        }
+        clear_polygon_mask();
+    } else {
+        native_raster_mark_clear((uint8_t *)clear_mask,dest,MARK_PANEL_SIZE-cut,(int16_t)(cut*2+MARK_PANEL_MODULO));
+        draw_mark_polygon();
+    }
 
     native_game_image.line_style = 0x0007FFFF;
     x = (int16_t)(0xCC + native_game_image.span_origin_y);

@@ -18,6 +18,18 @@ void draw_view_marker(void) {
     if (x <= 1 || x >= 0x13D) return;
     y = (int16_t)(0x81 + native_game_image.redraw_state_word);
     native_game_image.current_colour = 8;
+    if(y>0 && y+3<145) {
+        /* Five original pairs, with the two lower pairs forming the
+         * centre's short horizontal foot. */
+        if(native_chunky_hud_hidden())return;
+        const unsigned left=(unsigned)(x-1)&15u,centre=(unsigned)x&15u,right=(unsigned)(x+1)&15u;
+        if((!left || native_game_image.pair_masks[left]==(0xc000u>>(left-1))) &&
+           (!centre || native_game_image.pair_masks[centre]==(0xc000u>>(centre-1))) &&
+           (!right || native_game_image.pair_masks[right]==(0xc000u>>(right-1)))) {
+            static const uint16_t positions[]={1,2,321,322,641,642,960,961,962,963};
+            if(native_chunky_hud_shape(positions,10,320u*(unsigned)y+(unsigned)(x-2),964,8))return;
+        }
+    }
     plot_pixel_pair(x, y);
     plot_pixel_pair(x, (int16_t)(y + 1));
     plot_pixel_pair(x, (int16_t)(y + 2));

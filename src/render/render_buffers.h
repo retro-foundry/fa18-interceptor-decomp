@@ -21,5 +21,6 @@ uint32_t clear_page_plane_tops(void);
  * POLY_PLANE_OFFSET through the polygon mask, C reading LANE_PATTERN from
  * the POLY_MAX_Y row, minterm by `pattern` bit 0. */
 void blit_lane(int16_t plane_offset, int pattern);
+int blit_mark_lane(const uint8_t *clear);
 
 #endif

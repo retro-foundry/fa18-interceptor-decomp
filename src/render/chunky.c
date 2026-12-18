@@ -177,7 +177,11 @@ void native_chunky_begin_hud(NativeChunky *o) {
         unsigned matches=0;
         for(unsigned c=0;c<4;++c)
             matches+=screen_offset(table->plane[c])==o->components[page][c];
-        if(matches==4) {o->hud_plane_table=table;o->hud_page=page;}
+        if(matches==4) {
+            o->hud_plane_table=table;o->hud_page=page;o->hud_standard_pixel_masks=1;
+            for(unsigned bit=0;bit<16;++bit)
+                if(native_game_image.pixel_masks[bit]!=(0x8000u>>bit))o->hud_standard_pixel_masks=0;
+        }
     }
     /* The stable cockpit's next fresh scene overwrites these rows. Never
      * suppress persistent panel cells or a changing cockpit viewport. */
@@ -291,21 +295,32 @@ int native_chunky_bar(uint8_t *dest,unsigned words,unsigned rows,int stride,
        (rows-1)*(unsigned)stride+2*words>8000u-offset)return 0;
     if(active->semantic_only || hidden_hud_span(page,offset,(rows-1)*(unsigned)stride+2*words))return 1;
     const uint32_t *bits=spread_four[(component>>1)-(component>>3)];
-    unsigned changed=0,writes=0;
-    for(unsigned y=0;y<rows;++y) {
-        uint8_t *m=active->materials[page]+8*(offset+y*(unsigned)stride);
-        uint8_t *p=active->pages[page]+8*(offset+y*(unsigned)stride);
-        for(unsigned x=0;x<words;++x) {
-            unsigned mask=65535u;
-            if(!x)mask&=first;
-            if(x==words-1)mask&=last;
-            for(unsigned g=0;g<4;++g,m+=4,p+=4) {
-                const unsigned n=(mask>>(12-4*g))&15u;
-                if(n) {changed|=span_four(m,p,bits,n,set?n:0);writes+=nibble_pixels[n];}
+    /* Every row uses the same masks. Expand their covered four-pixel groups
+     * once, including a shortened first/last word, and skip empty groups. */
+    struct BarGroup {uint32_t keep,ink,coverage;unsigned offset;} groups[4*64];
+    unsigned count=0,writes=0;
+    for(unsigned x=0;x<words;++x) {
+        unsigned mask=65535u;
+        if(!x)mask&=first;
+        if(x==words-1)mask&=last;
+        for(unsigned g=0;g<4;++g) {
+            const unsigned n=(mask>>(12-4*g))&15u;
+            if(n) {
+                groups[count++]=(struct BarGroup){~bits[n],set?bits[n]:0,spread_four[4][n],16*x+4*g};
+                writes+=nibble_pixels[n];
             }
         }
     }
-    active->writes+=writes;changed_by(active,page,changed);return 1;
+    unsigned changed=0;
+    uint8_t *material=active->materials[page]+8*offset,*pixels=active->pages[page]+8*offset;
+    for(unsigned y=0;y<rows;++y,material+=8*stride,pixels+=8*stride)for(unsigned g=0;g<count;++g) {
+        const struct BarGroup *group=&groups[g];
+        uint8_t *m=material+group->offset,*p=pixels+group->offset;
+        const uint32_t original=load_four(m),after=(original&group->keep)|group->ink,before=load_four(p);
+        const uint32_t shown=(before&~group->coverage)|(after&group->coverage);
+        changed|=publish_four(m,p,original,after,before,shown);
+    }
+    active->writes+=writes*rows;changed_by(active,page,changed);return 1;
 }
 int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned bytes) {
     unsigned page,component,offset;
@@ -954,11 +969,8 @@ int native_chunky_hud_points(const void *table,unsigned offset,uint16_t mask,uns
     return points_at(page,offset,mask,rows,enabled,colour,toggle);
 }
 static int hud_full_colour_points(void) {
-    if(!active || !active->hud_plane_table || active->hud_plane_table!=native_game_image.page_plane_table ||
-       native_game_image.line_style!=0x000fffffu)return 0;
-    for(unsigned bit=0;bit<16;++bit)
-        if(native_game_image.pixel_masks[bit]!=(0x8000u>>bit))return 0;
-    return 1;
+    return active && active->hud_plane_table && active->hud_plane_table==native_game_image.page_plane_table &&
+        active->hud_standard_pixel_masks && native_game_image.line_style==0x000fffffu;
 }
 int native_chunky_hud_shape(const uint16_t *positions,unsigned count,unsigned base,unsigned extent,uint8_t colour) {
     if(!hud_full_colour_points() || base>NATIVE_CHUNKY_BYTES || extent>NATIVE_CHUNKY_BYTES-base)return 0;
@@ -1010,8 +1022,44 @@ int native_chunky_hud_pixels(const uint16_t *positions,unsigned count,uint8_t co
 }
 
 enum { MARK_X=192,MARK_Y=162 };
-static int mark_pixels_equal(const uint8_t *page,const uint8_t *cache,unsigned rows) {
-    page+=MARK_Y*320+MARK_X;
+static int mark_cpu_words(const uint8_t *end,unsigned back) {
+    const uint32_t at=screen_offset(end);
+    return at!=UINT32_MAX && at>=back && native_storage_cpu_buffer(at-back,back+2)!=NULL;
+}
+int native_chunky_mark_composite(const uint8_t *clear,const uint8_t *mask,const uint8_t *pattern,
+    unsigned offset,unsigned words,unsigned rows,int pattern_stride) {
+    const unsigned end_row=offset/40u,end_word=(offset%40u)/2u;
+    if(!active || !active->hud_plane_table || !words || words>2 || !rows || rows>NATIVE_MARK_HEIGHT ||
+       (offset&1u) || end_row<MARK_Y || rows>end_row-MARK_Y+1 || pattern_stride!=4)return 0;
+    const unsigned page=active->hud_page;
+    const NativeMarkCache *cache=&active->mark[page];
+    const unsigned first_word=cache->x/16u;
+    if(end_word<first_word || end_word>=first_word+2 || words>end_word-first_word+1)return 0;
+    const uint32_t erase_at=screen_offset(clear);
+    if(end_row>=MARK_Y+cache->rows || !mark_cpu_words(mask,40u*(rows-1)+2u*(words-1)) ||
+       !mark_cpu_words(pattern,4u*(rows-1)+2u*(words-1)) || erase_at==UINT32_MAX ||
+       !native_storage_cpu_buffer(erase_at,21*4))return 0;
+    uint16_t covered[NATIVE_MARK_HEIGHT][2]={{0}},ink[NATIVE_MARK_HEIGHT][2]={{0}};
+    for(unsigned y=0;y<21;++y)for(unsigned x=0;x<2;++x)
+        covered[y+1][x]=plane_load(clear+4*y+2*x);
+    for(unsigned y=0;y<rows;++y)for(unsigned x=0;x<words;++x) {
+        const unsigned row=end_row-MARK_Y-y,col=end_word-first_word-x;
+        const uint16_t value=(uint16_t)(plane_load(mask-40*y-2*x)&plane_load(pattern-4*y-2*x));
+        covered[row][col]|=value;ink[row][col]=value;
+    }
+    unsigned changed=0,written=0;
+    for(unsigned y=0;y<cache->rows;++y) {
+        uint8_t *m=active->materials[page]+320*(MARK_Y+y)+cache->x;
+        uint8_t *p=active->pages[page]+320*(MARK_Y+y)+cache->x;
+        for(unsigned x=0;x<2;++x)for(unsigned g=0;g<4;++g,m+=4,p+=4) {
+            const unsigned shift=12-4*g,n=(covered[y][x]>>shift)&15u;
+            if(n) {changed|=span_four(m,p,spread_four[2],n,(ink[y][x]>>shift)&15u);written+=nibble_pixels[n];}
+        }
+    }
+    active->writes+=written;changed_by(active,page,changed);return 1;
+}
+static int mark_pixels_equal(const uint8_t *page,const uint8_t *cache,unsigned x,unsigned rows) {
+    page+=MARK_Y*320+x;
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
     unsigned equal=1;--rows;
     __asm__ volatile("1:\n\t.rept 8\n\tcmpm.l (%[page])+,(%[cache])+\n\t"
@@ -1027,8 +1075,8 @@ static int mark_pixels_equal(const uint8_t *page,const uint8_t *cache,unsigned r
     return 1;
 #endif
 }
-static void mark_pixels_save(const uint8_t *page,uint8_t *cache,unsigned rows) {
-    page+=MARK_Y*320+MARK_X;
+static void mark_pixels_save(const uint8_t *page,uint8_t *cache,unsigned x,unsigned rows) {
+    page+=MARK_Y*320+x;
     for(unsigned y=0;y<rows;++y,page+=320,cache+=NATIVE_MARK_WIDTH) {
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
         native_m68k_copy_longs(cache,page,NATIVE_MARK_WIDTH/4);
@@ -1039,14 +1087,18 @@ static void mark_pixels_save(const uint8_t *page,uint8_t *cache,unsigned rows) {
 }
 int native_chunky_mark_begin(void) {
     if(!active || !active->hud_plane_table || !active->presented || !active->live || active->semantic_only ||
-       native_game_image.context_select || native_game_image.span_origin || native_game_image.span_origin_y ||
+       native_game_image.context_select ||
        native_game_image.redraw_state_word || native_game_image.redraw_state_long || native_game_image.redraw_first ||
        native_game_image.redraw_keep_state)return 0;
+    /* The ordinary span owner shifts the complete two-word instrument by
+     * whole words. Retain it at any stable pan where none of it is clipped. */
+    const int origin=native_game_image.span_origin,left=MARK_X+16*origin;
+    if(origin>6 || left<0 || left+NATIVE_MARK_WIDTH>320 || native_game_image.span_origin_y!=16*origin)return 0;
     const unsigned page=active->hud_page;
     NativeMarkCache *cache=&active->mark[page];
-    const unsigned count=native_game_image.display_secondary_record;
-    if(count<3 || count>NATIVE_MARK_POINTS)return 0;
-    if(!scale_mark_polygon())return 0;
+    const int source_count=(int16_t)native_game_image.display_secondary_record;
+    const unsigned count=source_count>0?(unsigned)source_count:0;
+    if(count && (count<3 || count>NATIVE_MARK_POINTS || !scale_mark_polygon()))return 0;
     uint16_t points[2*NATIVE_MARK_POINTS];
     unsigned minx=320,miny=200,maxx=0,maxy=0;
     for(unsigned i=0;i<count;++i) {
@@ -1054,31 +1106,35 @@ int native_chunky_mark_begin(void) {
         const unsigned y=(uint16_t)native_game_image.poly_vertex_words[2+2*i];
         /* The filled polygon and the original fixed carets must fit in
          * the retained region, including the edge raster's next row. */
-        if(x<=MARK_X || x>=MARK_X+NATIVE_MARK_WIDTH || y<MARK_Y || y>=MARK_Y+NATIVE_MARK_HEIGHT-1)return 0;
+        if(x<=(unsigned)left || x>=(unsigned)left+NATIVE_MARK_WIDTH || y<MARK_Y || y>=MARK_Y+NATIVE_MARK_HEIGHT-1)return 0;
         points[2*i]=(uint16_t)x;points[2*i+1]=(uint16_t)y;
         if(x<minx)minx=x;if(x>maxx)maxx=x;
         if(y<miny)miny=y;if(y>maxy)maxy=y;
     }
-    const unsigned width=maxx-minx,height=maxy-miny;
-    if(!(height>2?width>1:height==2?width>2:0))return 0;
+    if(count) {
+        const unsigned width=maxx-minx,height=maxy-miny;
+        if(!(height>2?width>1:height==2?width>2:0))return 0;
+    }
     /* The clear rectangle ends at row 183. Only a taller polygon extends
      * the mark beyond it; later message text must not dirty unrelated rows. */
     const unsigned rows=(maxy>183u?maxy:183u)-MARK_Y+1u;
-    const int same=cache->valid && count==cache->count && !memcmp(cache->points,points,count*4u);
-    if(same && mark_pixels_equal(active->materials[page],cache->materials,rows) &&
-       mark_pixels_equal(active->pages[page],cache->pixels,rows)) {
+    const int same=cache->valid && cache->x==(unsigned)left && count==cache->count && !memcmp(cache->points,points,count*4u);
+    if(same && mark_pixels_equal(active->materials[page],cache->materials,(unsigned)left,rows) &&
+       mark_pixels_equal(active->pages[page],cache->pixels,(unsigned)left,rows)) {
         /* The geometry preparation still owns the original game-image
          * fields. Only omit its mask/raster work if the scratch mask is
          * already clear, as it is after an ordinary mark draw. */
-        const uint8_t *mask=native_game_image.render_buffers_b[4];
-        const unsigned first=(minx-1u)>>4,last=maxx>>4;
         int clear=1;
-        for(unsigned y=miny;y<=maxy && clear;++y)
-            for(unsigned word=first;word<=last;++word)
-                if(plane_load(mask+40*y+2*word)) {clear=0;break;}
+        if(count) {
+            const uint8_t *mask=native_game_image.render_buffers_b[4];
+            const unsigned first=(minx-1u)>>4,last=maxx>>4;
+            for(unsigned y=miny;y<=maxy && clear;++y)
+                for(unsigned word=first;word<=last;++word)
+                    if(plane_load(mask+40*y+2*word)) {clear=0;break;}
+        }
         if(clear) {++active->semantic_only;++active->mark_reuses;return 2;}
     }
-    memcpy(cache->points,points,count*4u);cache->count=count;cache->rows=rows;cache->valid=0;
+    memcpy(cache->points,points,count*4u);cache->count=count;cache->x=(unsigned)left;cache->rows=rows;cache->valid=0;
     return 1;
 }
 void native_chunky_mark_end(int mode) {
@@ -1086,7 +1142,7 @@ void native_chunky_mark_end(int mode) {
     if(mode==2) {--active->semantic_only;return;}
     const unsigned page=active->hud_page;
     NativeMarkCache *cache=&active->mark[page];
-    mark_pixels_save(active->materials[page],cache->materials,cache->rows);
-    mark_pixels_save(active->pages[page],cache->pixels,cache->rows);
+    mark_pixels_save(active->materials[page],cache->materials,cache->x,cache->rows);
+    mark_pixels_save(active->pages[page],cache->pixels,cache->x,cache->rows);
     cache->valid=1;++active->mark_updates;
 }

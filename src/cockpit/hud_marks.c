@@ -38,38 +38,44 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
-static void frame_line(int i) {
+static int frame_segment(int i,LineSegment *segment) {
     uint8_t *p = (uint8_t *)native_game_image.hud_frame_points[i];
     LineSegment *p_ref = ((LineSegment *)p);
     int16_t x0 = p_ref->x0, y0 = p_ref->y0, x1 = p_ref->x1, y1 = p_ref->y1;
     int16_t origin = native_game_image.span_origin_y;
     int32_t left = (int32_t)x0 + origin, right = (int32_t)x1 + origin;
 
-    native_game_image.current_colour = (*(uint16_t *)((uint8_t *)native_game_image.hud_frame_colours + (int32_t)(4 * i)));
     x0 = (int16_t)left;
     x1 = (int16_t)right;
     if (left < 0) {
         x0 = 0;
-        if (right < 0) return;
+        if (right < 0) return 0;
         if (x1 > 0x13F) x1 = 0x13F;
     } else if (x0 > 0x13F) {
         x0 = 0x13F;
-        if (x1 > 0x13F) return;
+        if (x1 > 0x13F) return 0;
     } else {
         if (right < 0) x1 = 0;
         if (x1 > 0x13F) x1 = 0x13F;
     }
-    draw_line(x0, down(y0), x1, down(y1));
+    *segment=(LineSegment){x0,down(y0),x1,down(y1)};
+    return 1;
+}
+static void frame_line(int i) {
+    native_game_image.current_colour=native_game_image.hud_frame_colours[2*i];
+    LineSegment segment;
+    if(frame_segment(i,&segment))draw_line(segment.x0,segment.y0,segment.x1,segment.y1);
 }
 
 /* A level, centred cockpit has a fixed HUD frame. Cache its original
  * Bresenham positions, including the blitter's below-vertex first row. */
 enum { HUD_FRAME_CAPACITY=5*321+32 };
 typedef struct {
-    int16_t corners[6][2],last_row;
+    int16_t corners[6][2],last_row,origin;
     uint16_t colours[10],positions[HUD_FRAME_CAPACITY];
     NativeHudStroke strokes[HUD_FRAME_LINES+1];
-    unsigned count,basic_extent,extent,valid;
+    unsigned count,basic_extent,extent,valid,basic_line,frame_line;
+    uint16_t last_line_colour;
 } HudFrameCache;
 static int cache_frame_line(HudFrameCache *cache,int16_t x0,int16_t y0,int16_t x1,int16_t y1) {
     LineSetup line={0};
@@ -90,36 +96,47 @@ static int cache_frame_line(HudFrameCache *cache,int16_t x0,int16_t y0,int16_t x
     }
     return 1;
 }
+static int cache_dash(HudFrameCache *cache,int16_t x,int16_t y,int16_t first) {
+    const int16_t left=across(x);
+    if(left<first || (int16_t)(left+4)>0x13b)return 1;
+    cache->basic_line=1;
+    return cache_frame_line(cache,left,down(y),(int16_t)(left+4),down(y));
+}
 static int cache_hud_frame(HudFrameCache *cache) {
-    cache->valid=0;cache->count=0;cache->extent=0;
+    cache->valid=0;cache->count=0;cache->extent=0;cache->basic_line=cache->frame_line=0;
     cache->last_row=native_game_image.line_last_row;
+    cache->origin=native_game_image.span_origin_y;
     memcpy(cache->corners,native_game_image.hud_frame_points,sizeof cache->corners);
     memcpy(cache->colours,native_game_image.hud_frame_colours,sizeof cache->colours);
-    const unsigned centre=0x9f;
-    cache->positions[cache->count++]=(uint16_t)(320*0x47+centre);
-    cache->positions[cache->count++]=(uint16_t)(320*0x48+centre);
-    cache->positions[cache->count++]=(uint16_t)(320*0x4a+centre);
-    cache->positions[cache->count++]=(uint16_t)(320*0x4b+centre);
-    cache->extent=320*0x4b+centre+1;
-    if(!cache_frame_line(cache,0x9d,0x48,0xa1,0x48) ||
-       !cache_frame_line(cache,0x8d,0x5a,0x91,0x5a) ||
-       !cache_frame_line(cache,0xad,0x5a,0xb1,0x5a))return 0;
+    const int32_t centre=0x9f+cache->origin;
+    if(centre>=0 && (int16_t)centre<320) {
+        if((unsigned)centre>=320)return 0;
+        cache->positions[cache->count++]=(uint16_t)(320*0x47+centre);
+        cache->positions[cache->count++]=(uint16_t)(320*0x48+centre);
+        cache->positions[cache->count++]=(uint16_t)(320*0x4a+centre);
+        cache->positions[cache->count++]=(uint16_t)(320*0x4b+centre);
+        cache->extent=320*0x4b+centre+1;
+        if(!cache_dash(cache,0x9d,0x48,4))return 0;
+    }
+    if(!cache_dash(cache,0x8d,0x5a,5) || !cache_dash(cache,0xad,0x5a,5))return 0;
     cache->strokes[0]=(NativeHudStroke){0,cache->count,HUD_COLOUR};
     cache->basic_extent=cache->extent;
     for(unsigned i=0;i<HUD_FRAME_LINES;++i) {
         const unsigned first=cache->count;
-        if(!cache_frame_line(cache,cache->corners[i][0],cache->corners[i][1],
-            cache->corners[i+1][0],cache->corners[i+1][1]))return 0;
+        LineSegment segment;
+        if(frame_segment((int)i,&segment)) {
+            if(!cache_frame_line(cache,segment.x0,segment.y0,segment.x1,segment.y1))return 0;
+            cache->frame_line=1;cache->last_line_colour=cache->colours[2*i];
+        }
         cache->strokes[i+1]=(NativeHudStroke){first,cache->count-first,(uint8_t)cache->colours[2*i]};
     }
     cache->valid=1;return 1;
 }
 static int draw_cached_hud_frame(void) {
     NativeChunky *chunky=native_chunky_current();
-    if(!chunky || !chunky->hud_plane_table || native_canvas_current() || native_game_image.span_origin ||
-       native_game_image.span_origin_y || native_game_image.redraw_state_word)return 0;
+    if(!chunky || !chunky->hud_plane_table || native_canvas_current() || native_game_image.redraw_state_word)return 0;
     static HudFrameCache cache;
-    if(!cache.valid || cache.last_row!=native_game_image.line_last_row ||
+    if(!cache.valid || cache.last_row!=native_game_image.line_last_row || cache.origin!=native_game_image.span_origin_y ||
        memcmp(cache.corners,native_game_image.hud_frame_points,sizeof cache.corners) ||
        memcmp(cache.colours,native_game_image.hud_frame_colours,sizeof cache.colours))
         if(!cache_hud_frame(&cache))return 0;
@@ -128,7 +145,8 @@ static int draw_cached_hud_frame(void) {
     if(!native_chunky_hud_strokes(cache.positions,cache.strokes,frame?HUD_FRAME_LINES+1:1,
         frame?cache.extent:cache.basic_extent))return 0;
     native_game_image.current_colour=frame?cache.colours[2*(HUD_FRAME_LINES-1)]:HUD_COLOUR;
-    native_game_image.poly_plane_bits=native_game_image.current_colour;
+    if(frame && cache.frame_line)native_game_image.poly_plane_bits=cache.last_line_colour;
+    else if(cache.basic_line)native_game_image.poly_plane_bits=HUD_COLOUR;
     if(frame)native_game_image.hud_line_index=4*HUD_FRAME_LINES;
     return 1;
 }
@@ -166,10 +184,42 @@ static void tick(int16_t x, int16_t y, int k) {
     if (k == 1 || k == 3) plot_pixel(x, (int16_t)(y - 1));
 }
 
+static int draw_tick_row_batch(int16_t centre,int16_t y) {
+    NativeChunky *chunky=native_chunky_current();
+    const int origin=native_game_image.span_origin_y,middle=centre+origin;
+    if(!chunky || !chunky->hud_plane_table || native_canvas_current() || origin<-320 || origin>320 ||
+       native_game_image.redraw_state_word || centre<0x85 || centre>0xb9 || y<2 || y>=145)return 0;
+    if(native_chunky_hud_hidden())return 1;
+    uint16_t positions[16];unsigned count=0;
+    const unsigned row=320u*(unsigned)y;
+    if((unsigned)middle<320) {
+        positions[count++]=(uint16_t)(row+middle);positions[count++]=(uint16_t)(row-320u+middle);
+    }
+    int x=middle;
+    for(unsigned k=0;;++k) {
+        x+=10;
+        if(x<0 || x>319 || x>=0xb9+origin)break;
+        positions[count++]=(uint16_t)(row+x);
+        if(k==1 || k==3)positions[count++]=(uint16_t)(row-320u+x);
+    }
+    x=middle;
+    for(unsigned k=0;;++k) {
+        x-=10;
+        if(x<0 || x>319 || x<=0x85+origin)break;
+        positions[count++]=(uint16_t)(row+x);
+        if(k==1 || k==3)positions[count++]=(uint16_t)(row-320u+x);
+    }
+    const uint8_t colour=(uint8_t)native_game_image.current_colour;
+    if(native_chunky_hud_shape(positions,count,0,145u*320u,colour))return 1;
+    return native_chunky_hud_pixels(positions,count,colour);
+}
+
 void draw_tick_row(int16_t y) {
     int16_t centre = native_game_image.hud_centre_x, x;
     int32_t middle = (int32_t)centre + native_game_image.span_origin_y;
     int k;
+
+    if(draw_tick_row_batch(centre,y))return;
 
     if (middle >= 0 && (int16_t)middle < 0x140) {
         plot_pixel((int16_t)middle, down(y));

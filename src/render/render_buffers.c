@@ -70,3 +70,11 @@ void blit_lane(int16_t plane_offset, int pattern) {
     lane_source(size, &c, &modulo);
     native_raster_lane(native_game_image.poly_mask_source,(native_storage_buffers+c),((uint8_t *)(uintptr_t)(plane)),size,modulo,pattern&1);
 }
+int blit_mark_lane(const uint8_t *clear) {
+    const uint16_t size=native_game_image.poly_blit_size;
+    const unsigned words=size&63u,rows=size>>6;
+    uint32_t c;int16_t modulo;
+    lane_source(size,&c,&modulo);
+    return native_chunky_mark_composite(clear,native_game_image.poly_mask_source,native_storage_buffers+c,
+        native_game_image.poly_plane_offset,words,rows,2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu));
+}

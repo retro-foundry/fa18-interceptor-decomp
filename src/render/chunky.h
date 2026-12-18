@@ -12,7 +12,7 @@ typedef struct {
     uint8_t pixels[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
     uint8_t materials[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
     uint16_t points[2*NATIVE_MARK_POINTS];
-    unsigned count,rows,valid;
+    unsigned count,x,rows,valid;
 } NativeMarkCache;
 typedef struct {
     uint32_t pattern;
@@ -39,7 +39,7 @@ typedef struct NativeChunky {
     int semantic_only,presented,live,defer_publication;
     unsigned hud_skip_page;
     const void *hud_plane_table;
-    unsigned hud_page;
+    unsigned hud_page,hud_standard_pixel_masks;
     unsigned fresh_material_bytes,fresh_material_page;
     NativeHudGlyph hud_glyphs[64];
     NativeMarkCache mark[2];
@@ -113,6 +113,8 @@ int native_chunky_hud_line_hidden(int x0,int y0,int x1,int y1);
  * and current material/display pixels are unchanged. */
 int native_chunky_mark_begin(void);
 void native_chunky_mark_end(int mode);
+int native_chunky_mark_composite(const uint8_t *clear,const uint8_t *mask,const uint8_t *pattern,
+    unsigned offset,unsigned words,unsigned rows,int pattern_stride);
 /* Skip only bitmap work aimed at an owned image during simulation catch-up. */
 int native_chunky_skip_raster(const void *destination);
 #endif

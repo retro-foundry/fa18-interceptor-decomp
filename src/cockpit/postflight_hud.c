@@ -7,6 +7,8 @@
 #include "game/memory.h"
 #include "cockpit/numbers.h"
 #include "render/plot.h"
+#include "render/chunky.h"
+#include "render/canvas.h"
 #include "render/projection.h"
 #include "render/render_line.h"
 #include "cockpit/text.h"
@@ -108,11 +110,37 @@ static void draw_speed_tick(uint32_t rows) {
 }
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
+static int draw_sweep_batch(int16_t shifted,int16_t offset,int16_t centre) {
+    NativeChunky *chunky=native_chunky_current();
+    if(!chunky || !chunky->hud_plane_table || native_canvas_current() || centre<=0x47 || centre>=0x70 ||
+       shifted+offset<=0 || shifted+offset>=320)return 0;
+    if(native_chunky_hud_hidden())return 1;
+    const unsigned pair_x=(unsigned)(shifted+offset),bit=pair_x&15u;
+    if(bit && native_game_image.pair_masks[bit]!=(0xc000u>>(bit-1)))return 0;
+    uint16_t positions[64];unsigned count=0;
+    positions[count++]=(uint16_t)(320u*(unsigned)centre+pair_x-1u);
+    positions[count++]=(uint16_t)(320u*(unsigned)centre+pair_x);
+    for(int direction=-1;direction<=1;direction+=2) {
+        int y=centre;
+        for(unsigned index=0;;++index) {
+            y+=3*direction;
+            if(y<=0x47 || y>=0x70)break;
+            if(index==4 || index==9) {
+                positions[count++]=(uint16_t)(320u*(unsigned)y+pair_x-1u);
+                positions[count++]=(uint16_t)(320u*(unsigned)y+pair_x);
+            } else positions[count++]=(uint16_t)(320u*(unsigned)y+(unsigned)shifted);
+        }
+    }
+    const uint8_t colour=(uint8_t)native_game_image.current_colour;
+    if(native_chunky_hud_shape(positions,count,0,145u*320u,colour))return 1;
+    return native_chunky_hud_pixels(positions,count,colour);
+}
 static void draw_postflight_sweep(int16_t x, int16_t offset) {
     int16_t shifted = (int16_t)(x + native_game_image.span_origin_y);
     int16_t y, index;
 
     if (shifted <= 0 || shifted >= 0x13F) return;
+    if(draw_sweep_batch(shifted,offset,native_game_image.hud_centre_x))return;
     plot_pixel_pair((int16_t)(shifted + offset), native_game_image.hud_centre_x);
 
     y = native_game_image.hud_centre_x;
