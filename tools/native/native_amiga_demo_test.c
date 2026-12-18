@@ -8,6 +8,7 @@
 #include "game/globals.h"
 #include "game/clock.h"
 #include "cockpit/text.h"
+#include "cockpit/hud_bars.h"
 #include "flight/demo_corrections.h"
 #include "platform/file_io.h"
 #include "platform/runtime_memory.h"
@@ -31,6 +32,74 @@ static uint64_t clock_read(void *context) {(void)context;return now_us;}
 #endif
 static uint8_t component_pattern(unsigned page,unsigned component,unsigned offset) {
     return (uint8_t)(offset*37u+page*53u+component*17u);
+}
+/* Both the initial fused draw and its retained repeat must preserve the
+ * source and indexed owners for signed, whole-word cockpit pans. */
+enum { MARK_BANK_BYTES=0x80000u,MARK_STATE_BYTES=2*MARK_BANK_BYTES+2*NATIVE_CHUNKY_BYTES };
+static void mark_state_save(uint8_t *state,const NativeFrontend *g,const NativeChunky *o) {
+    memcpy(state,g->storage.buffers,MARK_BANK_BYTES);
+    memcpy(state+MARK_BANK_BYTES,g->storage.source,MARK_BANK_BYTES);
+    memcpy(state+2*MARK_BANK_BYTES,o->pages[0],NATIVE_CHUNKY_BYTES);
+    memcpy(state+2*MARK_BANK_BYTES+NATIVE_CHUNKY_BYTES,o->materials[0],NATIVE_CHUNKY_BYTES);
+}
+static void mark_state_restore(const uint8_t *state,NativeFrontend *g,NativeChunky *o) {
+    memcpy(g->storage.buffers,state,MARK_BANK_BYTES);
+    memcpy(g->storage.source,state+MARK_BANK_BYTES,MARK_BANK_BYTES);
+    memcpy(o->pages[0],state+2*MARK_BANK_BYTES,NATIVE_CHUNKY_BYTES);
+    memcpy(o->materials[0],state+2*MARK_BANK_BYTES+NATIVE_CHUNKY_BYTES,NATIVE_CHUNKY_BYTES);
+}
+static void mark_state_equal(const uint8_t *state,const NativeFrontend *g,const NativeChunky *o) {
+    assert(!memcmp(state,g->storage.buffers,MARK_BANK_BYTES));
+    assert(!memcmp(state+MARK_BANK_BYTES,g->storage.source,MARK_BANK_BYTES));
+    assert(!memcmp(state+2*MARK_BANK_BYTES,o->pages[0],NATIVE_CHUNKY_BYTES));
+    assert(!memcmp(state+2*MARK_BANK_BYTES+NATIVE_CHUNKY_BYTES,o->materials[0],NATIVE_CHUNKY_BYTES));
+}
+static void check_panned_mark(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference);
+    const int pans[]={-12,-7,-1,0,6};
+    const int16_t triangle[]={32,32,224,64,64,224};
+    unsigned cases=0;
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.context_select=0;
+    native_game_image.redraw_state_word=native_game_image.redraw_state_long=0;
+    native_game_image.redraw_first=native_game_image.redraw_keep_state=0;
+    native_game_image.line_last_row=144;
+    native_game_image.render_buffers_b[4]=g->storage.buffers+0x20000u;
+    native_chunky_begin_hud(o);
+    assert(o->hud_plane_table==native_game_image.page_plane_table);
+    for(unsigned p=0;p<sizeof pans/sizeof pans[0];++p)for(unsigned shape=0;shape<2;++shape) {
+        native_game_image.span_origin=(uint16_t)pans[p];
+        native_game_image.span_origin_y=(int16_t)(16*pans[p]);
+        native_game_image.display_secondary_record=shape?3:0;
+        memcpy(native_game_image.display_secondary_record_02,triangle,sizeof triangle);
+        memset(native_game_image.render_buffers_b[4],0,8000);
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*3u&15u);
+            o->pages[0][at]=(uint8_t)((at*7u+1u)&15u);
+        }
+        o->mark[0].valid=0;
+        mark_state_save(before,g,o);
+        o->presented=0;draw_panel_mark();
+        mark_state_save(reference,g,o);
+        mark_state_restore(before,g,o);
+        o->presented=1;draw_panel_mark();
+        mark_state_equal(reference,g,o);
+        assert(o->mark[0].valid);
+        mark_state_save(before,g,o);
+        o->presented=0;draw_panel_mark();
+        mark_state_save(reference,g,o);
+        mark_state_restore(before,g,o);
+        const unsigned reuses=o->mark_reuses;
+        o->presented=1;draw_panel_mark();
+        mark_state_equal(reference,g,o);
+        assert(o->mark_reuses==reuses+1);
+        ++cases;
+    }
+    native_chunky_end_hud(o);
+    free(reference);free(before);
+    printf("Retained cockpit mark: %u signed-pan empty and filled cases passed\n",cases);
 }
 static void indexed_check(const char *adf,const char *saves) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
@@ -76,48 +145,59 @@ static void indexed_check(const char *adf,const char *saves) {
     memset(expected,0,NATIVE_CHUNKY_BYTES);native_chunky_clear();
     /* Compare the bounded pointer walk with the original signed-error,
      * integer-address recurrence, including deliberately unusual setups. */
-    uint32_t random=123;
     unsigned checked=0;
-    for(unsigned trial=0;trial<512;++trial) {
-        int16_t xy[4];
-        for(unsigned i=0;i<4;++i) {
-            random=random*1664525u+1013904223u;
-            xy[i]=(int16_t)((random>>16)%(i&1u?180u:320u));
+    for(unsigned fresh=0;fresh<2;++fresh) {
+        uint32_t random=123+fresh;
+        if(fresh) {
+            memset(expected,0,NATIVE_CHUNKY_BYTES);native_chunky_clear();
+            native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+            native_game_image.draw_page=0;o->presented=1;w->raster_suppressed=0;
+            o->fresh_material_page=1;o->fresh_material_bytes=145u*320u;
+            native_chunky_begin_hud(o);
+            assert(o->hud_plane_table==native_game_image.page_plane_table);
         }
-        LineSetup line={0};
-        if(!setup_line(xy[0],xy[1],xy[2],xy[3],179,1,0,&line))continue;
-        if(trial&8u) {
-            line.size=(uint16_t)((400u<<6)|2u);
-            line.error=(int16_t)random;line.step_minor=(int16_t)(random>>16);
-        }
-        unsigned dots=line.size>>6;if(!dots)dots=1024;
-        const int direction=(line.con1&(line.x_major?4u:8u))?-1:1;
-        int at=(int)((uint32_t)line.offset&~1u)*8+(line.x&15);
-        const int start=at;
-        int16_t term=line.error;int negative=(line.con1&0x40u)!=0;
-        int valid=1;
-        for(unsigned dot=0;dot<dots;++dot) {
-            if((unsigned)at>=NATIVE_CHUNKY_BYTES) {valid=0;break;}
-            term=(int16_t)(term+(negative?line.step_minor:line.step_both));
-            at+=line.x_major?direction:320;
-            if(!negative)at+=line.x_major?320:direction;
-            negative=term<0;
-        }
-        const unsigned colour=trial&15u;
-        assert(native_chunky_line(planes,&line,15,(uint8_t)colour)==valid);
-        if(valid) {
-            at=start;term=line.error;negative=(line.con1&0x40u)!=0;
+        for(unsigned trial=0;trial<512;++trial) {
+            int16_t xy[4];
+            for(unsigned i=0;i<4;++i) {
+                random=random*1664525u+1013904223u;
+                xy[i]=(int16_t)((random>>16)%(i&1u?(fresh?144u:180u):320u));
+            }
+            LineSetup line={0};
+            if(!setup_line(xy[0],xy[1],xy[2],xy[3],179,1,0,&line))continue;
+            if(trial&8u) {
+                line.size=(uint16_t)((400u<<6)|2u);
+                line.error=(int16_t)random;line.step_minor=(int16_t)(random>>16);
+            }
+            unsigned dots=line.size>>6;if(!dots)dots=1024;
+            const int direction=(line.con1&(line.x_major?4u:8u))?-1:1;
+            int at=(int)((uint32_t)line.offset&~1u)*8+(line.x&15);
+            const int start=at;
+            int16_t term=line.error;int negative=(line.con1&0x40u)!=0;
+            int valid=1;
             for(unsigned dot=0;dot<dots;++dot) {
-                expected[at]=(uint8_t)colour;
+                if((unsigned)at>=NATIVE_CHUNKY_BYTES) {valid=0;break;}
                 term=(int16_t)(term+(negative?line.step_minor:line.step_both));
                 at+=line.x_major?direction:320;
                 if(!negative)at+=line.x_major?320:direction;
                 negative=term<0;
             }
+            const unsigned colour=trial&15u;
+            assert(native_chunky_line(planes,&line,15,(uint8_t)colour)==valid);
+            if(valid) {
+                at=start;term=line.error;negative=(line.con1&0x40u)!=0;
+                for(unsigned dot=0;dot<dots;++dot) {
+                    expected[at]=(uint8_t)colour;
+                    term=(int16_t)(term+(negative?line.step_minor:line.step_both));
+                    at+=line.x_major?direction:320;
+                    if(!negative)at+=line.x_major?320:direction;
+                    negative=term<0;
+                }
+            }
+            assert(!memcmp(expected,o->materials[0],NATIVE_CHUNKY_BYTES));
+            assert(!memcmp(expected,o->pages[0],NATIVE_CHUNKY_BYTES));++checked;
         }
-        assert(!memcmp(expected,o->materials[0],NATIVE_CHUNKY_BYTES));
-        assert(!memcmp(expected,o->pages[0],NATIVE_CHUNKY_BYTES));++checked;
     }
+    native_chunky_end_hud(o);o->fresh_material_bytes=0;o->fresh_material_page=0;o->presented=0;
     /* Four-component HUD text must produce the same low-nibble colour as
      * the four original plane writes, even over a shaded/high-bit display.
      * Repeating the same glyph must leave its page publication token clean. */
@@ -248,6 +328,7 @@ static void indexed_check(const char *adf,const char *saves) {
     printf("Indexed address lookup: 64000 component bytes, 65535 masks, %u line walks and %u dirty colour glyphs passed\n",checked,glyphs);
     printf("Fresh and retained HUD colour glyphs: %u cases and sparse shape passed\n",fresh_glyphs);
     printf("Fused small message cells: %u panned colour cases passed\n",messages);
+    check_panned_mark(g,o);
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);
 }

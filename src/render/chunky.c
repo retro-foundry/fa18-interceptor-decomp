@@ -785,7 +785,8 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
     int low=first+(direction<0?-(int)(dots-1):0);
     unsigned high=(unsigned)first+(dots-1)*(320u+(direction>0?1u:0u));
     if(low<0 || high>=NATIVE_CHUNKY_BYTES ||
-       (active->hud_skip_page==page+1 && high>=320u*HUD_WORLD_ROWS)) {
+       (active->hud_skip_page==page+1 && high>=320u*HUD_WORLD_ROWS) ||
+       (enabled==15u && active->fresh_material_page==page+1 && high>=active->fresh_material_bytes)) {
         /* Ordinary setup_line has a bounded signed error and advances the
          * minor coordinate at most 'minor' times during all major steps.
          * This tighter bound avoids a complete validation walk for long
@@ -814,6 +815,26 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
     }
     if(active->hud_skip_page==page+1 && low>=0 && high<320u*HUD_WORLD_ROWS)return 1;
     uint8_t *m=active->materials[page]+first,*p=active->pages[page]+first;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    /* A fresh material page has four-bit indices. For a complete-colour
+     * HUD stroke, the validated signed-error walk can publish both bytes
+     * directly, including diagonal lines. */
+    if(enabled==15u && low>=0 && high<NATIVE_CHUNKY_BYTES && fresh_hud_pixels(page,high+1u) &&
+       ((line->con1&0x40u)!=0)==(line->error<0)) {
+        unsigned remaining=dots-1;int error=line->error;
+        const unsigned ink=colour&15u;
+        __asm__ volatile("1: move.b %[ink],(%[m])\n\tmove.b %[ink],(%[p])\n\t"
+            "tst.w %[error]\n\tbmi.s 2f\n\t"
+            "adda.l %[both],%[m]\n\tadda.l %[both],%[p]\n\tadd.w %[step_both],%[error]\n\tbra.s 3f\n"
+            "2: adda.l %[axis],%[m]\n\tadda.l %[axis],%[p]\n\tadd.w %[step_minor],%[error]\n"
+            "3: dbra %[remaining],1b"
+            : [m] "+&a"(m),[p] "+&a"(p),[error] "+&d"(error),[remaining] "+&d"(remaining)
+            : [ink] "d"(ink),[axis] "d"(axis),[both] "d"(both),
+              [step_minor] "d"((int)line->step_minor),[step_both] "d"((int)line->step_both)
+            : "cc","memory");
+        active->writes+=4*dots;return 1;
+    }
+#endif
     const uint8_t keep=(uint8_t)~enabled,ink=(uint8_t)(colour&enabled);
     unsigned changes=0;
     int negative=(line->con1&0x40u)!=0;
@@ -1137,7 +1158,7 @@ int native_chunky_mark_begin(void) {
        native_game_image.redraw_keep_state)return 0;
     /* The ordinary span owner shifts the complete two-word instrument by
      * whole words. Retain it at any stable pan where none of it is clipped. */
-    const int origin=native_game_image.span_origin,left=MARK_X+16*origin;
+    const int origin=(int16_t)native_game_image.span_origin,left=MARK_X+16*origin;
     if(origin>6 || left<0 || left+NATIVE_MARK_WIDTH>320 || native_game_image.span_origin_y!=16*origin)return 0;
     const unsigned page=active->hud_page;
     NativeMarkCache *cache=&active->mark[page];

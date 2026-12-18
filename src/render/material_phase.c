@@ -229,6 +229,57 @@ void native_material_map_full_rows(unsigned first,unsigned last) {
     if(first<last)native_canvas_fill_longs((uint8_t *)(phase.rows+first),last-first,ROW_FULL);
 }
 int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,unsigned last) {
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    int drawn=0;
+    unsigned y=first;
+    while(y<=last) {
+        if(!(y&15u))native_cooperative_poll();
+        unsigned stop=(y|15u)+1u;
+        if(stop>last+1u)stop=last+1u;
+        while(y<stop) {
+            const int32_t *left=a+y,*right=b+y;
+            uint32_t *rows=phase.rows+y;
+            unsigned remaining=stop-y-1;
+            int lo,hi;uint32_t row,old_lo;
+            /* Complete the common empty/single/full row merges in registers.
+             * A disjoint interval or an existing complex row returns its
+             * exact clipped span to the shared merge owner. */
+            __asm__ volatile(
+                "1: move.l (%[left])+,%[lo]\n\tmove.l (%[right])+,%[hi]\n\t"
+                "move.l (%[rows]),%[row]\n\t"
+                "cmpi.l #320,%[row]\n\tbne.s 2f\n\ttst.l %[drawn]\n\tbne.w 8f\n"
+                "2: cmp.l %[lo],%[hi]\n\tbge.s 3f\n\texg %[lo],%[hi]\n"
+                "3: addi.l #127,%[lo]\n\taddi.l #128,%[hi]\n\t"
+                "asr.l #8,%[lo]\n\tasr.l #8,%[hi]\n\t"
+                "tst.l %[lo]\n\tbpl.s 4f\n\tmoveq #0,%[lo]\n"
+                "4: cmpi.l #320,%[hi]\n\tble.s 5f\n\tmove.l #320,%[hi]\n"
+                "5: cmp.l %[hi],%[lo]\n\tbge.s 8f\n\tmoveq #1,%[drawn]\n\t"
+                "cmpi.l #320,%[row]\n\tbeq.s 8f\n\t"
+                "tst.l %[row]\n\tbeq.s 7f\n\t"
+                "tst.l %[lo]\n\tbne.s 6f\n\tcmpi.w #320,%[hi]\n\tbeq.s 7f\n"
+                "6: cmpi.l #0x40000000,%[row]\n\tbcc.s 9f\n\t"
+                "move.l %[row],%[old_lo]\n\tswap %[old_lo]\n\t"
+                "cmp.w %[old_lo],%[hi]\n\tblt.s 9f\n\tcmp.w %[row],%[lo]\n\tbgt.s 9f\n\t"
+                "cmp.w %[old_lo],%[lo]\n\tble.s 10f\n\tmove.w %[old_lo],%[lo]\n"
+                "10: cmp.w %[row],%[hi]\n\tbge.s 7f\n\tmove.w %[row],%[hi]\n"
+                "7: swap %[lo]\n\tmove.w %[hi],%[lo]\n\t"
+                "cmp.l %[row],%[lo]\n\tbeq.s 8f\n\tmove.l %[lo],(%[rows])\n"
+                "8: addq.l #4,%[rows]\n\tdbra %[remaining],1b\n"
+                "9:"
+                : [left] "+&a"(left),[right] "+&a"(right),[rows] "+&a"(rows),
+                  [remaining] "+&d"(remaining),[drawn] "+&d"(drawn),
+                  [lo] "=&d"(lo),[hi] "=&d"(hi),[row] "=&d"(row),[old_lo] "=&d"(old_lo)
+                : : "cc","memory");
+            if((uint16_t)remaining==UINT16_MAX)y=stop;
+            else {
+                y=stop-1u-remaining;
+                native_material_map_row(y,(unsigned)lo,(unsigned)hi);
+                ++y;
+            }
+        }
+    }
+    return drawn;
+#else
     int drawn=0;
     for(unsigned y=first;y<=last;++y) {
         if(!(y&15u))native_cooperative_poll();
@@ -245,6 +296,7 @@ int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,u
         }
     }
     return drawn;
+#endif
 }
 int native_material_map(uint8_t *pixels,unsigned count) {
     unsigned at;

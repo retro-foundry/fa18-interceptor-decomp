@@ -1,5 +1,75 @@
 # RTG performance checks
 
+## General terrain scanning and signed cockpit pans, 2026-12-18
+
+The deferred map renderer walks each directed edge once for nonmonotone
+faces, then merges their sorted row crossings. Up to eight crossings fit
+the private row list; larger sets retain the original row walker with its
+edge state intact. The 68060 assembly kernel handles empty, full and
+overlapping single-interval rows in registers. Disjoint and complex rows
+retain the shared merge code. The native storage check covers 1,024
+directed row sets, overflow fallbacks and clipped/overlapping material spans.
+
+Fresh complete-colour HUD strokes use a bounded register-resident
+Bresenham walk for diagonal as well as horizontal and vertical lines.
+The indexed checks cover 1,024 line walks, 2,048 fresh/retained glyph
+cases, and 123 panned message-cell cases.
+
+The cockpit mark now interprets its horizontal pan as a signed word.
+In the final 600-step HUD sampling interval the old cache rejected 457
+panned draws for its origin check. The corrected draw reuses the mark
+544 times, with 50 picture updates and six redraw-gate declines. Its ten
+signed-pan tests compare the complete source banks and indexed/material
+pages for initial and retained empty/filled marks. The sampled mark mean
+falls from 0.744 to 0.221 ms. The full HUD mean falls from 2.519 to
+2.022 ms in that interval, and the interval-eight HUD mean is 1.392 ms.
+
+The unprofiled 4,660-PAL-tick all-draw core takes 103.784 seconds,
+19.362 ms per world (previous 20.716 ms), with maximum 39.856 ms.
+The interval-eight core takes 60.374 seconds with mean intermediate
+step 10.079 ms and maximum 37.552 ms. Both states and indexed pages
+match their original references after 956 address relocations.
+The actual unprofiled 60 Hz flight achieves 38.48 fresh images/s, a
+21-image minimum second and a 66.705 ms maximum gap.
+
+Both checked 3,500-PAL-tick assisted training runs preserve their
+complete game state (948 address relocations), 3,955 physics steps
+and their respective indexed pages. The full-only feedback produces
+43.60 fresh images/s, a 22-image minimum second and a 63.281 ms
+maximum gap. The selected combined feedback produces **43.60 fresh
+images/s**, **23 fresh images in the slowest second**, and a
+**63.158 ms maximum gap**. Both complete all 5,347 flight steps,
+retain the exact final indexed image and missile-impact record,
+and have zero allocation violations.
+
+The selected profile SHA-256 is
+`5a82afdc4d11bc3a8bc36384fb070b76ddd2b17ecf99341ae34191e2ecef8c58`.
+The selected executable SHA-256 is
+`97703a71e4b78d8dbd46dbb91058aa0dff35b7e816d89dc61d0b5719500ee5eb`.
+
+The selected all-draw core takes 94.972 seconds, 17.717 ms per
+world and a maximum of 37.459 ms. The interval-eight core takes
+54.478 seconds, with mean intermediate-step time 9.056 ms and
+maximum 35.109 ms. Both states and complete indexed pages match.
+The selected build passes the native storage and indexed rendering
+checks. All five Amiga targets compile from this source.
+
+With 8 MiB Fast RAM, the selected executable completes the same
+4,660-PAL-tick flight at 43.62 fresh images/s, with a 22-image minimum
+second and a 63.045 ms maximum gap. It retains all 5,347 simulation
+steps and the final bitmap, with 498,440 free Fast bytes and zero
+allocation violations. The preceding combined-profile build also
+completed the entire 8 MiB flight at 40.17 fresh images/s with 501,888
+free Fast bytes.
+
+Two instruction-cache compaction experiments gave 34.81 and 33.77
+fresh images/s on the same unprofiled route. A precoloured mask
+expansion table gave 38.18 images/s with approximately 14 KiB of
+additional static data. These experiments retain their diagnostic
+captures; the production source uses the measured faster paths.
+
+The sustained 60-fresh-image target remains open.
+
 ## One-dot mask edges and mixed-schedule feedback, 2026-12-18
 
 The 68k one-dot CPU mask kernel uses a byte bit-toggle and a register-resident

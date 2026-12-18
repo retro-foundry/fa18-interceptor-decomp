@@ -181,6 +181,26 @@ static int material_check(void) {
             }
         }
         CHECK_MATERIAL(native_material_map_edges(left,right,0,height-1)==drawn);
+        /* Restart within each 16-row poll block and exercise success,
+         * empty spans, complete coverage and complex merge fallbacks. */
+        for(unsigned pass=0;pass<24;++pass) {
+            const unsigned first_y=pass*5u%height,last_y=first_y+(pass%19u);
+            if(last_y>=height)continue;
+            drawn=0;
+            for(unsigned y=first_y;y<=last_y;++y) {
+                random=random*1664525u+1013904223u;
+                left[y]=(int32_t)(random>>16)*2-24000;
+                random=random*1664525u+1013904223u;
+                right[y]=(pass%3u==0)?left[y]-1:(int32_t)(random>>16)*2-24000;
+                const int32_t lo=left[y]<right[y]?left[y]:right[y];
+                const int32_t hi=left[y]<right[y]?right[y]:left[y];
+                for(unsigned x=0;x<320;++x) {
+                    const int32_t centre=(int32_t)(256*x+128);
+                    if(lo<=centre && hi>=centre) {expected[y*320+x]|=2;drawn=1;}
+                }
+            }
+            CHECK_MATERIAL(native_material_map_edges(left,right,first_y,last_y)==drawn);
+        }
         native_material_map_full_rows(30,48);
         for(unsigned at=30*320;at<48*320;++at)expected[at]|=2;
         CHECK_MATERIAL(native_material_contains_rect(30,47,0,320));
@@ -341,6 +361,9 @@ int main(void) {
     }
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
     if(!material_check() || !bcd_check() || !mask_edge_check())return 20;
+    extern int native_canvas_general_scan_check(void);
+    if(!native_canvas_general_scan_check()) {puts("General material edge mismatch");return 20;}
+    puts("General material edges: 1024 directed row sets and unchanged overflow fallbacks passed");
 #endif
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");

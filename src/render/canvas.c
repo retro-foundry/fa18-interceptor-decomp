@@ -417,6 +417,97 @@ static int scan_material_edges(NativeCanvasScratch *s,unsigned edge_count,unsign
     }
     return native_material_map_edges(rows[0],rows[1],first,last);
 }
+/* A nonmonotone map face can have more than two crossings. Walk each
+ * directed edge once in the existing register-resident DDA, then merge
+ * the small per-row crossing lists. If a row exceeds this compact storage,
+ * the original row scanner still owns the complete unchanged edge set. */
+enum { MATERIAL_ROW_CROSSINGS=8 };
+typedef struct {
+    uint8_t count[200];
+    int32_t x[200][MATERIAL_ROW_CROSSINGS];
+} MaterialCrossings;
+static int collect_material_crossings(NativeCanvasScratch *s,unsigned edge_count,unsigned first,unsigned last,
+                                      MaterialCrossings *rows) {
+    int32_t values[200];memset(rows->count+first,0,last-first+1);
+    for(unsigned i=0;i<edge_count;++i) {
+        const NativeCanvasEdge *edge=&s->edges[i];
+        scan_material_edge(values,edge);
+        for(unsigned y=edge->first;y<=edge->last;++y) {
+            const unsigned count=rows->count[y];
+            if(count==MATERIAL_ROW_CROSSINGS)return 0;
+            rows->x[y][count]=values[y];rows->count[y]=(uint8_t)(count+1);
+        }
+    }
+    return 1;
+}
+static void sort_material_crossings(int32_t *x,unsigned count) {
+    for(unsigned i=1;i<count;++i) {
+        const int32_t value=x[i];unsigned at=i;
+        while(at && x[at-1]>value) {x[at]=x[at-1];--at;}
+        x[at]=value;
+    }
+}
+static int scan_general_material_edges(NativeCanvasScratch *s,unsigned edge_count,unsigned first,unsigned last,int *drawn) {
+    MaterialCrossings rows;
+    if(!collect_material_crossings(s,edge_count,first,last,&rows))return 0;
+    *drawn=0;
+    for(unsigned y=first;y<=last;++y) {
+        if(!(y&15u))native_cooperative_poll();
+        int32_t *x=rows.x[y];const unsigned count=rows.count[y];
+        sort_material_crossings(x,count);
+        for(unsigned i=0;i+1<count;i+=2) {
+            int lo=(x[i]+127)>>8,hi=(x[i+1]-128)>>8;
+            if(lo<0)lo=0;if(hi>=320)hi=319;
+            if(lo<=hi) {native_material_map_row(y,(unsigned)lo,(unsigned)hi+1);*drawn=1;}
+        }
+    }
+    return 1;
+}
+/* Differential oracle for the retained directed row scanner. */
+int native_canvas_general_scan_check(void) {
+    NativeCanvasScratch *scratch=malloc(sizeof *scratch);
+    MaterialCrossings *rows=malloc(sizeof *rows);
+    if(!scratch || !rows) {free(scratch);free(rows);return 0;}
+    uint32_t random=0x874a5be1u;
+    int good=1;
+    for(unsigned test=0;test<1024 && good;++test) {
+        unsigned edge_count=2+test%12;
+        NativeCanvasEdge original[13];
+        unsigned counts[200]={0};
+        for(unsigned i=0;i<edge_count;++i) {
+            random=random*1664525u+1013904223u;
+            unsigned first=(random>>16)%150u;
+            if(test&1u)first%=8u;
+            random=random*1664525u+1013904223u;
+            unsigned last=first+((random>>16)%(200u-first));
+            if(test&1u)last=199u-last%8u;
+            random=random*1664525u+1013904223u;
+            const uint32_t denominator=1+(random>>8);
+            random=random*1664525u+1013904223u;
+            NativeCanvasEdge *edge=&original[i];
+            *edge=(NativeCanvasEdge){.first=first,.last=last,
+                .origin=(int32_t)((int)(random>>16)-32768)*4,
+                .negative=(int)(random&1u),.descending=(int)((random>>1)&1u),
+                .denominator=denominator,.quotient=(random>>8)&65535u,
+                .remainder=random%denominator,.quotient_step=(random>>24),
+                .remainder_step=(random>>1)%denominator};
+            for(unsigned y=first;y<=last;++y)++counts[y];
+        }
+        memcpy(scratch->edges,original,edge_count*sizeof original[0]);
+        int fits=1;for(unsigned y=0;y<200;++y)if(counts[y]>MATERIAL_ROW_CROSSINGS)fits=0;
+        if(collect_material_crossings(scratch,edge_count,0,199,rows)!=fits ||
+           memcmp(scratch->edges,original,edge_count*sizeof original[0])) {good=0;break;}
+        if(!fits)continue;
+        for(unsigned y=0;y<200;++y) {
+            const unsigned count=general_intersections(scratch,edge_count,(int)y);
+            sort_material_crossings(rows->x[y],rows->count[y]);
+            if(count!=rows->count[y] || memcmp(scratch->intersections,rows->x[y],count*sizeof(int32_t))) {
+                good=0;break;
+            }
+        }
+    }
+    free(rows);free(scratch);return good;
+}
 /* Scene terrain materials were initialized by native_terrain_background.
  * Every intervening map operation returns four-bit values. For this specific
  * mask/ink, (material & 13) ^ 2 is therefore exactly material | 2. */
@@ -811,6 +902,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
         !w->atmosphere.active && !cross && keep==UINT32_C(0x0d0d0d0d) &&
         flip==UINT32_C(0x02020202) && native_material_map_ready(pixels,w->width,(unsigned)height);
     if(!deferred_map)native_material_sync();
+    else if(live_scene_canvas(w) && height<=200 && scan_general_material_edges(s,edge_count,(unsigned)first_y,(unsigned)last_y,&drawn))return drawn;
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
