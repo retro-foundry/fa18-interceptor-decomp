@@ -103,6 +103,10 @@ void draw_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
 }
 
 void draw_line_to_row(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row) {
+    if(native_chunky_hud_line_hidden(x0,y0,x1,y1) && !native_canvas_current()) {
+        native_game_image.poly_plane_bits=native_game_image.current_colour;
+        return;
+    }
     draw_line_to_row_result(x0,y0,x1,y1,last_row);
 }
 

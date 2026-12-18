@@ -1,5 +1,45 @@
 # RTG performance checks
 
+## Cockpit raster costs, 2026-12-18
+
+An instrumented 3,500-PAL-tick assisted 60 Hz benchmark on the cycle-exact
+50 MHz 68060 measures the complete HUD on every flight step and individual
+cockpit routines on every eighth eligible step. The reference and candidate
+use the same unprofiled GCC/LTO core configuration. The timing instrumentation
+adds timer reads and a small amount of bookkeeping to sampled steps.
+
+| PAL tick interval | Previous HUD mean | Dirty HUD mean | Dirty HUD, draw every eighth step |
+|---|---:|---:|---:|
+| 1,000–1,499 | 1.514 ms | 0.891 ms | 0.599 ms |
+| 1,500–1,999 | 4.138 ms | 3.015 ms | 1.602 ms |
+| 2,000–2,499 | 6.543 ms | 4.260 ms | 2.101 ms |
+| 2,500–2,999 | 6.769 ms | 4.410 ms | 2.176 ms |
+| 3,000–3,499 | 6.625 ms | 4.374 ms | 2.423 ms |
+
+The C30752 cockpit frame's side fills now combine four indexed components in
+one pass. In the first 1,000 PAL ticks the slow cockpit transition's complete
+HUD maximum falls from 52.490 to 4.827 ms. The stationary frame's vertical
+lines use a constant-stride walk, and the C345A0 targeting ring batches its
+original mirrored points into indexed offsets. The C309B6 panel overlay folds
+opaque runs together and uses a 68k longword loop after a fresh world draw.
+Stable discarded worlds omit pure text, line, ring and panel raster work
+within the original 145-row viewport.
+
+The C3003A moving instrument mark caches the scaled polygon and its small
+per-page material and display region. A match requires the same geometry,
+identical region bytes and a clear polygon scratch mask. Its source polygon
+bounds and fixed mark's final state are still prepared. In the longer sample,
+1,656 of 2,004 eligible marker updates reuse the existing pixels. The
+2,500–2,999 tick interval's sampled mark time falls from 0.947 to 0.428 ms.
+
+The normal unprofiled all-draw benchmark improves from 89.274 to 83.170 s.
+The instrumented interval-eight candidate takes 50.647 s, compared with the
+previous uninstrumented interval-eight workload's 59.357 s. Both fixed image
+schedules retain identical indexed page hashes and equivalent complete game
+state, with 948 relocated pointer words. The arithmetic and indexed checks
+pass. The new checked 183-unit GCC feedback has SHA-256
+`45ed3ae024a158b242eb6d38ce4820cb66cc414bbae7639b98dc811aeb6c1bf0`.
+
 ## Cockpit-heavy flight and dirty indexed rendering, 2026-12-18
 
 The first 1,000 PAL ticks include relatively little cockpit work. A longer

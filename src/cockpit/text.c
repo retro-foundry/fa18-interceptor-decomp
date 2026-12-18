@@ -201,6 +201,7 @@ TextDrawResult draw_text(const Text *text) {
 void draw_text_in_view(Text *text) {
     text->column = ((int16_t)native_game_image.span_origin);
     text->rows += native_game_image.redraw_state_long;
+    if(!coverage && native_chunky_hud_text_hidden(text->rows,text->x_origin))return;
     draw_text(text);
 }
 

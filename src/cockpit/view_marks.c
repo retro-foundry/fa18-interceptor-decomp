@@ -5,6 +5,7 @@
 #include "game/memory.h"
 #include "render/plot.h"
 #include "render/canvas.h"
+#include "render/chunky.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
@@ -58,6 +59,9 @@ typedef struct {
     int16_t x, y, points, shift;
     int clipped;
     const uint8_t *at;
+    uint16_t *positions;
+    unsigned count;
+    int invalid;
 } Ring;
 
 static int ring_inside(const Ring *r, int16_t x, int16_t y) {
@@ -85,31 +89,45 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         }
         x = (int16_t)(r->x + (int8_t)(sx < 0 ? -dx : dx));
         y = (int16_t)(r->y + (int8_t)(sy < 0 ? -dy : dy - !r->clipped));
-        if (!r->clipped || ring_inside(r, x, y)) plot_pixel(x, y);
+        if (!r->clipped || ring_inside(r, x, y)) {
+            if(r->positions) {
+                if((unsigned)x>=320 || y<=0 || y>=200)r->invalid=1;
+                else r->positions[r->count++]=(uint16_t)(320u*(unsigned)y+(unsigned)x);
+            } else plot_pixel(x,y);
+        }
         if (--r->points < 0) return 0;
     }
 }
 
+static void walk_ring(Ring *r) {
+    if (!ring_quarter(r, 1, 1, -1)) return;   /* upper right */
+    r->at -= 2;
+    if (!ring_quarter(r, 0, 1, 1)) return;    /* lower right, back up the table */
+    r->at += 2;
+    if (!ring_quarter(r, 1, -1, 1)) return;   /* lower left */
+    r->at -= 2;
+    ring_quarter(r, 0, -1, -1);               /* upper left */
+}
 void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
-    Ring r;
-
-    r.x = x;
-    r.y = y;
-    r.points = points;
-    r.shift = native_game_image.span_origin_y;
-    r.at = outline;
-    r.clipped = !(x > 14 && x < 0x132 && x > (int16_t)(0x63 + r.shift) && x < (int16_t)(0xDB + r.shift)
-                  && y > 0x39 && y < 0x84);
-    if (!ring_quarter(&r, 1, 1, -1)) return;   /* upper right */
-    r.at -= 2;
-    if (!ring_quarter(&r, 0, 1, 1)) return;    /* lower right, back up the table */
-    r.at += 2;
-    if (!ring_quarter(&r, 1, -1, 1)) return;   /* lower left */
-    r.at -= 2;
-    ring_quarter(&r, 0, -1, -1);               /* upper left */
+    /* C3494C's original range ring has a twelve-row radius and is
+     * clipped inside the HUD. Its discarded world needs no ring walk. */
+    if(outline==native_game_image.range_ring && native_chunky_hud_hidden())return;
+    const int16_t shift=native_game_image.span_origin_y;
+    Ring r={.x=x,.y=y,.points=points,.shift=shift,.at=outline,
+        .clipped=!(x>14 && x<0x132 && x>(int16_t)(0x63+shift) && x<(int16_t)(0xDB+shift) && y>0x39 && y<0x84)};
+    NativeChunky *chunky=native_chunky_current();
+    if(chunky && chunky->hud_plane_table && !native_canvas_current() && points>=0 && points<=0x50) {
+        uint16_t positions[0x51];
+        Ring batch=r;batch.positions=positions;
+        walk_ring(&batch);
+        if(!batch.invalid && native_chunky_hud_pixels(positions,batch.count,(uint8_t)native_game_image.current_colour))return;
+    }
+    walk_ring(&r);
 }
 
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline) {
+    /* The original point's bottom clip is row 143, plus its second pixel row. */
+    if(native_chunky_hud_hidden())return;
     int16_t shift = native_game_image.span_origin_y, px, py;
     const uint8_t *at = outline;
     int8_t dx, dy;

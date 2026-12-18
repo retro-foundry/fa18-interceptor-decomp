@@ -32,9 +32,14 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
 
     if (y <= 0) return masks;
     mask = (uint16_t)*(GameWord *)(masks + 2 * (x & 15));
+    const PlaneTable *table=(const PlaneTable *)native_game_image.page_plane_table;
+    const int16_t offset=(int16_t)((int16_t)((int16_t)(x & 0xFFF0)>>3)+(int16_t)(y*ROW_BYTES));
+    const unsigned toggle=((int16_t)native_game_image.line_style)>=0?
+        (native_game_image.poly_complement>>16)&15u:0;
+    if(native_chunky_hud_points(table,(unsigned)offset,mask,toggle?1u:(unsigned)rows,
+        toggle?planes&toggle:planes,colour,toggle!=0)) return table->plane[3]+offset;
     plane_words(x, y, word);
     if (((int16_t)((uint16_t)native_game_image.line_style)) >= 0) {
-        uint8_t toggle = ((uint8_t)(native_game_image.poly_complement >> 16));
         if (toggle & 15) {
             if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {

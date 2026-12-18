@@ -126,6 +126,7 @@ void native_raster_bar(uint8_t *dest,uint16_t size,int16_t modulo,uint16_t first
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
+    if(native_chunky_bar(dest,words,height(size),stride,first,last,set))return;
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<words;++x) {
             uint16_t mask=0xffff;
@@ -195,7 +196,12 @@ void native_raster_fill(uint8_t *end,uint16_t size) {
 extern void native_lockstep_draw_op(void);
 void native_raster_composite(uint8_t *mask,uint8_t *dest,uint16_t size,PlaneOp op) {
     if(semantic_only()) return;
+    const unsigned words=width(size),rows=height(size);
+    uint8_t *cpu=op==PLANE_COMPLEMENT?NULL:cpu_words(mask,-40,-2,words,rows);
     for(unsigned y=0;y<height(size);++y) {
+        if(cpu && native_chunky_mask_rows(dest-40*y,cpu-40*y,NULL,words,1,0,0,0,-2,op==PLANE_SET)) {
+            native_lockstep_draw_op();continue;
+        }
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;
             uint16_t a=source_word(mask-offset);

@@ -7,6 +7,13 @@ struct NativeFrontend;
 struct NativeWidescreen;
 enum { NATIVE_CHUNKY_WIDTH=320,NATIVE_CHUNKY_HEIGHT=200,NATIVE_CHUNKY_BYTES=320*200 };
 enum { NATIVE_CHUNKY_ADDRESS_SHIFT=8,NATIVE_CHUNKY_ADDRESS_BLOCKS=0x80000>>NATIVE_CHUNKY_ADDRESS_SHIFT };
+enum { NATIVE_MARK_WIDTH=32,NATIVE_MARK_HEIGHT=32,NATIVE_MARK_POINTS=40 };
+typedef struct {
+    uint8_t pixels[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
+    uint8_t materials[NATIVE_MARK_WIDTH*NATIVE_MARK_HEIGHT];
+    uint16_t points[2*NATIVE_MARK_POINTS];
+    unsigned count,valid;
+} NativeMarkCache;
 /* Indexed pages and unfogged material indices. Legacy addresses identify a
  * colour component and pixel position only; they never back screen bitplanes. */
 typedef struct NativeChunky {
@@ -26,6 +33,10 @@ typedef struct NativeChunky {
     uint16_t canonical_last_row;
     int semantic_only,presented,live,defer_publication;
     unsigned hud_skip_page;
+    const void *hud_plane_table;
+    unsigned hud_page;
+    NativeMarkCache mark[2];
+    unsigned mark_reuses,mark_updates;
 } NativeChunky;
 void native_chunky_attach(struct NativeFrontend *game,NativeChunky *output,struct NativeWidescreen *canvas,
     const struct NativeFrontend *layout);
@@ -52,6 +63,8 @@ int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations
  * those live views. Declines overlapping component layouts/page spills. */
 int native_chunky_mask_rows(uint8_t *destination,const uint8_t *mask,const uint8_t *pattern,
     unsigned words,unsigned rows,int destination_row,int mask_row,int pattern_row,int word_step,int set);
+int native_chunky_bar(uint8_t *destination,unsigned words,unsigned rows,int stride,
+    uint16_t first,uint16_t last,int set);
 int native_chunky_read(const uint8_t *address,unsigned bytes,uint32_t *bits);
 void native_chunky_clear(void);
 void native_chunky_publish(struct NativeFrontend *game);
@@ -66,11 +79,25 @@ int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,un
  * zero when these addresses are not one owned indexed page. */
 int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4],uint8_t *const destinations[4],
     unsigned words,unsigned rows,int source_stride,int destination_stride);
+/* Four solid cockpit-side plane fills, combined into one indexed rectangle. */
+int native_chunky_panel_fill(uint8_t *const destinations[4],unsigned words,unsigned rows,uint8_t colour);
 /* One original Bresenham walk for all enabled colour components. */
 int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned enabled,uint8_t colour);
 /* Original single/pair/square masks, applied to all enabled components at
  * once. Invalid planes/row spill return zero before changing any pixels. */
 int native_chunky_points(uint8_t *const planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle);
+/* The HUD's checked plane table identifies its page for the entire draw. */
+int native_chunky_hud_points(const void *table,unsigned offset,uint16_t mask,unsigned rows,
+    unsigned enabled,uint8_t colour,int toggle);
+/* Absolute indexed offsets of a HUD shape, with all four colour components. */
+int native_chunky_hud_pixels(const uint16_t *positions,unsigned count,uint8_t colour);
+int native_chunky_hud_hidden(void);
+int native_chunky_hud_text_hidden(uint32_t rows,int x_origin);
+int native_chunky_hud_line_hidden(int x0,int y0,int x1,int y1);
+/* Retain the stable cockpit's small moving mark when its quantized geometry
+ * and current material/display pixels are unchanged. */
+int native_chunky_mark_begin(void);
+void native_chunky_mark_end(int mode);
 /* Skip only bitmap work aimed at an owned image during simulation catch-up. */
 int native_chunky_skip_raster(const void *destination);
 #endif

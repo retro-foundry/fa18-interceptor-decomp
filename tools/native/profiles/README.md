@@ -3,8 +3,9 @@
 ## Current 68060 feedback
 
 `rtg060-demo-arcs.json.gz` contains checked GCC 15.2.0 branch counts for 183
-source units from the December 2026 RTG-060 build with dirty cockpit rendering,
-discarded-world HUD suppression and normalized wide raster division.
+source units from the December 2026 RTG-060 build with fused cockpit fills,
+batched targeting marks, dirty instrument caching, discarded-world HUD
+suppression and normalized wide raster division.
 Its assisted demo workload covers the cockpit-heavy scenes over 3,500 PAL
 ticks, 3,955 physics steps and 3,965 world draws. The reference and trainer finish with
 identical indexed pages. Their complete 1 MiB state dumps differ at 948

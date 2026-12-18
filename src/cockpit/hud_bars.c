@@ -277,6 +277,11 @@ static void panel_frame(int fill_sides) {
     if (lift > 0) size = (uint16_t)(size - (uint16_t)(lift << 6));
     size = (uint16_t)(size - (uint16_t)(row << 6));
     cursor += (int16_t)(row * 40);
+    {
+        uint8_t *destinations[4];
+        for(k=0;k<4;++k)destinations[k]=plane_address((int16_t)(4*k))+cursor;
+        if(native_chunky_panel_fill(destinations,size&63u,size>>6,3))return;
+    }
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
         native_raster_bar(dest,size,(int16_t)modulo,0xffff,0xffff,k>=2);
@@ -319,6 +324,18 @@ void draw_panel_mark(void) {
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
     dest = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + 4)) + cursor;
+    const int mark_mode=native_chunky_mark_begin();
+    if(mark_mode==2) {
+        /* The cached filled polygon already has the correct pixels. Its
+         * scaled vertices and bounds still become the original state, as
+         * do the line style and colour left by the fixed mark. */
+        prepare_polygon_to_row(0xc7);
+        native_game_image.line_style=0x0007ffffu;
+        native_game_image.poly_plane_bits=2;
+        native_game_image.current_colour=0x0d;
+        native_chunky_mark_end(mark_mode);
+        return;
+    }
     native_raster_mark_clear(((uint8_t *)(native_storage_buffers + MARK_PANEL_IMAGE)),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 
     draw_mark_polygon();
@@ -345,4 +362,5 @@ void draw_panel_mark(void) {
     plot_pixel(x, y = (int16_t)(y + 1));
     plot_pixel(x, y = (int16_t)(y + 1));
     plot_pixel(x = (int16_t)(x - 1), y = (int16_t)(y + 2));
+    native_chunky_mark_end(mark_mode);
 }
