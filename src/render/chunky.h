@@ -6,11 +6,13 @@
 struct NativeFrontend;
 struct NativeWidescreen;
 enum { NATIVE_CHUNKY_WIDTH=320,NATIVE_CHUNKY_HEIGHT=200,NATIVE_CHUNKY_BYTES=320*200 };
+enum { NATIVE_CHUNKY_ADDRESS_SHIFT=8,NATIVE_CHUNKY_ADDRESS_BLOCKS=0x80000>>NATIVE_CHUNKY_ADDRESS_SHIFT };
 /* Indexed pages and unfogged material indices. Legacy addresses identify a
  * colour component and pixel position only; they never back screen bitplanes. */
 typedef struct NativeChunky {
     uint8_t pages[2][NATIVE_CHUNKY_BYTES],materials[2][NATIVE_CHUNKY_BYTES];
     uint32_t components[2][4];
+    uint8_t component_lookup[NATIVE_CHUNKY_ADDRESS_BLOCKS];
     uint32_t first_component,end_components;
     NativeStorage *storage;
     struct NativeWidescreen *canvas;
@@ -39,6 +41,10 @@ int native_chunky_glyph3(const uint8_t *glyph,uint8_t *destination,int shift,int
 /* Source bits cover eight pixels; the same source and component exceptions
  * retain the scalar owner. Call only without bound text coverage. */
 int native_chunky_glyph8(const uint8_t *glyph,uint8_t *destination,int shift,int rows,int draw);
+/* Compose a complete four-component glyph directly in the indexed image.
+ * The source mask selects covered pixels, and unchanged lanes stay clean. */
+int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations[4],
+    int shift,int rows,uint8_t colour);
 #endif
 /* Ordered masked words from complete checked CPU views. A NULL pattern
  * means all mask bits; source row steps and +/-2 word steps stay inside

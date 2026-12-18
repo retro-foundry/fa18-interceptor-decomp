@@ -182,6 +182,14 @@ TextDrawResult draw_text(const Text *text) {
         glyph = (((uint8_t *)&native_game_image.small_glyphs) + (uint32_t)(int32_t)native_game_image.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
         if (((uintptr_t)(planes->plane[0] + offset) & 1)) continue;
+#if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+        if(!coverage) {
+            uint8_t *destinations[4];
+            for(k=0;k<4;++k)destinations[k]=planes->plane[k]+offset;
+            const uint8_t ink=mode&0xf0u?15u:colour;
+            if(native_chunky_glyph8_colour(glyph,destinations,(mode>>12)&15,5,ink))continue;
+        }
+#endif
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
             plot_glyph8(glyph, (planes->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);

@@ -1,6 +1,7 @@
 #include "render/plane_bits.h"
 #include "render/chunky.h"
 #include "render/material_phase.h"
+#include "render/m68k_memory.h"
 #include "render/widescreen.h"
 #include "game/frontend.h"
 #include "game/globals.h"
@@ -52,6 +53,16 @@ void native_chunky_attach(NativeFrontend *g,NativeChunky *o,NativeWidescreen *ca
         const uint32_t a=o->components[i/4][i%4],b=o->components[j/4][j%4];
         if(a<b+8000u && b<a+8000u) o->disjoint_components=0;
     }
+    /* Most glyphs, HUD marks and lines repeatedly resolve these same eight
+     * components. A block lookup identifies their candidate without walking
+     * all eight ranges. A boundary shared by adjacent components is checked
+     * against its precise extent, then falls back to the ordinary resolver. */
+    if(o->disjoint_components) for(unsigned p=0;p<2;++p) for(unsigned c=0;c<4;++c) {
+        const uint32_t base=o->components[p][c];
+        const unsigned first=base>>NATIVE_CHUNKY_ADDRESS_SHIFT;
+        const unsigned last=(base+7999u)>>NATIVE_CHUNKY_ADDRESS_SHIFT;
+        for(unsigned i=first;i<=last;++i)o->component_lookup[i]=(uint8_t)(1+4*p+c);
+    }
     for(unsigned i=0;i<5;++i) if(!owners[i]) {owners[i]=o;g->chunky=o;return;}
     fputs("Too many indexed graphics owners\n",stderr);abort();
 }
@@ -74,6 +85,12 @@ static uint32_t screen_offset(const void *pointer) {
 }
 static int resolve_offset(uint32_t address,unsigned *page,unsigned *component,unsigned *offset) {
     if(!active || address<active->first_component || address>=active->end_components) return 0;
+    const unsigned match=active->component_lookup[address>>NATIVE_CHUNKY_ADDRESS_SHIFT];
+    if(match) {
+        const unsigned p=(match-1)>>2,c=(match-1)&3u;
+        const uint32_t at=address-active->components[p][c];
+        if(at<8000u) {*page=p;*component=8u>>c;*offset=at;return 1;}
+    }
     for(unsigned p=0;p<2;++p) for(unsigned c=0;c<4;++c) {
         const uint32_t base=active->components[p][c];
         if(address>=base && address-base<40*200) {*page=p;*component=1u<<(3-c);*offset=address-base;return 1;}
@@ -130,14 +147,20 @@ static inline void store_four(uint8_t *p,uint32_t value) {
     p[2]=(uint8_t)(value>>8);p[3]=(uint8_t)value;
 #endif
 }
+static inline int publish_four(uint8_t *materials,uint8_t *pixels,uint32_t original,
+    uint32_t material,uint32_t before,uint32_t after) {
+    if(original!=material)store_four(materials,material);
+    if(before==after)return 0;
+    store_four(pixels,after);return 1;
+}
 static inline int span_four(uint8_t *materials,uint8_t *pixels,const uint32_t *bits,unsigned mask,unsigned value) {
-    const uint32_t material=(load_four(materials)&~bits[mask])|bits[value&mask];
+    const uint32_t original=load_four(materials);
+    const uint32_t material=(original&~bits[mask])|bits[value&mask];
     const uint32_t before=load_four(pixels),covered=spread_four[4][mask];
     /* Uncovered pixels can have distance shading different from materials.
      * Preserve those displayed bytes rather than publishing their materials. */
     const uint32_t after=(before&~covered)|(material&covered);
-    store_four(materials,material);store_four(pixels,after);
-    return before!=after;
+    return publish_four(materials,pixels,original,material,before,after);
 }
 /* Sources are complete checked CPU views, disjoint from indexed pages.
  * Keep each word's change count while resolving the destination only once. */
@@ -217,11 +240,10 @@ int native_chunky_glyph3(const uint8_t *glyph,uint8_t *dest,int shift,int rows,i
         for(int row=0;row<rows;++row) {
             unsigned ink=clear?0:source[row];if(inverse)ink^=0xe0u;
             uint8_t *m=material+320*row,*p=pixels+320*row;
-            const uint32_t after=(load_four(m)&~cover)|bits[(ink>>4)&14];
+            const uint32_t original=load_four(m),after=(original&~cover)|bits[(ink>>4)&14];
             const uint32_t before=load_four(p);
             const uint32_t shown=(before&0xffu)|(after&0xffffff00u);
-            changes+=before!=shown;
-            store_four(m,after);store_four(p,shown);
+            changes+=publish_four(m,p,original,after,before,shown);
         }
         active->writes+=3*(unsigned)rows;changed_by(active,page,changes);return 1;
     }
@@ -261,6 +283,37 @@ int native_chunky_glyph8(const uint8_t *glyph,uint8_t *dest,int shift,int rows,i
     }
     active->writes+=writes;changed_by(active,page,changes);return 1;
 }
+/* The source draws each component of the same glyph in turn. Compose those
+ * four operations together, preserving high material bits and every
+ * uncovered displayed pixel. This also leaves already-correct pixels alone. */
+static inline int colour_glyph_group(uint8_t *m,uint8_t *p,unsigned bits,uint32_t ink) {
+    const uint32_t cover=spread_four[4][bits],original=load_four(m),before=load_four(p);
+    const uint32_t after=(original&~(cover&0x0f0f0f0fu))|(ink&cover);
+    const uint32_t shown=(before&~cover)|(after&cover);
+    return publish_four(m,p,original,after,before,shown);
+}
+int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations[4],
+    int shift,int rows,uint8_t colour) {
+    unsigned page,component,offset;
+    if(shift<0 || shift>24 || rows<=0 || rows>200 || !active || !active->disjoint_components ||
+       !resolve(destinations[0],&page,&component,&offset) || component!=8 ||
+       (unsigned)(rows-1)*40+4>8000-offset || source_overlaps_image(glyph,(unsigned)rows))return 0;
+    for(unsigned c=1;c<4;++c)
+        if(screen_offset(destinations[c])!=active->components[page][c]+offset)return 0;
+    if(active->semantic_only)return 1;
+    uint8_t *material=active->materials[page]+8*offset+shift;
+    uint8_t *pixels=active->pages[page]+8*offset+shift;
+    const uint32_t ink=0x01010101u*(colour&15u);
+    unsigned changes=0,writes=0;
+    for(int row=0;row<rows;++row) {
+        const unsigned bits=glyph[row],high=bits>>4,low=bits&15u;
+        uint8_t *m=material+320*row,*p=pixels+320*row;
+        if(high)changes|=colour_glyph_group(m,p,high,ink);
+        if(low)changes|=colour_glyph_group(m+4,p+4,low,ink);
+        writes+=nibble_pixels[high]+nibble_pixels[low];
+    }
+    active->writes+=4*writes;changed_by(active,page,changes);return 1;
+}
 
 #endif
 
@@ -288,9 +341,8 @@ __regsused("d0/d1") static uint32_t panel_opaque(
 static uint32_t panel_opaque(uint8_t *material,uint8_t *pixels,const uint8_t *ink) {
     unsigned changed=0;
     for(unsigned i=0;i<16;i+=4) {
-        const uint32_t after=(load_four(material+i)&0xf0f0f0f0u)|load_four(ink+i);
-        changed|=load_four(pixels+i)!=after;
-        store_four(material+i,after);store_four(pixels+i,after);
+        const uint32_t prior=load_four(material+i),after=(prior&0xf0f0f0f0u)|load_four(ink+i);
+        changed|=publish_four(material+i,pixels+i,prior,after,load_four(pixels+i),after);
     }
     return changed;
 }
@@ -300,6 +352,10 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
     unsigned page,component,offset;
     if(!resolve(destinations[0],&page,&component,&offset) || component!=8) return 0;
     for(unsigned c=1;c<4;++c) {
+        if(active->disjoint_components) {
+            if(screen_offset(destinations[c])!=active->components[page][c]+offset)return 0;
+            continue;
+        }
         unsigned p,bit,at;
         if(!resolve(destinations[c],&p,&bit,&at) || p!=page || bit!=(8u>>c) || at!=offset) return 0;
     }
@@ -340,7 +396,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
                     const uint32_t cover=spread_four[4][n];
                     const uint32_t after=(material&~(cover&0x0f0f0f0fu))|(ink&cover);
                     const uint32_t shown=(before&~cover)|(after&cover);
-                    changes|=before!=shown;store_four(m,after);store_four(p,shown);
+                    changes|=publish_four(m,p,material,after,before,shown);
                     writes+=4*nibble_pixels[n];
                 }
                 continue;
@@ -363,7 +419,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
                 const uint32_t colour=spread_four[3][i0]|spread_four[2][i1]|spread_four[1][i2]|spread_four[0][i3];
                 const uint32_t after=(material&~(spread_four[4][n]&0x0f0f0f0fu))|colour;
                 const uint32_t cover=spread_four[4][coverage],shown=(before&~cover)|(after&cover);
-                changes|=before!=shown;store_four(m,after);store_four(p,shown);
+                changes|=publish_four(m,p,material,after,before,shown);
                 writes+=nibble_pixels[n|i0]+nibble_pixels[n|i1]+nibble_pixels[n|i2]+nibble_pixels[n|i3];
             }
         }
@@ -379,6 +435,10 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
         unsigned p,bit,at;
         const uint32_t base=screen_offset(planes[c]);
         const uint32_t start=(base+(uint32_t)line->offset)&~1u;
+        if(c && active->disjoint_components) {
+            if(base==UINT32_MAX || start!=active->components[page][c]+offset)return 0;
+            continue;
+        }
         if(base==UINT32_MAX || !resolve_offset(start,&p,&bit,&at) || bit!=(8u>>c) || (c && (p!=page || at!=offset))) return 0;
         page=p;offset=at;
     }
@@ -407,28 +467,51 @@ int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned e
     /* Every dot advances X by at most one and Y by at most one row. A
      * conservative interval proves ordinary walks before touching pixels;
      * only a possible page spill needs the exact scalar validation pass. */
-    const int low=first+(direction<0?-(int)(dots-1):0);
-    const unsigned high=(unsigned)first+(dots-1)*(320u+(direction>0?1u:0u));
-    const unsigned first_pass=low>=0 && high<NATIVE_CHUNKY_BYTES?1u:0u;
-    for(unsigned pass=first_pass;pass<2;++pass) {
-        int at=first,negative=(line->con1&0x40u)!=0;
-        int16_t error=line->error;
-        unsigned changes=0;
-        for(unsigned dot=0;dot<dots;++dot) {
-            if(!pass) {if((unsigned)at>=NATIVE_CHUNKY_BYTES) return 0;}
-            else {
-                const uint8_t material=active->materials[page][at],before=active->pages[page][at];
-                const uint8_t after=(uint8_t)((material&~enabled)|(colour&enabled));
-                changes|=before!=after;
-                active->materials[page][at]=active->pages[page][at]=after;
-            }
-            error=(int16_t)(error+(negative?line->step_minor:line->step_both));
-            at+=line->x_major?direction:320;
-            if(!negative) at+=line->x_major?320:direction;
-            negative=error<0;
+    const int axis=line->x_major?direction:320,both=320+direction;
+    int low=first+(direction<0?-(int)(dots-1):0);
+    unsigned high=(unsigned)first+(dots-1)*(320u+(direction>0?1u:0u));
+    if(low<0 || high>=NATIVE_CHUNKY_BYTES) {
+        /* Ordinary setup_line has a bounded signed error and advances the
+         * minor coordinate at most 'minor' times during all major steps.
+         * This tighter bound avoids a complete validation walk for long
+         * shallow cockpit lines. Retain validation for arbitrary setups. */
+        const int major=line->x_major?line->dx:line->rows;
+        const int minor=line->x_major?line->rows:line->dx;
+        if(major>=0 && major<=320 && minor>=0 && minor<=major &&
+           dots<=(unsigned)major+1u && line->step_minor==4*minor &&
+           line->step_both==4*(minor-major) && line->error==4*minor-2*major &&
+           ((line->con1&0x40u)!=0)==(line->error<0)) {
+            const unsigned x_steps=line->x_major?dots-1u:(unsigned)minor;
+            const unsigned y_steps=line->x_major?(unsigned)minor:dots-1u;
+            low=first+(direction<0?-(int)x_steps:0);
+            high=(unsigned)first+320u*y_steps+(direction>0?x_steps:0u);
         }
-        if(pass) {active->writes+=dots*nibble_pixels[enabled];changed_by(active,page,changes);}
+        if(low<0 || high>=NATIVE_CHUNKY_BYTES) {
+            int at=first,negative=(line->con1&0x40u)!=0;
+            int16_t error=line->error;
+            for(unsigned dot=0;dot<dots;++dot) {
+                if((unsigned)at>=NATIVE_CHUNKY_BYTES)return 0;
+                at+=negative?axis:both;
+                error=(int16_t)(error+(negative?line->step_minor:line->step_both));
+                negative=error<0;
+            }
+        }
     }
+    uint8_t *m=active->materials[page]+first,*p=active->pages[page]+first;
+    const uint8_t keep=(uint8_t)~enabled,ink=(uint8_t)(colour&enabled);
+    unsigned changes=0;
+    int negative=(line->con1&0x40u)!=0;
+    int16_t error=line->error;
+    for(unsigned dot=0;;++dot) {
+        const uint8_t after=(uint8_t)((*m&keep)|ink);
+        changes|=*p!=after;*m=*p=after;
+        if(dot+1==dots)break;
+        const int step=negative?axis:both;
+        m+=step;p+=step;
+        error=(int16_t)(error+(negative?line->step_minor:line->step_both));
+        negative=error<0;
+    }
+    active->writes+=dots*nibble_pixels[enabled];changed_by(active,page,changes);
     return 1;
 }
 int native_chunky_read(const uint8_t *address,unsigned bytes,uint32_t *bits) {
@@ -469,12 +552,32 @@ void native_chunky_world_target(NativeFrontend *g) {
     memcpy(w->palette,g->palette,sizeof w->palette);w->atmosphere.enabled=g->fog_enabled;
     w->atmosphere.occluded=NULL;if(!w->raster_suppressed) ++o->worlds;
 }
-static int copy_bitmap_pixels(uint8_t *display,uint8_t *material,const uint8_t *source,unsigned count) {
+static int copy_dirty_blocks(uint8_t *destination,const uint8_t *source,unsigned count) {
+    unsigned first=0,end=0;
     int changed=0;
-    for(unsigned x=0;x<count;x+=4) if(load_four(display+x)!=load_four(source+x)) {changed=1;break;}
-    amiga_runtime_copy(material,source,count);
-    if(changed) amiga_runtime_copy(display,source,count);
+    /* Compare bounded blocks, then combine consecutive dirty blocks into
+     * one Fast RAM copy. The artwork and indexed page owners are disjoint. */
+    for(unsigned at=0;at<count;) {
+        const unsigned bytes=count-at<256u?count-at:256u;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+        const int same=native_m68k_equal_longs(destination+at,source+at,bytes>>2);
+#else
+        const int same=!memcmp(destination+at,source+at,bytes);
+#endif
+        if(!same) {
+            if(first==end)first=at;
+            end=at+bytes;changed=1;
+        } else if(first!=end) {
+            amiga_runtime_copy(destination+first,source+first,end-first);first=end;
+        }
+        at+=bytes;
+    }
+    if(first!=end)amiga_runtime_copy(destination+first,source+first,end-first);
     return changed;
+}
+static int copy_bitmap_pixels(uint8_t *display,uint8_t *material,const uint8_t *source,unsigned count) {
+    copy_dirty_blocks(material,source,count);
+    return copy_dirty_blocks(display,source,count);
 }
 int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,unsigned words,unsigned rows,int stride) {
     extern int native_exact_raster;
@@ -516,16 +619,23 @@ int native_chunky_points(uint8_t *const planes[4],uint16_t mask,unsigned rows,un
     enabled&=15u;
     if(active->semantic_only || !enabled || !mask) return 1;
     /* Locate only the covered bits; ordinary marks touch one or two pixels. */
+#if !defined(__GNUC__) || !defined(__m68k__)
     static const uint8_t first_bit[16]={0,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0};
+#endif
     unsigned changed=0,writes=0;
     for(unsigned row=0;row<rows;++row) {
         uint8_t *m=active->materials[page]+(offset+40*row)*8,*p=active->pages[page]+(offset+40*row)*8;
         uint16_t pending=mask;
         while(pending) {
+#if defined(__GNUC__) && defined(__m68k__)
+            const unsigned bit=(unsigned)__builtin_clz((uint32_t)pending)-16u;
+            pending=(uint16_t)(pending&~(0x8000u>>bit));
+#else
             unsigned bit=0;uint16_t high=pending;
             if(!(high&0xff00u)) {high=(uint16_t)(high<<8);bit=8;}
             if(!(high&0xf000u)) {high=(uint16_t)(high<<4);bit+=4;}
             bit+=first_bit[high>>12];pending=(uint16_t)(pending&~(0x8000u>>bit));
+#endif
             const uint8_t after=toggle?(uint8_t)(m[bit]^enabled):(uint8_t)((m[bit]&~enabled)|(colour&enabled));
             changed|=p[bit]!=after;m[bit]=p[bit]=after;++writes;
         }

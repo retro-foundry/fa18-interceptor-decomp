@@ -431,6 +431,21 @@ static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScrat
         int stop=a.last<b.last?a.last:b.last;
         if(stop>last_y)stop=last_y;
         if(stop<y)stop=y;
+        /* Edges entirely beyond opposite sides of the terrain viewport
+         * cover whole rows. Their clamped DDAs are stationary, so record
+         * complete row bands between the original audio service points. */
+        if(set_material_bit==2 && !geometry && !a.step && !a.part && !b.step && !b.part &&
+           (((int32_t)a.x<=128 && (int32_t)b.x>=(int32_t)(width-1)*256+128) ||
+            ((int32_t)b.x<=128 && (int32_t)a.x>=(int32_t)(width-1)*256+128))) {
+            while(y<=stop) {
+                if(!(y&15))native_cooperative_poll();
+                int end=(y|15)+1;
+                if(end>stop+1)end=stop+1;
+                native_material_map_full_rows((unsigned)y,(unsigned)end);
+                y=end;
+            }
+            result=1;continue;
+        }
         do {
             if(!(y&15))native_cooperative_poll();
             int32_t left=(int32_t)a.x,right=(int32_t)b.x;
@@ -587,6 +602,21 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
             if(first<=last) {
                 NativeCanvasEdge *edge=&s->edges[edge_count++];
                 const CanvasValue dy=(CanvasValue)b.y-a.y;
+#if defined(FA18_AMIGA) && defined(__GNUC__) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE))
+                if(prepared_materials && subpixel && !w->atmosphere.active) {
+                    const int32_t right=(int32_t)(w->width-1)*256+128;
+                    const int outside_left=a.x<128 && b.x<128;
+                    if(outside_left || (a.x>right && b.x>right)) {
+                        /* Every intersection of this edge is beyond the same
+                         * sample-centre boundary. Saturation there preserves
+                         * the visible even-odd spans, and needs no wide divide. */
+                        *edge=(NativeCanvasEdge){.first=(unsigned)first,.last=(unsigned)last,
+                            .origin=outside_left?0:(int32_t)w->width*256,
+                            .denominator=1,.descending=dy<0};
+                        a=b;continue;
+                    }
+                }
+#endif
 #ifndef FA18_AMIGA
                 const CanvasValue dx=(CanvasValue)b.x-a.x;
                 const uint32_t width=(uint32_t)(dx<0?-dx:dx);

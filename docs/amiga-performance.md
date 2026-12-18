@@ -1,5 +1,26 @@
 # RTG performance checks
 
+## Cockpit-heavy flight and dirty indexed rendering, 2026-12-18
+
+The first 1,000 PAL ticks include relatively little cockpit work. A longer
+assisted demo sample exercises the instruments and terrain in subsequent
+scenes. The active-flight profiler now reports the least number of fresh
+images in a complete second and the longest gap between fresh images.
+
+The terrain union accepts already-clipped row coordinates, admits recurring
+fractional geometry to its cache, and saturates terrain edges wholly outside
+the visible sample centres. Opposite constant edges can record complete
+row bands. The indexed renderer uses a checked page-component lookup and
+bounded line walks. Four-component cockpit glyphs compose in a single pass,
+preserving uncovered display pixels and upper material bits. Clean pixel
+groups and unchanged artwork blocks avoid writes to the indexed owners.
+
+The matched 3,500-PAL-tick, 3,965-world all-draw benchmark improves from
+92.070 to 88.849 seconds after the dirty cockpit changes. Its indexed pages
+and complete state match after 948 address relocations. The focused 68060
+indexed check passes all 64,000 component addresses, 65,535 nonempty masks,
+512 line walks and 512 dirty colour-glyph cases.
+
 ## Missile impacts and smoke, 2026-12-18
 
 The corrected effect renderer fills unfogged smoke circles through contiguous

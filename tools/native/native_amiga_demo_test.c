@@ -7,6 +7,7 @@
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "game/clock.h"
+#include "cockpit/text.h"
 #include "flight/demo_corrections.h"
 #include "platform/file_io.h"
 #include "platform/runtime_memory.h"
@@ -17,6 +18,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "game/game_image.h"
 
 static uint32_t now_us;
@@ -27,6 +29,134 @@ static NativeTimeSample clock_read(void *context) {
 #else
 static uint64_t clock_read(void *context) {(void)context;return now_us;}
 #endif
+static uint8_t component_pattern(unsigned page,unsigned component,unsigned offset) {
+    return (uint8_t)(offset*37u+page*53u+component*17u);
+}
+static void indexed_check(const char *adf,const char *saves) {
+    NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
+    NativeWidescreen *w=calloc(1,sizeof *w);uint8_t *expected=malloc(NATIVE_CHUNKY_BYTES);
+    char error[256];assert(g && o && w && expected);
+    assert(native_frontend_open(g,adf,saves,error,sizeof error));
+    native_chunky_attach(g,o,w,g);native_storage_bind(&g->storage);
+    native_chunky_clear();
+    /* Exercise every address, including both sides of each lookup block
+     * boundary, against an independent indexed-colour oracle. */
+    for(unsigned p=0;p<2;++p)for(unsigned c=0;c<4;++c) {
+        uint8_t *base=g->storage.buffers+o->components[p][c];
+        for(unsigned offset=0;offset<8000;++offset) {
+            uint32_t actual;
+            const uint8_t value=component_pattern(p,c,offset);
+            assert(native_chunky_span(base+offset,255,value,1));
+            assert(native_chunky_read(base+offset,1,&actual) && actual==value);
+        }
+    }
+    for(unsigned p=0;p<2;++p)for(unsigned offset=0;offset<8000;++offset)
+        for(unsigned x=0;x<8;++x) {
+            unsigned value=0;
+            for(unsigned c=0;c<4;++c)
+                if(component_pattern(p,c,offset)&(0x80u>>x))value|=8u>>c;
+            assert(o->pages[p][8*offset+x]==value && o->materials[p][8*offset+x]==value);
+        }
+    uint8_t *planes[4];
+    for(unsigned c=0;c<4;++c)planes[c]=g->storage.buffers+o->components[0][c];
+    /* Every nonempty source word, including disjoint multi-pixel masks. */
+    uint8_t *words[4];for(unsigned c=0;c<4;++c)words[c]=planes[c]+254;
+    for(unsigned mask=1;mask<=65535u;++mask) {
+        for(unsigned row=0;row<2;++row) {
+            memset(o->materials[0]+(254+40*row)*8,0,16);
+            memset(o->pages[0]+(254+40*row)*8,0,16);
+        }
+        assert(native_chunky_points(words,(uint16_t)mask,2,15,13,0));
+        for(unsigned row=0;row<2;++row)for(unsigned x=0;x<16;++x) {
+            const unsigned value=(mask&(0x8000u>>x))?13:0;
+            const unsigned at=(254+40*row)*8+x;
+            assert(o->materials[0][at]==value && o->pages[0][at]==value);
+        }
+    }
+    memset(expected,0,NATIVE_CHUNKY_BYTES);native_chunky_clear();
+    /* Compare the bounded pointer walk with the original signed-error,
+     * integer-address recurrence, including deliberately unusual setups. */
+    uint32_t random=123;
+    unsigned checked=0;
+    for(unsigned trial=0;trial<512;++trial) {
+        int16_t xy[4];
+        for(unsigned i=0;i<4;++i) {
+            random=random*1664525u+1013904223u;
+            xy[i]=(int16_t)((random>>16)%(i&1u?180u:320u));
+        }
+        LineSetup line={0};
+        if(!setup_line(xy[0],xy[1],xy[2],xy[3],179,1,0,&line))continue;
+        if(trial&8u) {
+            line.size=(uint16_t)((400u<<6)|2u);
+            line.error=(int16_t)random;line.step_minor=(int16_t)(random>>16);
+        }
+        unsigned dots=line.size>>6;if(!dots)dots=1024;
+        const int direction=(line.con1&(line.x_major?4u:8u))?-1:1;
+        int at=(int)((uint32_t)line.offset&~1u)*8+(line.x&15);
+        const int start=at;
+        int16_t term=line.error;int negative=(line.con1&0x40u)!=0;
+        int valid=1;
+        for(unsigned dot=0;dot<dots;++dot) {
+            if((unsigned)at>=NATIVE_CHUNKY_BYTES) {valid=0;break;}
+            term=(int16_t)(term+(negative?line.step_minor:line.step_both));
+            at+=line.x_major?direction:320;
+            if(!negative)at+=line.x_major?320:direction;
+            negative=term<0;
+        }
+        const unsigned colour=trial&15u;
+        assert(native_chunky_line(planes,&line,15,(uint8_t)colour)==valid);
+        if(valid) {
+            at=start;term=line.error;negative=(line.con1&0x40u)!=0;
+            for(unsigned dot=0;dot<dots;++dot) {
+                expected[at]=(uint8_t)colour;
+                term=(int16_t)(term+(negative?line.step_minor:line.step_both));
+                at+=line.x_major?direction:320;
+                if(!negative)at+=line.x_major?320:direction;
+                negative=term<0;
+            }
+        }
+        assert(!memcmp(expected,o->materials[0],NATIVE_CHUNKY_BYTES));
+        assert(!memcmp(expected,o->pages[0],NATIVE_CHUNKY_BYTES));++checked;
+    }
+    /* Four-component HUD text must produce the same low-nibble colour as
+     * the four original plane writes, even over a shaded/high-bit display.
+     * Repeating the same glyph must leave its page publication token clean. */
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.span_origin=0;
+    native_game_image.redraw_state_long=0;
+    const uint8_t character='8';
+    const uint8_t *glyph=(const uint8_t *)native_game_image.small_glyphs+
+        native_game_image.small_glyphs[character-0x20];
+    const unsigned offset=6000;
+    unsigned glyphs=0;
+    for(unsigned shift=0;shift<16;++shift)for(unsigned colour=0;colour<16;++colour)
+        for(unsigned all=0;all<2;++all) {
+            for(unsigned row=0;row<5;++row)for(unsigned x=0;x<32;++x) {
+                const unsigned at=(offset+40*row)*8+x;
+                const uint8_t prior=(uint8_t)(x*7u+row*29u+shift);
+                o->materials[0][at]=prior;o->pages[0][at]=(uint8_t)~prior;
+            }
+            const GameWord layout[2]={0,(GameWord)((shift<<12)|(all?0x20:0))};
+            Text line={.count=1,.chars=&character,.layout=layout,.rows=offset};
+            native_game_image.current_colour=(uint16_t)colour;
+            draw_text_in_view(&line);
+            for(unsigned row=0;row<5;++row)for(unsigned x=0;x<32;++x) {
+                const unsigned at=(offset+40*row)*8+x;
+                const uint8_t prior=(uint8_t)(x*7u+row*29u+shift);
+                const int covered=x>=shift && x<shift+8 && (glyph[row]&(0x80u>>(x-shift)));
+                const uint8_t material=covered?(uint8_t)((prior&0xf0u)|(all?15u:colour)):prior;
+                const uint8_t display=covered?material:(uint8_t)~prior;
+                assert(o->materials[0][at]==material && o->pages[0][at]==display);
+            }
+            const uint32_t revision=o->revision[0];
+            draw_text_in_view(&line);
+            assert(o->revision[0]==revision);
+            ++glyphs;
+        }
+    printf("Indexed address lookup: 64000 component bytes, 65535 masks, %u line walks and %u dirty colour glyphs passed\n",checked,glyphs);
+    assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
+    free(expected);free(w);free(o);free(g);
+}
 static void run(const char *adf,const char *saves,unsigned services,unsigned hz,int catchup,int assisted) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
     NativeWidescreen *w=calloc(1,sizeof *w);NativeDemoCorrections corrections={0};
@@ -78,8 +208,11 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
     native_frontend_close(g);native_chunky_detach(o);free(w);free(o);free(g);
 }
 int main(int argc,char **argv) {
+    if(argc==4 && !strcmp(argv[3],"--indexed-check")) {
+        assert(native_file_mkdir(argv[2]));indexed_check(argv[1],argv[2]);return 0;
+    }
     if(argc!=6 && argc!=7) {
-        puts("DemoCheck ADF SAVES SERVICE_HZ FLIGHT_HZ ASSISTED [CATCHUP]");return 20;
+        puts("DemoCheck ADF SAVES SERVICE_HZ FLIGHT_HZ ASSISTED [CATCHUP]\nDemoCheck ADF SAVES --indexed-check");return 20;
     }
     assert(native_file_mkdir(argv[2]));
     run(argv[1],argv[2],(unsigned)atoi(argv[3]),(unsigned)atoi(argv[4]),argc==7?atoi(argv[6]):0,atoi(argv[5]));

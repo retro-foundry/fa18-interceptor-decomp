@@ -126,6 +126,10 @@ void native_material_map_row(unsigned y,unsigned first,unsigned last) {
         mask_span(phase.bits[y],first,last);phase.kind[y]=2;
     }
 }
+void native_material_map_full_rows(unsigned first,unsigned last) {
+    for(unsigned y=first;y<last;++y)phase.rows[y]=(Coverage){0,320};
+    memset(phase.kind+first,1,last-first);
+}
 int native_material_map(uint8_t *pixels,unsigned count) {
     unsigned at;
     if(!native_material_owner)return 0;

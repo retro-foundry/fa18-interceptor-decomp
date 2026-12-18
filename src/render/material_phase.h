@@ -15,6 +15,7 @@ int native_material_map(uint8_t *pixels,unsigned count);
  * keeps this material binding stable for the whole polygon. */
 int native_material_map_ready(const uint8_t *pixels,unsigned width,unsigned height);
 void native_material_map_row(unsigned y,unsigned first,unsigned last);
+void native_material_map_full_rows(unsigned first,unsigned last);
 void native_material_finish(void);
 static inline void native_material_sync(void) {
     if(native_material_owner)native_material_finish();
