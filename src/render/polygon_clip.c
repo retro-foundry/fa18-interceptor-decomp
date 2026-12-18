@@ -1,5 +1,6 @@
 #include "render/storage_view.h"
 #include "render/polygon_clip.h"
+#include "render/m68k_memory.h"
 #include "render/model_clip.h"
 
 #include "game/fault.h"
@@ -345,31 +346,38 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
  * Admit small, non-faulting results only. Keep untouched stage gaps, scratch
  * and projected suffixes live; ordinary drawing still reads current colours.
  */
-enum { CLIP_PREP_ENTRIES=128,CLIP_PREP_INPUT=15,CLIP_PREP_OUTPUT=32 };
+enum { CLIP_PREP_SETS=256,CLIP_PREP_ENTRIES=2*CLIP_PREP_SETS,CLIP_PREP_INPUT=15,CLIP_PREP_OUTPUT=32 };
 typedef struct {
+    uint32_t hash;
     uint16_t input_count,carry_present,output_count,draw,writes,carry;
     uint8_t input[4+6*CLIP_PREP_INPUT],flags[8],states[4][12],scratch[6];
     uint8_t output[6*CLIP_PREP_OUTPUT],vertices[2+4*CLIP_PREP_OUTPUT];
 } ClipPreparation;
 static ClipPreparation clip_preparations[CLIP_PREP_ENTRIES];
+static uint8_t clip_next[CLIP_PREP_SETS];
+static uint32_t clip_pending_hash;
 static inline __attribute__((always_inline)) void clip_copy(void *destination,const void *source,unsigned bytes) {
 #if defined(__m68k__)
-    unsigned longs=bytes>>2;
-    if(longs) {
-        --longs;
-        __asm__ volatile("1: move.l (%1)+,(%0)+\n\tdbra %2,1b"
-            :"+a"(destination),"+a"(source),"+d"(longs)::"cc","memory");
-    }
-    if(bytes&2u)__asm__ volatile("move.w (%1),(%0)"::"a"(destination),"a"(source):"cc","memory");
+    const unsigned longs=bytes>>2;
+    native_m68k_copy_longs(destination,source,longs);
+    if(bytes&2u)native_storage_store16((uint8_t *)destination+4*longs,
+        native_storage_load16((const uint8_t *)source+4*longs));
 #else
     memcpy(destination,source,bytes);
 #endif
 }
 static int clip_equal(const uint8_t *a,const uint8_t *b,unsigned bytes) {
+#if defined(__m68k__)
+    const unsigned longs=bytes>>2;
+    if(!native_m68k_equal_longs(a,b,longs))return 0;
+    return !(bytes&2u) || native_storage_load16(a+4*longs)==native_storage_load16(b+4*longs);
+#else
     for(unsigned i=0;i<bytes;i+=2)if(native_storage_load16(a+i)!=native_storage_load16(b+i))return 0;
     return 1;
+#endif
 }
-static ClipPreparation *clip_preparation(unsigned count,uint16_t *carry) {
+static ClipPreparation *clip_preparation(unsigned count,uint16_t *carry,int *hit) {
+    *hit=0;
     if(count<3 || count>CLIP_PREP_INPUT || !native_storage_source)return NULL;
     /* A retained word within source bytes can change later stage reads.
      * Such calls always keep the original streaming owner. */
@@ -378,11 +386,19 @@ static ClipPreparation *clip_preparation(unsigned count,uint16_t *carry) {
     const uint8_t *input=native_storage_source+CLIP_INPUT-0xc00000u;
     unsigned hash=count^((carry!=NULL)<<8);
     for(unsigned i=0;i<4+6*count;i+=2)hash=((hash<<5)|(hash>>27))^native_storage_load16(input+i);
-    return &clip_preparations[hash&(CLIP_PREP_ENTRIES-1)];
-}
-static int clip_prepared_matches(const ClipPreparation *entry,unsigned count,const uint16_t *carry) {
-    return entry->input_count==count && entry->carry_present==(carry!=NULL) &&
-        clip_equal(entry->input,native_storage_source+CLIP_INPUT-0xc00000u,4+6*count);
+    hash^=hash>>16;hash^=hash>>8;
+    const unsigned set=hash&(CLIP_PREP_SETS-1);
+    ClipPreparation *entries=&clip_preparations[2*set];
+    for(unsigned i=0;i<2;++i) {
+        ClipPreparation *entry=&entries[i];
+        if(entry->hash==hash && entry->input_count==count && entry->carry_present==(carry!=NULL) &&
+           clip_equal(entry->input,input,4+6*count)) {
+            clip_next[set]=(uint8_t)(i^1u);*hit=1;return entry;
+        }
+    }
+    const unsigned next=!entries[0].input_count?0u:!entries[1].input_count?1u:clip_next[set];
+    clip_next[set]=(uint8_t)(next^1u);clip_pending_hash=hash;
+    return &entries[next];
 }
 static void clip_prepared_restore(const ClipPreparation *entry,ClipAccess *view,uint16_t *carry) {
     clip_copy(view->flags,entry->flags,8);
@@ -394,6 +410,7 @@ static void clip_prepared_restore(const ClipPreparation *entry,ClipAccess *view,
 }
 static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess *view,const ClipOutput *out,int draw) {
     if((view->writes&4u) || out->count>CLIP_PREP_OUTPUT || (!draw && out->count>2))return;
+    entry->hash=clip_pending_hash;
     entry->input_count=(uint16_t)count;entry->carry_present=out->model_carry!=NULL;
     entry->output_count=out->count;entry->draw=(uint16_t)draw;entry->writes=(uint16_t)view->writes;
     if(view->writes&2u)entry->carry=*out->model_carry;
@@ -453,8 +470,9 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     ClipAccess access=clip_access();
     int prepared;
 #if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-    ClipPreparation *entry=clip_preparation((unsigned)count,model_carry);
-    if(entry && clip_prepared_matches(entry,(unsigned)count,model_carry)) {
+    int hit;
+    ClipPreparation *entry=clip_preparation((unsigned)count,model_carry,&hit);
+    if(hit) {
         clip_prepared_restore(entry,&access,model_carry);prepared=entry->draw;
     } else
 #endif

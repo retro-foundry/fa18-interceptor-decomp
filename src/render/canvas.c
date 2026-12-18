@@ -88,7 +88,7 @@ static inline void canvas_project_points(NativeCanvasScreen *output,const Native
  * Replaying only the written scratch prefixes preserves later source owners
  * (including reuse_projection), and leaves old suffix/intersection bytes alone. */
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-enum { CANVAS_GEOMETRY_SETS=64,CANVAS_GEOMETRY_ENTRIES=2*CANVAS_GEOMETRY_SETS,
+enum { CANVAS_GEOMETRY_SETS=256,CANVAS_GEOMETRY_ENTRIES=2*CANVAS_GEOMETRY_SETS,
        CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
 typedef struct {uint16_t offset,count;} CanvasGeometrySpan;
 typedef struct {
@@ -852,8 +852,8 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     CanvasValue offset=0,remainder=0;
     if(major && first<=last) {
 #ifdef FA18_AMIGA
-        uint32_t r;
-        offset=(int32_t)native_muldiv32((uint32_t)first,(uint32_t)minor,(uint32_t)major,&r);
+        uint32_t r=0;
+        if(first)offset=(int32_t)native_muldiv32((uint32_t)first,(uint32_t)minor,(uint32_t)major,&r);
         r+=(uint32_t)major/2;
         if(r>=(uint32_t)major) {++offset;r-=(uint32_t)major;}
         remainder=(int32_t)r;
@@ -873,7 +873,7 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     const unsigned image_bytes=w->width*image_height;
     const int independent=pixels==w->indices || (output>=owner?
         output-owner>=sizeof *w:owner-output>=image_bytes);
-    if(independent && !w->raster_suppressed && !w->atmosphere.active && first<=last) {
+    if(independent && !w->atmosphere.active && first<=last) {
         unsigned lo=0,hi=(unsigned)(last-first);
         int visible=(unsigned)x0<w->width && (unsigned)x1<w->width &&
             (unsigned)y0<image_height && (unsigned)y1<image_height;
@@ -916,6 +916,9 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
             visible=1;
         }
         if(visible) {
+            /* The clipped DDA has at least one visible pixel. Suppressed
+             * rasters consume only that coverage result. */
+            if(w->raster_suppressed) {++w->segments;return 1;}
             uint8_t *p=pixels+(unsigned)y*w->width+(unsigned)x;
             const unsigned dots=hi-lo+1;
             if(major_x && !minor) {
