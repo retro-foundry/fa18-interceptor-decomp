@@ -23,9 +23,13 @@ five targets with both compilers, complete demo and mission-entry checks, and
 earlier performance. Use unprofiled GCC/LTO for the measured builds: WinUAE
 gives about 29.5 fresh frames/s on RTG-040, 36–37 on RTG-060 and 22–23 on AGA.
 These historical results reflect older binaries and configurations.
-The [December 2026 native assembly optimization](docs/amiga-performance.md)
-improves sustained flight rendering from 22.38 to 23.60 fresh frames/s in the
-matched cycle-exact 50 MHz 68060 test.
+The current 060 RTG renderer enables the prepared terrain and cockpit kernels,
+larger polygon caches and native assembly throughout the shared core.
+The [December 2026 performance checks](docs/amiga-performance.md) measure
+39.75 fresh frames/s in the longer, cycle-exact 50 MHz 68060 flight with
+unprofiled GCC/LTO and 45.63 fresh frames/s with the checked 060 branch profile.
+The profiled build also reaches 45.37 fresh frames/s in the 600-tick flight
+with 8 MiB of Fast RAM.
 Physical accelerator throughput depends on the machine and scene.
 Fog is off by default.
 
@@ -130,6 +134,7 @@ Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-lto --arithmetic-check
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68060 --gcc-root C:/amiga-gcc/opt --gcc-lto --gcc-profile tools/native/profiles/rtg060-demo-arcs.json.gz --arithmetic-check
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev --gcc-root C:/amiga-gcc/opt --gcc-lto --arithmetic-check
 ```
 
@@ -151,9 +156,9 @@ detail, simulation and audio; the installed Game contains no training code.
 Omit this option for the preceding unprofiled GCC build. Changed source or
 compiler versions require fresh training, described in
 [the profile workflow](tools/native/profiles/README.md).
-The retained `rtg040-demo-arcs.json.gz` describes the earlier 60 Hz source;
-it is deliberately rejected after the frontend/timing changes. Current builds
-omit it until fresh training qualifies the new source.
+Use `rtg060-demo-arcs.json.gz` with the current RTG-060 source for the fastest
+measured 50 MHz build. The historical `rtg040-demo-arcs.json.gz` belongs to
+the earlier source and remains useful as a reference.
 
 The optional `--gcc-lto` compiles the GCC core units as intermediate
 objects and optimizes them together in one partition. Only the resulting

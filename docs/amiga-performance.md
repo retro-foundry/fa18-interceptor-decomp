@@ -1,5 +1,61 @@
 # RTG performance checks
 
+## Prepared renderer and checked RTG-060 feedback, 2026-12-18
+
+The shared GCC fast core previously enabled deferred terrain material drawing
+and whole-glyph cockpit rendering through RTG-040-only call sites. Using these
+paths on the 020, 060 and AGA targets removes substantial redundant work.
+Polygon geometry and canonical clipping caches now each retain 512 entries,
+the record transform cache copies independent ranges in bulk, and suppressed
+lines use the same exact visible-range calculation as drawn lines.
+
+The matched 50 MHz 68060 RTG tests use 320x200 indexed rendering, 50 Hz PAL
+simulation and presentation, CPU/memory cycle-exact emulation, caches enabled,
+JIT disabled, 16 MiB Fast RAM, 2 MiB Chip RAM and exact Paula audio with muted
+host output. The locally fixed WinUAE 6.1 executable has SHA-256
+`e6df7263669932ba4a2fe7e37ac37ce50f93b88cd6eff7dd371e93511441f7c7`.
+The previous assembly build measures 24.85 fresh images/s in the 600-tick
+flight on this executable, compared with 24.86 on WinUAE 5.3.1.
+
+| 1,000-tick flight | Fresh images/s | Fresh images | Complete flight steps |
+| --- | ---: | ---: | ---: |
+| Previous assembly build | 23.62 | 424 | 796 |
+| Prepared renderer and expanded caches | 39.75 | 636 | 796 |
+| Checked GCC target feedback | 45.63 | 728 | 796 |
+
+The final flight bitmap remains
+`8b2e3ebad80680f9016a9b19c0978f54c8bc36f6e00b7f2622625a2792d87df5`.
+At 45.63 fresh images/s the profiled build is approximately 93% faster than
+the preceding assembly build. It completes the simulation at 50 Hz and
+reduces skipped intermediate flight rasters from 372 to 68.
+The checked profile reduces the deterministic all-draw core from 18.310 to
+16.686 seconds at 709,379 EClock ticks/s, with a mean drawn step of 17.224 ms.
+The interval-eight test takes 12.578 seconds and retains the previous complete
+indexed-page hash. The final profiled core's complete 1 MiB state dump matches
+the training reference after the same 948 word relocations, yielding
+`0fe30094bb62c162ff74b12de9fd4034d726f5629d3c90c588a9cba239d0af73`.
+
+The new `tools/native/profiles/rtg060-demo-arcs.json.gz` contains GCC 15.2.0
+target feedback for 183 source units. Training processes the 1,200-call,
+1,000-PAL-tick deterministic demo, with 955 flight steps and 965 world draws.
+The complete 1 MiB state dumps differ only at 948 address words pointing to
+identical offsets in the relocated source or low buffer bank. Every other
+byte matches, and the complete indexed page hash is unchanged. The profile
+import reproduces the same dataset SHA-256
+`00222867b0b3fda90affb646766649c257ce963ca23f998d20475e9575a0fd8d`.
+The source and CFG checks remain mandatory when compiling with this profile.
+
+The generic 020 RTG executable passes its arithmetic and storage checks and
+completes the 600-tick demo at 49.87 fresh images/s in maximum-speed emulation,
+JIT disabled, with 8 MiB Fast RAM. All five Amiga executables build and complete
+focused demo checks at the unchanged indexed resolution. The RTG-040 and both
+AGA targets retain the same final 300-tick bitmap and 96 flight steps.
+The profiled 060 passes the target arithmetic and storage checks and completes
+the 600-tick cycle-exact flight with 8 MiB Fast RAM at 45.37 fresh images/s.
+It retains the final bitmap, all 396 active flight steps and 627,032 available
+Fast RAM bytes. These results apply to the measured unfogged demo and emulator
+settings. Physical accelerator throughput and other scenes may vary.
+
 ## Native 68k inner loops, 2026-12-18
 
 The GCC/LTO build now uses native assembly for clipped lines, point unpacking

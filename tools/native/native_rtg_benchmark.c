@@ -4,6 +4,7 @@
 #include "render/chunky.h"
 #include "render/widescreen.h"
 #include "game/clock.h"
+#include "game/image_pointers.h"
 #include "assets/sha256.h"
 #include "math/integer.h"
 #include "platform/runtime_memory.h"
@@ -21,7 +22,7 @@ static uint32_t microseconds(uint32_t ticks,const NativeAmigaClock *clock) {
     return seconds*1000000u+((remainder*clock->us_per_tick_q12)>>12);
 }
 static int benchmark_main(int argc,char **argv) {
-    if(argc!=4) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8)");return 20;}
+    if(argc!=4 && argc!=5) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8) [STATE-DUMP]");return 20;}
     char *end;unsigned interval=(unsigned)strtoul(argv[3],&end,10);
     if(!*argv[3] || *end || (interval!=1 && interval!=8)) return 20;
     int opened=0,attached=0,result=20;
@@ -56,17 +57,29 @@ static int benchmark_main(int argc,char **argv) {
         else if(g->simulation_time.steps) {skip_cost+=elapsed;++skips;}
         if(pal) native_audio_advance(&g->audio,960,48000);
     }
+    amiga_runtime_memory_lock(0); /* All measured gameplay work is complete. */
     /* The typed image is a separate owner. Do not hash just its pointer and
      * low buffers, or omit half of the game state from the retained result. */
     memcpy(snapshot,g->storage.buffers,0x80000u);memcpy(snapshot+0x80000u,g->storage.source,0x80000u);
-    char ram[65],pixels[65];amiga_sha256_hex(snapshot,0x100000u,ram);
+    char ram[65],normalized[65],pixels[65];amiga_sha256_hex(snapshot,0x100000u,ram);
+    if(argc==5) {
+        const uint32_t bases[]={ (uint32_t)(uintptr_t)g->storage.buffers,(uint32_t)(uintptr_t)g->storage.source };
+        FILE *state=fopen(argv[4],"wb");
+        if(!state)goto done;
+        const int saved=fwrite(bases,sizeof bases,1,state)==1 && fwrite(snapshot,0x100000u,1,state)==1;
+        if(fclose(state) || !saved)goto done;
+    }
+    /* This diagnostic converts the known source pointer fields. Full state
+     * verification also compares relocated words in the low buffer bank. */
+    native_image_pointers_to_original(snapshot+0x80000u,0,0x80000u);
+    amiga_sha256_hex(snapshot,0x100000u,normalized);
     amiga_sha256_hex(o->pages,sizeof o->pages,pixels);
-    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu eclock_hz=%lu cost_ticks=%lu ram=%s pixels=%s violations=%lu planes=%u\n",
+    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu eclock_hz=%lu cost_ticks=%lu ram=%s normalized_ram=%s pixels=%s violations=%lu planes=%u\n",
         g->fog_enabled,interval,g->ticks,g->simulation_time.steps,o->worlds,
         (unsigned long)microseconds(cost,&clock),
         (unsigned long)(draws?microseconds(draw_cost,&clock)/draws:0),
         (unsigned long)(skips?microseconds(skip_cost,&clock)/skips:0),
-        (unsigned long)microseconds(max,&clock),(unsigned long)clock.frequency,(unsigned long)cost,ram,pixels,
+        (unsigned long)microseconds(max,&clock),(unsigned long)clock.frequency,(unsigned long)cost,ram,normalized,pixels,
         (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);
     /* Startup now follows the reconstructed frontend. Report its active-step
      * count rather than asserting the previous frontend's 752-step delay. */

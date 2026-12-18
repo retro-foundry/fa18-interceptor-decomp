@@ -1,8 +1,11 @@
 """Target counter words must remain tied to their exact metadata and extents."""
 import struct
 import unittest
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from train_amiga_gcc import export_source, read_dump
+from train_amiga_gcc import equivalent_state_dumps, export_source, read_dump
 
 
 class TrainingDumpTests(unittest.TestCase):
@@ -37,6 +40,28 @@ class TrainingDumpTests(unittest.TestCase):
         for length in range(len(raw)):
             with self.assertRaises(ValueError):
                 read_dump(raw[:length], metadata)
+
+    def test_complete_state_accepts_only_matching_relocations(self):
+        with TemporaryDirectory() as directory:
+            paths = [Path(directory)/name for name in ('reference', 'training')]
+            bases = [(0x01000000, 0x01200000), (0x02200000, 0x02500000)]
+            states = [bytearray(0x100000), bytearray(0x100000)]
+            for state, (low, source) in zip(states, bases):
+                struct.pack_into('>I', state, 7, low + 0x1234)
+                struct.pack_into('>I', state, 0x80010, source + 0x4321)
+            def write_states():
+                for path, addresses, state in zip(paths, bases, states):
+                    path.write_bytes(struct.pack('>II', *addresses) + state)
+                return [{'ram': hashlib.sha256(state).hexdigest()} for state in states]
+            digest, relocated = equivalent_state_dumps(*paths, write_states())
+            self.assertEqual(relocated, 2)
+            canonical = bytearray(0x100000)
+            struct.pack_into('>I', canonical, 7, 0x1234)
+            struct.pack_into('>I', canonical, 0x80010, 0xc04321)
+            self.assertEqual(digest, hashlib.sha256(canonical).hexdigest())
+            states[1][0x300] = 1
+            with self.assertRaisesRegex(ValueError, 'non-pointer RAM'):
+                equivalent_state_dumps(*paths, write_states())
 
 
 if __name__ == '__main__':

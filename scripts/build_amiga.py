@@ -131,7 +131,7 @@ def main(backend="rtg"):
     parser.add_argument('--gcc-root', type=Path,
                         help='Optional m68k-amiga-elf GCC prefix for the game core; OS/CRT boundaries use vbcc')
     parser.add_argument('--gcc-profile', type=Path,
-                        help='Optional checked target arc dataset for the GCC RTG-040 core')
+                        help='Optional checked target arc dataset for the GCC RTG-040 or RTG-060 core')
     parser.add_argument('--gcc-lto', action='store_true',
                         help='Optimize the GCC core together before conversion to Amiga Hunk')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
@@ -156,8 +156,8 @@ def main(backend="rtg"):
             label = 'RTG-' + cpu[-3:]
     if args.jobs < 1:
         parser.error('--jobs must be positive')
-    if args.gcc_profile and (aga or cpu != '68040'):
-        parser.error('--gcc-profile currently requires RTG --cpu 68040')
+    if args.gcc_profile and (aga or cpu not in ('68040', '68060')):
+        parser.error('--gcc-profile requires RTG --cpu 68040 or 68060')
     if args.gcc_profile and not args.gcc_root:
         parser.error('--gcc-profile requires --gcc-root')
     if args.gcc_lto and not args.gcc_root:

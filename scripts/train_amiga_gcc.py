@@ -1,4 +1,4 @@
-"""Build/export checked RTG-040 target arc training; never publish the trainer."""
+"""Build/export checked RTG target arc training; never publish the trainer."""
 from __future__ import annotations
 
 import argparse
@@ -41,11 +41,15 @@ def export_source(units, identifier):
     return '''#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "math/integer.h"
 ''' + '\n'.join(declarations) + '''
 static const struct {uint32_t unit,function,words;const uint32_t *values;} records[]={
 ''' + ',\n'.join(records) + '''};
 /* Freestanding collection never merges. An unexpected merge must fail. */
 void __gcov_merge_add(void){fputs("Unexpected profile merge invocation\\n",stderr);abort();}
+/* GCC can strength-reduce the instrumented 64-bit arc counters into a
+ * product. The trainer alone supplies that helper using 32-bit word products. */
+uint64_t __muldi3(uint64_t a,uint64_t b){return native_mulu64_words(a,b);}
 void fa18_profile_dump(const char *path){
  FILE *f=fopen(path,"wb");if(!f){perror("profile export");abort();}
  const uint32_t header[]={''' + header + '''};
@@ -89,22 +93,74 @@ def read_dump(raw, metadata):
     return counts
 
 
+def equivalent_state_dumps(reference, training, logs):
+    """Compare both complete banks, accepting only matching relocated pointers.
+
+    The native typed image and the low buffer bank move between executables.
+    Their addresses precede the exact bytes hashed by the target benchmark.
+    Every changed byte must belong to a full word addressing the same bank and
+    offset on each machine. All remaining bytes must match exactly.
+    """
+    extent = 0x80000
+    states, bases = [], []
+    for path, log in zip((reference, training), logs):
+        with path.open('rb') as stream:
+            data = stream.read(2 * extent + 9)
+        if len(data) != 2 * extent + 8 or hashlib.sha256(data[8:]).hexdigest() != log['ram']:
+            raise ValueError(f'State dump does not match its benchmark: {path}')
+        addresses = struct.unpack_from('>II', data)
+        if any(not at or at > 0xffffffff - extent for at in addresses) or abs(addresses[0] - addresses[1]) < extent:
+            raise ValueError(f'Invalid native state bank addresses: {path}')
+        bases.append(addresses)
+        states.append(bytearray(data[8:]))
+
+    def relative(state, addresses, at):
+        value = struct.unpack_from('>I', state, at)[0]
+        for bank, address in enumerate(addresses):
+            if address <= value < address + extent:
+                return bank, value - address
+        return None
+
+    a, b = states
+    relocated, end = 0, 0
+    for index in range(len(a)):
+        if index < end or a[index] == b[index]:
+            continue
+        for start in range(max(end, index - 3), min(index + 1, len(a) - 3)):
+            value = relative(a, bases[0], start)
+            if value is not None and relative(b, bases[1], start) == value:
+                bank, offset = value
+                canonical = offset + (0xc00000 if bank else 0)
+                struct.pack_into('>I', a, start, canonical)
+                struct.pack_into('>I', b, start, canonical)
+                relocated += 1
+                end = start + 4
+                break
+        else:
+            raise ValueError(f'Training changed non-pointer RAM at snapshot offset {index:#x}')
+    if a != b:
+        raise ValueError('Training changed complete game RAM')
+    return hashlib.sha256(a).hexdigest(), relocated
+
+
 def build(args):
     output = args.output.resolve()
     if output.exists():
         raise ValueError(f'Training output already exists: {output}; select a fresh directory')
-    cache = args.object_dir.resolve()
+    cache = (args.object_dir or ROOT / f'build/amiga-rtg{args.cpu[-3:]}-gcc-obj').resolve()
     for name in ['build-report.json', 'atmosphere_assets.c', 'integer_tables.c']:
         if not (cache / name).is_file():
-            raise ValueError('Build RTG-040 with --gcc-root and --benchmark first; missing ' + str(cache / name))
+            raise ValueError('Build the selected RTG CPU with --gcc-root and --benchmark first; missing ' + str(cache / name))
     if args.jobs < 1:
         raise ValueError('--jobs must be positive')
     report = json.loads((cache / 'build-report.json').read_text())
     vf = report['compiler_flags']
-    if '-cpu=68040' not in vf or '-DFA18_AMIGA_RTG040' not in vf:
-        raise ValueError('Training requires the RTG-040 object configuration')
+    cpu = args.cpu
+    platform = 'FA18_AMIGA_RTG' + cpu[-3:]
+    if f'-cpu={cpu}' not in vf or f'-D{platform}' not in vf:
+        raise ValueError('Training requires the selected RTG CPU object configuration')
     vbcc = args.vbcc_root.resolve()
-    gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, [])
+    gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, [], cpu=cpu, platform_define=platform)
     base_flags = list(gcc.flags)
     if gcc.version != '15.2.0':
         raise ValueError('The checked arc exporter currently requires GCC 15.2.0')
@@ -134,7 +190,7 @@ def build(args):
                 alias = f'_fa18_profile_{index}_{fn_index}'
                 text += f'\n.globl {alias}\n.set {alias},{fn["counter_symbol"]}\n'
         assembly.write_text(text)
-        run([str(gcc.assembler), '-m68040', str(assembly), '-o', str(target.with_suffix('.elf.o'))], directory/'assemble.log', local_env)
+        run([str(gcc.assembler), '-m'+cpu, str(assembly), '-o', str(target.with_suffix('.elf.o'))], directory/'assemble.log', local_env)
         run([str(gcc.vlink), '-r', '-bamigahunk', str(target.with_suffix('.elf.o')), '-o', str(target)], directory/'convert.log', local_env)
         for suffix in ['.gcc.s', '.elf.o']:
             path = target.with_suffix(suffix)
@@ -174,7 +230,7 @@ def build(args):
         raise ValueError('Benchmark entry changed; review the training hook')
     bench = ('void fa18_profile_dump(const char *);\nstatic const char *fa18_profile_output;\n' + bench.replace(
         unlock, unlock+'\n    if(result==0)fa18_profile_dump(fa18_profile_output);').replace(
-        main, 'int main(int argc,char **argv) {if(argc!=5){puts("ProfileTrain ADF SAVE-DIR INTERVAL OUTPUT");return 20;}fa18_profile_output=argv[4];return native_amiga_fast_main(benchmark_main,argc-1,argv);}'))
+        main, 'int main(int argc,char **argv) {if(argc!=5 && argc!=6){puts("ProfileTrain ADF SAVE-DIR INTERVAL OUTPUT [STATE-DUMP]");return 20;}fa18_profile_output=argv[4];if(argc==6)argv[4]=argv[5];return native_amiga_fast_main(benchmark_main,argc-1,argv);}'))
     entry = output/'entry.c'
     entry.write_text(bench)
     entry_obj = compile_vbcc(entry, 'entry')
@@ -189,9 +245,9 @@ def build(args):
         if source not in objects:
             objects[source] = compile_vbcc(source, 'boundary-'+str(len(objects)))
     config = linker_config(vbcc, output/'fast-link.config')
-    program = output/'FA18-RTG-040-ProfileTrain'
+    program = output/('FA18-RTG-'+cpu[-3:]+'-ProfileTrain')
     local_env = dict(env, TEMP=str(output), TMP=str(output))
-    run([str(vc), config, '-cpu=68040', str(entry_obj), str(export_obj),
+    run([str(vc), config, '-cpu='+cpu, str(entry_obj), str(export_obj),
          *(os.path.relpath(objects[p], ROOT) for p in all_sources), '-lamiga', '-o='+str(program)], output/'link.log', local_env)
     identity = {'sha256': hashlib.sha256(program.read_bytes()).hexdigest(),
                 'fast_ram': audit_fast(program), 'arithmetic': audit_math([*objects.values(), entry_obj, export_obj]),
@@ -214,11 +270,20 @@ def import_capture(args):
         if len(lines) != 1:
             raise ValueError(f'Expected one complete benchmark result: {path}')
         values = dict(re.findall(r'(\w+)=([^\s]+)', lines[0]))
-        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': '1000', 'physics': '752', 'worlds': '752', 'violations': '0', 'planes': '0'}.items()):
+        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': '1000', 'violations': '0', 'planes': '0'}.items()) or any(int(values.get(k, '0')) <= 0 for k in ('physics', 'worlds')):
             raise ValueError(f'Training/reference workload did not complete correctly: {path}')
         logs.append(values)
-    if any(logs[0][k] != logs[1][k] for k in ['ram', 'pixels']):
-        raise ValueError('Training changed complete game RAM or indexed pages')
+    if any(logs[0][k] != logs[1][k] for k in ['physics', 'worlds', 'pixels']):
+        raise ValueError('Training changed simulation counts or indexed pages')
+    relocated = 0
+    if args.reference_state or args.training_state:
+        if not args.reference_state or not args.training_state:
+            raise ValueError('Supply both complete state dumps for relocation comparison')
+        ram_hash, relocated = equivalent_state_dumps(args.reference_state, args.training_state, logs)
+    else:
+        if logs[0]['ram'] != logs[1]['ram']:
+            raise ValueError('Training changed complete game RAM; compare the two native state dumps')
+        ram_hash = logs[0]['ram']
     if 'GCC target arc counters exported' not in args.training_log.read_text():
         raise ValueError('Training log lacks successful counter export')
     for name, expected in metadata['headers'].items():
@@ -235,7 +300,8 @@ def import_capture(args):
             'target': 'm68k-amiga-elf', 'semantic_flags': metadata['semantic_flags'],
             'headers': metadata['headers'], 'units': units,
             'training': {'identifier': metadata['identifier'], 'raw_sha256': hashlib.sha256(raw).hexdigest(),
-                         'pal_services': 1000, 'worlds': 752, 'ram_sha256': logs[0]['ram'], 'pages_sha256': logs[0]['pixels'],
+                         'pal_services': 1000, 'worlds': int(logs[0]['worlds']), 'physics': int(logs[0]['physics']),
+                         'ram_sha256': ram_hash, 'relocated_words': relocated, 'pages_sha256': logs[0]['pixels'],
                          'scope': 'Complete base demo with full drawing; counter collection only, not FPS.'}}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(gzip.compress(json.dumps(data, sort_keys=True, separators=(',', ':')).encode(), mtime=0))
@@ -248,12 +314,15 @@ def main():
     make = commands.add_parser('build')
     make.add_argument('--gcc-root', type=Path, required=True)
     make.add_argument('--vbcc-root', type=Path, required=True)
-    make.add_argument('--object-dir', type=Path, default=ROOT/'build/amiga-rtg040-gcc-obj')
+    make.add_argument('--cpu', choices=('68040', '68060'), default='68040')
+    make.add_argument('--object-dir', type=Path)
     make.add_argument('--output', type=Path, default=ROOT/'build/amiga-gcc-profile-training')
     make.add_argument('--jobs', type=int, default=4)
     collect = commands.add_parser('import')
     for option in ['metadata', 'raw', 'reference-log', 'training-log', 'output']:
         collect.add_argument('--'+option, type=Path, required=True)
+    collect.add_argument('--reference-state', type=Path)
+    collect.add_argument('--training-state', type=Path)
     args = parser.parse_args()
     (build if args.command == 'build' else import_capture)(args)
 
