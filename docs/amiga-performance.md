@@ -32,8 +32,20 @@ The matched unprofiled 4,660-PAL-tick flight at 60 Hz improves from
 28.68 to 32.70 fresh images/s, with 2,855 versus 3,199 transferred flight
 images, all 5,347 simulation steps and the same final bitmap. The slowest
 complete second improves from 15 to 16 images. The longest gap changes
-from 77.327 to 80.049 ms. The last stable profiled build measured 32.81
-fresh images/s; fresh target feedback for this source is pending.
+from 77.327 to 80.049 ms.
+
+The checked 183-unit GCC feedback has SHA-256
+`8fc647af7c77512bb6b48ae667a5bba69f59c65f9e4be74084f409b5cb5765df`.
+The profiled all-draw core completes in 68.035 seconds, 17.143 ms per
+drawn world, versus the previous 73.017 seconds and 18.399 ms. Its
+maximum falls from 43.173 to 41.138 ms. Complete source state and indexed
+pages match. The 60 Hz actual flight improves from 32.81 to 37.93 fresh
+images/s (3,610 transferred images), preserves all 5,347 steps and the
+same final bitmap and missile-impact record. The slowest complete second
+contains 17 fresh images and the longest gap is 73.598 ms.
+The RTG pixel check passes all 192,000 readbacks. On 8 MiB Fast RAM the
+600-tick, 50 Hz test completes all 396 flight steps with zero discarded
+worlds, 49.97 fresh images/s, the previous bitmap and 528,904 free Fast bytes.
 
 ## Fused cockpit masks and panned HUD strokes, 2026-12-18
 
