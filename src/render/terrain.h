@@ -5,6 +5,10 @@ struct NativeWidescreen;
  * CLIP_INPUT map packet; destination storage is reserved at startup. */
 void native_terrain_background(struct NativeWidescreen *wide);
 void native_terrain_polygon(struct NativeWidescreen *wide);
+#ifdef FA18_AMIGA
+/* Close the narrow sky/sea fringe before the scene's models are drawn. */
+void native_terrain_repair_horizon(struct NativeWidescreen *wide,int display_ready);
+#endif
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Scene map pass after background initialization of its material rows. */
 void native_terrain_polygon_prepared(struct NativeWidescreen *wide);

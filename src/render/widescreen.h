@@ -27,6 +27,10 @@ typedef struct NativeWidescreen {
     unsigned fade_steps; /* RGB4 channel reduction for added atmosphere colours; 0 is full brightness. */
     unsigned world_passes,polygons,segments,points;
     uint8_t *target_indices,*target_materials;
+#ifdef FA18_AMIGA
+    /* Analytic background plane for the water/horizon junction. */
+    int32_t horizon_across,horizon_vertical,horizon_origin;
+#endif
     unsigned raster_height;
     int raster_suppressed; /* Preserve coverage/results during simulation catch-up. */
 } NativeWidescreen;

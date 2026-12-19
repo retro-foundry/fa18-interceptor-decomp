@@ -37,7 +37,7 @@ static void background_span(uint8_t *pixels,unsigned count,unsigned colour) {
     if(native_material_owner && native_material_background(pixels,count,colour))return;
     native_canvas_fill_span(pixels,count,native_canvas_byte_lanes(colour));
 }
-#if defined(FA18_AMIGA) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+#ifdef FA18_AMIGA
 typedef struct {
     int32_t boundary,advance,denominator,remainder,part;
 } HorizonRows;
@@ -68,6 +68,8 @@ static inline void horizon_rows_next(HorizonRows *rows) {
         rows->remainder-=rows->denominator;++rows->boundary;
     }
 }
+#endif
+#if defined(FA18_AMIGA) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 static void compact_background(NativeWidescreen *w,const NativeAtmosphereValue n[3],unsigned ground) {
     const int32_t across=n[0]*90,down=-n[1]*160;
     HorizonRows rows;
@@ -95,6 +97,152 @@ static void compact_background(NativeWidescreen *w,const NativeAtmosphereValue n
     }
 }
 #endif
+#ifdef FA18_AMIGA
+/* A finite water packet can end a sample or two short of the analytic
+ * horizon. Extend a continuous sea surface across that narrow grass
+ * fringe, without modifying other coastline spans or model pixels. */
+static inline void repair_sea_fringe(uint8_t *material,uint8_t *display,
+    int stride,unsigned available) {
+    if(available<4 || material[0]!=4 || material[-stride]!=5)return;
+    unsigned gap=1;
+    if(material[stride]==4) {
+        if(available<5)return;
+        gap=2;
+    }
+    const uint8_t *sea=material+(int)gap*stride;
+    if(sea[0]!=6 || sea[stride]!=6 || sea[2*stride]!=6)return;
+    material[0]=6;if(display)display[0]=6;
+    if(gap==2) {material[stride]=6;if(display)display[stride]=6;}
+}
+/* Inspect a run with the same first ground row. Four contiguous columns
+ * can be rejected at once when none has a clear water bit in the grass
+ * sample and a set water bit in the third sample below it. */
+static inline void repair_sea_run(uint8_t *material,uint8_t *display,
+    unsigned count,int stride,unsigned available) {
+    if(available<4)return;
+    while(count && ((uintptr_t)material&3u)) {
+        repair_sea_fringe(material++,display,stride,available);
+        if(display)++display;
+        --count;
+    }
+    while(count>=4) {
+        uint32_t grass,sea;
+        memcpy(&grass,material,4);
+        memcpy(&sea,material+3*stride,4);
+        if((~grass&sea)&UINT32_C(0x02020202)) {
+            for(unsigned i=0;i<4;++i)
+                repair_sea_fringe(material+i,display?display+i:NULL,stride,available);
+        }
+        material+=4;if(display)display+=4;count-=4;
+    }
+    while(count--) {
+        repair_sea_fringe(material++,display,stride,available);
+        if(display)++display;
+    }
+}
+static void repair_horizon_band(uint8_t *material,uint8_t *display,unsigned height,
+    int32_t across,int32_t vertical,int32_t origin) {
+    const unsigned abs_x=(unsigned)(across<0?-across:across);
+    const unsigned abs_y=(unsigned)(vertical<0?-vertical:vertical);
+    if(!(abs_x|abs_y))return;
+    /* Walk along the dominant horizon normal. The same integer boundary
+     * recurrence as the terrain background identifies the first ground
+     * sample, including the source's height-zero boundary. */
+    const int columns=abs_y>=abs_x;
+    const int32_t normal=columns?vertical:across;
+    const int32_t tangent=columns?-across:-vertical;
+    const unsigned extent=columns?height:320u,cross=columns?320u:height;
+    const int direction=normal>0?1:-1;
+    HorizonRows rows;
+    horizon_rows_start(&rows,origin,normal,tangent);
+    if(columns) {
+        unsigned x=0;
+        while(x<320) {
+            const int border=rows.boundary;
+            unsigned run=1;
+            if(!rows.advance) {
+                run=rows.part?(unsigned)((rows.denominator-1-rows.remainder)/rows.part)+1u:320u;
+            } else if(rows.advance==-1) {
+                run=(unsigned)(rows.remainder/(rows.denominator-rows.part))+1u;
+            }
+            if(run>320-x)run=320-x;
+            if(border>0 && (unsigned)border<height) {
+                const unsigned ground=direction>0?(unsigned)border:(unsigned)border-1u;
+                const unsigned available=direction>0?height-ground:ground+1u;
+                const unsigned at=x+ground*320u;
+                repair_sea_run(material+at,display?display+at:NULL,run,direction*320,available);
+            }
+            /* All but the final step keep the same boundary. */
+            if(run>1) {
+                if(rows.advance==-1)rows.remainder-=(int32_t)(run-1)*(rows.denominator-rows.part);
+                else rows.remainder+=(int32_t)(run-1)*rows.part;
+            }
+            horizon_rows_next(&rows);
+            x+=run;
+        }
+    } else {
+        for(unsigned y=0;y<cross;++y) {
+            const int border=rows.boundary;
+            if(border>0 && (unsigned)border<extent) {
+                const unsigned ground=direction>0?(unsigned)border:(unsigned)border-1u;
+                const unsigned available=direction>0?extent-ground:ground+1u;
+                repair_sea_fringe(material+ground,display?display+ground:NULL,direction,available);
+            }
+            material+=320;if(display)display+=320;
+            horizon_rows_next(&rows);
+        }
+    }
+}
+void native_terrain_repair_horizon(NativeWidescreen *w,int display_ready) {
+    const unsigned height=native_canvas_height(w);
+    if(w->width!=320 || !height || height>200 || w->raster_suppressed ||
+       w->atmosphere.active || native_game_image.condition_met_a)return;
+    uint8_t *material=native_canvas_materials(w);
+    uint8_t *display=display_ready?native_canvas_pixels(w):NULL;
+    repair_horizon_band(material,display==material?NULL:display,height,
+        w->horizon_across,w->horizon_vertical,w->horizon_origin);
+}
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+int native_terrain_horizon_repair_check(void) {
+    const unsigned height=145,bytes=320*height;
+    uint8_t *material=malloc(bytes),*display=malloc(bytes),*expected=malloc(bytes);
+    if(!material || !display || !expected) {free(material);free(display);free(expected);return 0;}
+    const int32_t planes[][3]={{0,4,240},{2,4,560},{4,2,760},{-4,-2,-760},
+        {4,-2,520},{0,-4,-240},{1,23,1040},{-1,23,1040},{23,23,4000},
+        {-23,-23,-4000},{1,-23,-1040},{-1,-23,-1040},{0,4,-20},{0,4,800}};
+    int good=1;
+    for(unsigned trial=0;trial<sizeof planes/sizeof planes[0] && good;++trial) {
+        const int32_t across=planes[trial][0],vertical=planes[trial][1],origin=planes[trial][2];
+        for(unsigned y=0;y<height;++y)for(unsigned x=0;x<320;++x)
+            material[y*320+x]=origin-across*(int32_t)x-vertical*(int32_t)y>0?5:4;
+        const int columns=abs(vertical)>=abs(across);
+        const unsigned cross=columns?320u:height,extent=columns?height:320u;
+        const unsigned lane=columns?320u:1u,step=columns?1u:320u;
+        const int direction=(columns?vertical:across)>0?1:-1;
+        memcpy(expected,material,bytes);
+        for(unsigned i=0;i<cross;++i) {
+            unsigned border=0;
+            const uint8_t first=material[i*step];
+            while(border<extent && material[i*step+border*lane]==first)++border;
+            if(!border || border>=extent)continue;
+            const unsigned ground=direction>0?border:border-1u;
+            const unsigned available=direction>0?extent-ground:ground+1u;
+            const unsigned gap=i%5u,sea=i%7u==0?2u:5u;
+            if(available<gap+sea)continue;
+            const int at=(int)(i*step+ground*lane),stride=direction*(int)lane;
+            for(unsigned k=gap;k<gap+sea;++k)
+                expected[at+(int)k*stride]=material[at+(int)k*stride]=6;
+            if(gap<=2 && sea>=3)
+                for(unsigned k=0;k<gap;++k)expected[at+(int)k*stride]=6;
+        }
+        memcpy(display,material,bytes);
+        repair_horizon_band(material,display,height,across,vertical,origin);
+        good=!memcmp(material,expected,bytes) && !memcmp(display,expected,bytes);
+    }
+    free(expected);free(display);free(material);return good;
+}
+#endif
+#endif
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     NativeAtmosphereValue m[9],n[3];
@@ -112,6 +260,11 @@ void native_terrain_background(NativeWidescreen *w) {
     if(determinant<0) for(unsigned i=0;i<3;++i) n[i]=-n[i];
 #endif
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
+#ifdef FA18_AMIGA
+    w->horizon_across=n[0]*90;
+    w->horizon_vertical=n[1]*160;
+    w->horizon_origin=w->horizon_across*cx+w->horizon_vertical*cy+n[2]*160*90;
+#endif
     const uint8_t ground=native_game_image.condition_met_a?6:4;
     int16_t matrix[9];for(unsigned i=0;i<9;++i) matrix[i]=(int16_t)m[i];
     /* The map's context camera points straight down. Presentation rebuilds

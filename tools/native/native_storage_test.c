@@ -395,6 +395,9 @@ int main(void) {
     if(!native_canvas_general_scan_check()) {puts("General material edge mismatch");return 20;}
     puts("General material edges: 1024 directed row sets and unchanged overflow fallbacks passed");
 #if defined(FA18_AMIGA_RTG060)
+    extern int native_terrain_horizon_repair_check(void);
+    if(!native_terrain_horizon_repair_check()) {puts("Sea horizon fringe mismatch");return 20;}
+    puts("Sea horizon fringe: fourteen level, banked and inverted material/display comparisons passed");
     extern int native_record_local_rotation_check(void);
     if(!native_record_local_rotation_check()) {puts("Local rotation reuse mismatch");return 20;}
     puts("Local rotation: 256 exact cached, changed-camera and invalidation cases passed");

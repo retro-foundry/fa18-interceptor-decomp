@@ -182,6 +182,9 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
+#ifdef FA18_AMIGA
+            native_terrain_repair_horizon(draw->terrain,published);
+#endif
             if(!published && !draw->terrain->raster_suppressed && !draw->terrain->atmosphere.active)
                 memcpy(native_canvas_pixels(draw->terrain),native_canvas_materials(draw->terrain),
                     (size_t)draw->terrain->width*native_canvas_height(draw->terrain));

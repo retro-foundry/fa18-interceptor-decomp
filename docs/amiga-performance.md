@@ -1,5 +1,61 @@
 # RTG performance checks
 
+## Rear-view sea horizon correction, 2026-12-19
+
+The finite sea-surface packets can stop one or two original pixels before
+the analytic sky boundary, leaving a thin grass-coloured fringe. The
+ordinary and optimized raster paths both reproduced the artifact when
+the rear view was selected after takeoff. The Amiga renderer now uses the
+background's integer horizon and extends only continuous water through
+one- and two-pixel gaps. The repair runs before any models or cockpit
+graphics, and both indexed owners receive the same colour change.
+
+A rear-view capture at PAL ticks 1193-1283 compared 24 identical camera,
+simulation and page selections. The only material changes were 4,372
+grass-to-sea pixels across horizon rows 43 and 44. The shorter
+horizon scan produced byte-identical captures to the
+initial repair. Fourteen level, banked and inverted synthetic material
+and display comparisons also pass, including wider land gaps and
+short water runs. The unfogged rear-view fringe is gone.
+
+The measured emulator is the locally patched WinUAE executable with
+SHA-256 `7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`,
+using the same 320x200 indexed RTG, cycle-exact 50 MHz 68060, disabled
+JIT, 16 MiB Fast RAM, 2 MiB Chip RAM and exact muted Paula configuration.
+
+| Build | Fresh world images/s | Slowest second | Longest fresh-image gap |
+| --- | ---: | ---: | ---: |
+| Previous qualified build | 48.09 | 25 | 56.413 ms |
+| Initial unprofiled repair | 41.65 | 22 | 64.538 ms |
+| Short-span unprofiled repair | 42.91 | 22 | 68.031 ms |
+| Drawn-step feedback | 47.03 | 23 | 61.523 ms |
+| Combined feedback, selected | **47.08** | **23** | **61.502 ms** |
+| Experimental coverage-phase repair, unprofiled | 42.68 | 22 | 63.616 ms |
+
+The selected build transfers 4,225 fresh flight images and completes
+all 5,347 physics steps. Both full 4,660-PAL-tick training schedules and
+the selected full/interval-eight benchmarks match the original game
+state, including 956 equivalent relocated pointer words, and their
+respective corrected indexed pages. The missile-impact record is
+unchanged. The all-draw benchmark takes 89.399 seconds with a
+16.676 ms mean and 35.815 ms maximum. The interval-eight benchmark
+takes 51.600 seconds, with an 8.588 ms intermediate-step mean
+and 33.438 ms maximum.
+
+The selected profile SHA-256 is
+`ec76101ab768915c0afbd5ab809bb755ff00e35f1bba69bc2526e4c28e8a2885`.
+The selected executable SHA-256 is
+`6347fadf47d3bd584a64a0c3f68d199d12748514d17e8282cc13df9bb437bfff`.
+All five Amiga targets cross-compile. The native storage, indexed, RTG
+video, voice and division checks pass. All five relevant Win32 CTest
+checks, the artifact-cleanup fixture and nine profile-tool tests pass.
+The 8 MiB Fast RAM flight reaches 47.07 fresh images/s, 23 images in
+its slowest second and the same 61.502 ms maximum gap. It completes all
+5,347 physics steps with the corrected bitmap, unchanged missile-impact
+record, 663,264 Fast bytes remaining and zero allocation violations.
+The correction incurs some frame time and the 60-fresh-image target
+remains open.
+
 ## Complete-flight 68060 feedback and compact geometry, 2026-12-19
 
 The live RTG-060 canvas retains twice as many geometry preparations while
