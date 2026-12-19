@@ -49,4 +49,12 @@ int fa18_select_map_packet_relative_offset(
     FA18MapPacketRelativeOffsetResult *result,
     FA18MapPacketRelativeOffsetRoute *route);
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The live walker already owns the original signed control pair. */
+int fa18_select_map_packet_relative_pair(
+    const FA18MapPacketRelativeOffsetInput *input,const int8_t pair[2],
+    FA18MapPacketRelativeOffsetResult *result,
+    FA18MapPacketRelativeOffsetRoute *route);
+#endif
+
 #endif

@@ -59,6 +59,60 @@ static void mark_state_equal(const uint8_t *state,const NativeFrontend *g,const 
     assert(!memcmp(state+2*MARK_BANK_BYTES,o->pages[0],NATIVE_CHUNKY_BYTES));
     assert(!memcmp(state+2*MARK_BANK_BYTES+NATIVE_CHUNKY_BYTES,o->materials[0],NATIVE_CHUNKY_BYTES));
 }
+#if defined(FA18_AMIGA_RTG060)
+static void check_inside_segments(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference);
+    NativeWidescreen *w=o->canvas,*previous=native_canvas_bind(w);
+    const int was_live=o->live,was_presented=o->presented,was_suppressed=w->raster_suppressed;
+    w->width=320;w->raster_height=145;w->atmosphere.active=0;
+    w->target_indices=o->pages[0];w->target_materials=o->materials[0];
+    o->presented=1;native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.line_last_row=144;
+    uint32_t random=0xd2af75c1u;
+    for(unsigned trial=0;trial<128;++trial) {
+        Point3 points[2];
+        for(unsigned i=0;i<2;++i) {
+            random=random*1664525u+1013904223u;
+            const int z=1+(int)((random>>16)&0x3fffu);
+            random=random*1664525u+1013904223u;
+            const int x=(int)(random%(2u*(unsigned)z-1u))-z+1;
+            random=random*1664525u+1013904223u;
+            const int y=(int)(random%(2u*(unsigned)z-1u))-z+1;
+            points[i]=(Point3){(int16_t)x,(int16_t)y,(int16_t)z};
+        }
+        if(!(trial&7u))points[1]=points[0];
+        memcpy(&native_game_image.segment_points,points,sizeof points);
+        native_game_image.current_colour=(uint16_t)(trial&15u);
+        native_game_image.line_style=trial&4u?0x000fffffu:0x000a0007u;
+        w->raster_suppressed=trial&1u;
+        mark_state_save(before,g,o);
+        o->live=0;
+        extern void native_segment_result_words(uint32_t words[7]);
+        uint32_t expected[7],actual[7];
+        native_segment_result_words(expected);
+        mark_state_save(reference,g,o);
+        mark_state_restore(before,g,o);
+        o->live=1;
+        native_segment_result_words(actual);
+        if(memcmp(actual,expected,sizeof actual)) {
+            printf("Segment trial %u points %d,%d,%d %d,%d,%d suppressed %d\n",trial,
+                points[0].x,points[0].y,points[0].z,points[1].x,points[1].y,points[1].z,w->raster_suppressed);
+            printf("Expected:");
+            for(unsigned i=0;i<7;++i)printf(" %ld",(long)(int32_t)expected[i]);
+            printf("\nActual:");
+            for(unsigned i=0;i<7;++i)printf(" %ld",(long)(int32_t)actual[i]);
+            puts("");assert(0);
+        }
+        mark_state_equal(reference,g,o);
+    }
+    native_canvas_bind(previous);o->live=was_live;o->presented=was_presented;
+    w->raster_suppressed=was_suppressed;
+    free(reference);free(before);
+    puts("Interior segments: 128 complete source, output and line-return comparisons passed");
+}
+#endif
 static void check_panned_mark(NativeFrontend *g,NativeChunky *o) {
     uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
     assert(before && reference);
@@ -263,8 +317,37 @@ static void check_fresh_text_run(NativeFrontend *g,NativeChunky *o) {
         mark_state_equal(reference,g,o);
         ++cases;
     }
+    /* Repeated numeric runs reuse the same positions, then change an
+     * individual source glyph, the layout, colour and clipping policy. */
+    GameWord numbers[]={0,0,0,0x4000,0,(GameWord)0x8000};
+    uint8_t digits[]="125";
+    uint8_t *glyph=(uint8_t *)native_game_image.small_glyphs+
+        (int32_t)native_game_image.small_glyphs['2'-0x20];
+    const uint8_t saved=*glyph;
+    native_game_image.span_origin=0;
+    for(unsigned trial=0;trial<14;++trial) {
+        if(trial==3)*glyph^=0x80;
+        if(trial==5)*glyph=saved;
+        if(trial==6)numbers[3]=0x5000;
+        if(trial==8)digits[1]=' ';
+        if(trial==10)native_game_image.current_colour=10;
+        if(trial==12)native_game_image.span_origin=(uint16_t)-2;
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*11u&15u);
+            o->pages[0][at]=(uint8_t)((at*7u+trial)&15u);
+        }
+        mark_state_save(before,g,o);
+        Text line={.count=3,.chars=digits,.layout=numbers,.rows=60u*40u,.x_origin=20};
+        o->presented=0;draw_text_in_view(&line);
+        mark_state_save(reference,g,o);mark_state_restore(before,g,o);
+        line=(Text){.count=3,.chars=digits,.layout=numbers,.rows=60u*40u,.x_origin=20};
+        o->presented=1;draw_text_in_view(&line);
+        mark_state_equal(reference,g,o);
+        ++cases;
+    }
+    *glyph=saved;
     native_chunky_end_hud(o);free(reference);free(before);
-    printf("Fresh text runs: %u panned, clipped and odd-window cases passed\n",cases);
+    printf("Fresh text runs: %u panned, clipped, numeric reuse and odd-window cases passed\n",cases);
 }
 #endif
 #if defined(FA18_AMIGA_RTG060)
@@ -541,6 +624,11 @@ static void indexed_check(const char *adf,const char *saves) {
     check_range_point(g,o);
     puts("Begin check_semantic_polygon");
     check_semantic_polygon(g,o);
+    puts("Begin check_inside_segments");
+    check_inside_segments(g,o);
+    extern int native_map_live_check(void);
+    assert(native_map_live_check());
+    puts("Live map walker: 60 normal/wide complete state and polygon stream comparisons passed");
 #endif
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);

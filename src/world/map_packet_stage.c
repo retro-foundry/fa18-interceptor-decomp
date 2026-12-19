@@ -41,18 +41,25 @@ int fa18_run_map_packet_stage(const FA18MapPacketStageInput *input,
             return -1;
         bytes = (size_t)count * 4u;
         if (remaining < bytes) return -1;
-        for (uint16_t index = 0; index != (uint16_t)count; ++index) {
-            pairs[index].value[0] = (int16_t)fa18_be16(stream + index * 4u);
-            pairs[index].value[1] = (int16_t)fa18_be16(stream + index * 4u + 2u);
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+        if(!input->publish_transform && fa18_transform_map_packet_stream(&transform,stream,records,(unsigned)count))
+            *record_count=(uint16_t)count;
+        else
+#endif
+        {
+            for (uint16_t index = 0; index != (uint16_t)count; ++index) {
+                pairs[index].value[0] = (int16_t)fa18_be16(stream + index * 4u);
+                pairs[index].value[1] = (int16_t)fa18_be16(stream + index * 4u + 2u);
+            }
+            if (fa18_transform_map_packet_pairs(&transform, pairs, (uint16_t)count,
+                                                count, records, record_capacity,
+                                                record_count,
+                                                &transformed_registers) != 0)
+                return -1;
+            if (input->publish_transform)
+                input->publish_transform(input->display_context,
+                                         transformed_registers.last_y_register);
         }
-        if (fa18_transform_map_packet_pairs(&transform, pairs, (uint16_t)count,
-                                            count, records, record_capacity,
-                                            record_count,
-                                            &transformed_registers) != 0)
-            return -1;
-        if (input->publish_transform)
-            input->publish_transform(input->display_context,
-                                     transformed_registers.last_y_register);
         if (input->display_stage(input->display_context, records, *record_count,
                                  input->workspace_shift) != 0)
             return -1;

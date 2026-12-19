@@ -6,17 +6,10 @@ static int16_t add_word(int16_t left, int8_t right) {
     return (int16_t)(uint16_t)((uint16_t)left + (uint16_t)(int16_t)right);
 }
 
-int fa18_select_map_packet_relative_offset(
-    const FA18MapPacketRelativeOffsetInput *input,
+static inline int select_relative_pair(
+    const FA18MapPacketRelativeOffsetInput *input,const int8_t pair[2],
     FA18MapPacketRelativeOffsetResult *result,
     FA18MapPacketRelativeOffsetRoute *route) {
-    if (!input || !result || !route || !input->record_directory ||
-        !input->resolve_control_pair || !input->resolve_packet)
-        return -1;
-
-    int8_t pair[2];
-    if (input->resolve_control_pair(input->context, input->mode, pair) != 0)
-        return -1;
     const int16_t row = add_word(input->row_min, pair[0]);
     if (row < 0 || row > input->row_max) {
         *route = FA18_MAP_PACKET_RELATIVE_OFFSET_OUT_OF_BOUNDS;
@@ -64,3 +57,27 @@ int fa18_select_map_packet_relative_offset(
     *route = FA18_MAP_PACKET_RELATIVE_OFFSET_READY;
     return 0;
 }
+
+int fa18_select_map_packet_relative_offset(
+    const FA18MapPacketRelativeOffsetInput *input,
+    FA18MapPacketRelativeOffsetResult *result,
+    FA18MapPacketRelativeOffsetRoute *route) {
+    if (!input || !result || !route || !input->record_directory ||
+        !input->resolve_control_pair || !input->resolve_packet)
+        return -1;
+    int8_t pair[2];
+    if (input->resolve_control_pair(input->context, input->mode, pair) != 0)
+        return -1;
+    return select_relative_pair(input,pair,result,route);
+}
+
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+int fa18_select_map_packet_relative_pair(
+    const FA18MapPacketRelativeOffsetInput *input,const int8_t pair[2],
+    FA18MapPacketRelativeOffsetResult *result,
+    FA18MapPacketRelativeOffsetRoute *route) {
+    if(!input || !pair || !result || !route || !input->record_directory || !input->resolve_packet)
+        return -1;
+    return select_relative_pair(input,pair,result,route);
+}
+#endif

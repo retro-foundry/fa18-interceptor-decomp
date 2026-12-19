@@ -104,6 +104,16 @@ static int render_word_kernels(void) {
         native_transform_xyz_points(full,7,shift,origin,&matrix,xyz);
         uint16_t count;
         if(fa18_transform_map_packet_pairs(&transform,pairs,7,7,projected,7,&count,&registers) || count!=7)return 0;
+#if defined(FA18_AMIGA_RTG060)
+        uint8_t raw[sizeof pairs+2];
+        uint8_t *stream=raw+(trial&1u);
+        FA18MapPacketProjectionRecord direct[7];
+        memcpy(stream,pairs,sizeof pairs);
+        if(!fa18_transform_map_packet_stream(&transform,stream,direct,7) ||
+           memcmp(direct,projected,sizeof direct) ||
+           fa18_transform_map_packet_stream(&transform,stream,(FA18MapPacketProjectionRecord *)stream,7) ||
+           memcmp(stream,pairs,sizeof pairs))return 0;
+#endif
         uint32_t expected_y=0;
         for(unsigned i=0;i<7;++i) {
             int16_t x=(int16_t)((shift>=16?(points[i].x<0?-1:0):points[i].x>>shift)+ox);
@@ -280,18 +290,18 @@ static int material_check(void) {
             native_material_map_row(row,159,225);
             for(unsigned x=159;x<225;++x)expected[at+x]|=2;
             CHECK_MATERIAL(native_material_contains_rect(row,row,159,225));
-            CHECK_MATERIAL(!native_material_contains_rect(row,row,158,225));
-            CHECK_MATERIAL(!native_material_contains_rect(row,row,159,226));
+            CHECK_MATERIAL(native_material_contains_rect(row,row,158,225)==!!(expected[at+158]&2u));
+            CHECK_MATERIAL(native_material_contains_rect(row,row,159,226)==!!(expected[at+225]&2u));
             for(unsigned bit=0;bit<8;++bit)
-                CHECK_MATERIAL(native_material_contains_rect(row,row,64+bit,65+bit)==!!(pattern&(128u>>bit)));
+                CHECK_MATERIAL(native_material_contains_rect(row,row,64+bit,65+bit)==!!(expected[at+64+bit]&2u));
         }
         int first_y=0,last_y=(int)height-1;
         CHECK_MATERIAL(!native_material_uncovered_rows(&first_y,&last_y,159,225));
         for(unsigned bit=0;bit<8;++bit) {
             first_y=0;last_y=(int)height-1;
             int top=first_y,bottom=last_y;
-            while(top<=bottom && ((bank*128+(unsigned)top)%256&(128u>>bit)))++top;
-            while(bottom>top && ((bank*128+(unsigned)bottom)%256&(128u>>bit)))--bottom;
+            while(top<=bottom && (expected[320u*(unsigned)top+64u+bit]&2u))++top;
+            while(bottom>top && (expected[320u*(unsigned)bottom+64u+bit]&2u))--bottom;
             int found=native_material_uncovered_rows(&first_y,&last_y,64+bit,65+bit);
             CHECK_MATERIAL(found==(top<=bottom));
             if(found)CHECK_MATERIAL(first_y==top && last_y==bottom);
@@ -302,6 +312,31 @@ static int material_check(void) {
         CHECK_MATERIAL(materials[bytes]==(display==materials?0x95:0x8a));
         CHECK_MATERIAL(display[bytes]==0x95);
     }
+    /* A mask formed by three disjoint intervals can later become one
+     * continuous span or a full row. Other rows retain mixed words. */
+    w->target_indices=w->indices;
+    CHECK_MATERIAL(native_material_begin(w));
+    CHECK_MATERIAL(native_material_background(w->target_materials,bytes,4));
+    memset(expected,4,bytes);
+    for(unsigned y=0;y<3;++y) {
+        const unsigned start=y*16u,end=320-y*16u;
+        native_material_map_row(y,start,start+32);
+        native_material_map_row(y,start+64,start+96);
+        native_material_map_row(y,start+128,start+160);
+        for(unsigned k=0;k<3;++k)memset(expected+320*y+start+k*64,6,32);
+        if(y<2) {
+            native_material_map_row(y,start+32,start+64);
+            native_material_map_row(y,start+96,start+128);
+            native_material_map_row(y,start+160,end);
+            memset(expected+320*y+start,6,end-start);
+        } else {
+            native_material_map_row(y,173,189);
+            memset(expected+320*y+173,6,16);
+        }
+    }
+    CHECK_MATERIAL(native_material_publish(w));
+    CHECK_MATERIAL(!memcmp(w->target_materials,expected,bytes));
+    CHECK_MATERIAL(!memcmp(w->target_indices,expected,bytes));
     CHECK_MATERIAL(native_material_begin(w));
     memset(w->target_materials,0x7f,bytes);
     CHECK_MATERIAL(native_material_background(w->target_materials,223,4));
@@ -395,6 +430,9 @@ int main(void) {
     if(!native_canvas_general_scan_check()) {puts("General material edge mismatch");return 20;}
     puts("General material edges: 1024 directed row sets and unchanged overflow fallbacks passed");
 #if defined(FA18_AMIGA_RTG060)
+    extern int native_panel_fill_check(void);
+    if(!native_panel_fill_check()) {puts("Dirty panned cockpit fill mismatch");return 20;}
+    puts("Cockpit side fills: 512 colour, alignment and independent page cases passed");
     extern int native_terrain_horizon_repair_check(void);
     if(!native_terrain_horizon_repair_check()) {puts("Sea horizon fringe mismatch");return 20;}
     puts("Sea horizon fringe: fourteen level, banked and inverted material/display comparisons passed");

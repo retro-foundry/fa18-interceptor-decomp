@@ -17,6 +17,20 @@ static uint32_t rol_long_4(uint32_t value) {
     return (value << 4) | (value >> 28);
 }
 
+void fa18_map_packet_origin_components(const FA18MapPacketSelectorInput *input,int16_t components[3]) {
+    uint32_t origin = (uint32_t)input->packet_origin;
+    if (input->origin_adjusted) origin += UINT32_C(0x1000);
+    origin = (origin << 16) | (origin >> 16);
+    if (input->origin_adjusted) origin = rol_long_4(origin);
+    const int16_t negated_origin =
+        (int16_t)(UINT16_C(0) - (uint16_t)origin);
+    for (unsigned index = 0; index != 3; ++index) {
+        components[index] =
+            (int16_t)(uint16_t)asr_long_8((int32_t)negated_origin *
+                                           input->origin_matrix[index]);
+    }
+}
+
 int fa18_select_map_packet_stream(const FA18MapPacketSelectorInput *input,
                                   FA18MapPacketSelectorResult *result,
                                   FA18MapPacketSelectorRoute *route) {
@@ -28,17 +42,9 @@ int fa18_select_map_packet_stream(const FA18MapPacketSelectorInput *input,
         return 0;
     }
 
-    uint32_t origin = (uint32_t)input->packet_origin;
-    if (input->origin_adjusted) origin += UINT32_C(0x1000);
-    origin = (origin << 16) | (origin >> 16);
-    if (input->origin_adjusted) origin = rol_long_4(origin);
-    const int16_t negated_origin =
-        (int16_t)(UINT16_C(0) - (uint16_t)origin);
-    for (unsigned index = 0; index != 3; ++index) {
-        result->origin_component[index] =
-            (int16_t)(uint16_t)asr_long_8((int32_t)negated_origin *
-                                           input->origin_matrix[index]);
-    }
+    if(input->prepared_origin) {
+        for(unsigned index=0;index<3;++index)result->origin_component[index]=input->prepared_origin[index];
+    } else fa18_map_packet_origin_components(input,result->origin_component);
 
     const uint8_t *stream;
     size_t stream_size;

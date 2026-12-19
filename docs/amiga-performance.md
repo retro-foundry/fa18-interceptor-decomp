@@ -1,5 +1,73 @@
 # RTG performance checks
 
+## Prepared map packets, cockpit strokes and terrain coverage, 2026-12-19
+
+The RTG-060 live map pass retains its stable camera inputs, visibility
+limit and original packet directory across control bytes. The original
+signed coordinate pairs are transformed directly into the clipping
+workspace. Strictly interior segment endpoints share the original
+word-sized projected coordinates with the indexed canvas while
+retaining the canonical line return. The sea horizon repair uses a
+short-circuit for offscreen horizons and a stepped vertical boundary
+for steep slopes.
+
+The terrain coverage stage accounts for background pixels that already
+have the map bit set, compacts masked rows into intervals where possible
+and publishes uniform mask words together. The cockpit reuses complete
+three-character stroke positions after checking the live layout and
+glyph data. Panned side fills preserve high nibbles and update changed
+indexed longwords in a register-resident 68060 loop.
+
+The native focused checks cover 60 normal/wide live map passes with
+complete source-state and polygon streams, 128 interior segments with
+complete source-state and line returns, 512 panned side-fill cases, 26
+fresh text and numeric-reuse cases, material coverage and sea horizon
+comparisons. The test executables also retain the previous storage,
+raster, HUD, target and missile checks.
+
+The following full-flight comparisons use the hash-verified patched
+WinUAE executable `7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`,
+320x200 indexed RTG, cycle-exact 50 MHz 68060, 16 MiB Fast RAM, 2 MiB
+Chip RAM, disabled JIT and exact Paula emulation with muted host output.
+
+| Build | Fresh world images/s | Slowest second | Longest fresh-image gap |
+| --- | ---: | ---: | ---: |
+| Previous qualified horizon repair | 47.08 | 23 | 61.502 ms |
+| Previous unprofiled horizon repair | 42.91 | 22 | 68.031 ms |
+| Combined unprofiled renderer | 44.67 | 23 | 59.775 ms |
+| Combined without material coverage changes, unprofiled | 45.15 | 23 | 62.759 ms |
+| Drawn-step feedback | 48.71 | 24 | 60.549 ms |
+| Combined feedback, selected | **48.86** | **25** | **55.507 ms** |
+
+The selected actual flight transfers 4,355 fresh flight images in
+89.117 seconds, completes all 5,347 physics steps and retains the
+corrected bitmap SHA-256
+`7a738858a54fe619e18406f7415825e9a7d2e994405b3d4b10ffce1e272d32c7`
+and the original missile-impact record. The lower-throughput unprofiled
+material coverage variant retained the shorter worst gap, consistent
+with the focus on reducing the largest flight hitches. Both full and
+interval-eight 4,660-PAL-tick raw and instrumented schedules retain the
+complete canonical game state with 956 equivalent relocated pointers
+and their respective indexed pages.
+
+The selected profile SHA-256 is
+`66cc6b13dd6bd81760b4acd46de616c374f2ce5bbfcd4166187897460d0e302b`.
+The selected executable SHA-256 is
+`2423c26a49f67afda1a05e9d1d64ea9c5eda1d90a7e03b8aaf184219cb9aa58b`.
+The selected full-draw workload matches the canonical state and pages
+in 87.251 seconds, with a 16.276 ms mean and 35.035 ms maximum step.
+The interval-eight workload matches in 48.791 seconds, with an
+8.045 ms intermediate-step mean and 33.073 ms maximum step.
+All five Amiga CPU/display targets cross-compile. The selected 68060
+storage, indexed renderer, 192,000 RTG pixel readbacks, Paula voice
+and division checks pass. Five relevant Win32 CTest checks, the
+artifact-cleanup fixture and nine Python profile-tool tests pass.
+The flight with 8 MiB Fast RAM reaches 48.85 fresh images/s, a low of
+25 images in one second and a maximum gap of 55.435 ms. It retains
+the exact corrected bitmap and missile-impact record, completes all
+5,347 physics steps, reports 635,264 Fast bytes remaining and has
+zero allocation violations. The 60-fresh-image target remains open.
+
 ## Rear-view sea horizon correction, 2026-12-19
 
 The finite sea-surface packets can stop one or two original pixels before

@@ -17,6 +17,8 @@ typedef struct {
     uint8_t alternate_stream;
     FA18MapPacketStreamResolver resolve_stream;
     void *context;
+    /* The live scene can retain the origin while its camera is stable. */
+    const int16_t *prepared_origin;
 } FA18MapPacketSelectorInput;
 
 typedef enum {
@@ -36,6 +38,7 @@ typedef struct {
 /* `$C2AEFC-$C2AF91`: select a static packet's inline or alternate stream,
  * derive its origin triple, and decode the count/relative-detail guard that
  * precedes `$C2AF92`. */
+void fa18_map_packet_origin_components(const FA18MapPacketSelectorInput *input,int16_t components[3]);
 int fa18_select_map_packet_stream(const FA18MapPacketSelectorInput *input,
                                   FA18MapPacketSelectorResult *result,
                                   FA18MapPacketSelectorRoute *route);

@@ -54,9 +54,15 @@ static void horizon_rows_start(HorizonRows *rows,int32_t height,int32_t across,i
     rows->remainder=numerator-rows->boundary*divisor;
     if(rows->remainder<0) {--rows->boundary;rows->remainder+=divisor;}
     ++rows->boundary;
-    rows->advance=change/divisor;
-    rows->part=change-rows->advance*divisor;
-    if(rows->part<0) {--rows->advance;rows->part+=divisor;}
+    if((uint32_t)change<(uint32_t)divisor) {
+        rows->advance=0;rows->part=change;
+    } else if(change<0 && change>=-divisor) {
+        rows->advance=-1;rows->part=change+divisor;
+    } else {
+        rows->advance=change/divisor;
+        rows->part=change-rows->advance*divisor;
+        if(rows->part<0) {--rows->advance;rows->part+=divisor;}
+    }
 }
 static inline unsigned horizon_rows_boundary(const HorizonRows *rows) {
     return rows->boundary<=0?0:rows->boundary>=320?320:(unsigned)rows->boundary;
@@ -145,6 +151,9 @@ static void repair_horizon_band(uint8_t *material,uint8_t *display,unsigned heig
     const unsigned abs_x=(unsigned)(across<0?-across:across);
     const unsigned abs_y=(unsigned)(vertical<0?-vertical:vertical);
     if(!(abs_x|abs_y))return;
+    const int32_t right=origin-319*across,bottom=origin-(int32_t)(height-1)*vertical;
+    const int sky=origin>0;
+    if((right>0)==sky && (bottom>0)==sky && (right-(int32_t)(height-1)*vertical>0)==sky)return;
     /* Walk along the dominant horizon normal. The same integer boundary
      * recurrence as the terrain background identifies the first ground
      * sample, including the source's height-zero boundary. */
@@ -155,7 +164,7 @@ static void repair_horizon_band(uint8_t *material,uint8_t *display,unsigned heig
     const int direction=normal>0?1:-1;
     HorizonRows rows;
     horizon_rows_start(&rows,origin,normal,tangent);
-    if(columns) {
+    if(columns && abs_x<=abs_y/4u) {
         unsigned x=0;
         while(x<320) {
             const int border=rows.boundary;
@@ -179,6 +188,25 @@ static void repair_horizon_band(uint8_t *material,uint8_t *display,unsigned heig
             }
             horizon_rows_next(&rows);
             x+=run;
+        }
+    } else if(columns) {
+        /* Steep horizons rarely repeat the ground row. Advance the linear
+         * pixel address with the quotient/remainder instead of dividing
+         * for hundreds of one- and two-column spans. */
+        int32_t offset=(rows.boundary-(direction<0))*320;
+        const int32_t step=1+rows.advance*320;
+        for(unsigned x=0;x<320;++x) {
+            const int border=rows.boundary;
+            if(border>0 && (unsigned)border<height) {
+                const unsigned ground=(unsigned)(border-(direction<0));
+                const unsigned available=direction>0?height-ground:ground+1u;
+                repair_sea_fringe(material+offset,display?display+offset:NULL,direction*320,available);
+            }
+            offset+=step;
+            rows.boundary+=rows.advance;rows.remainder+=rows.part;
+            if(rows.remainder>=rows.denominator) {
+                rows.remainder-=rows.denominator;++rows.boundary;offset+=320;
+            }
         }
     } else {
         for(unsigned y=0;y<cross;++y) {
@@ -232,7 +260,13 @@ int native_terrain_horizon_repair_check(void) {
             const int at=(int)(i*step+ground*lane),stride=direction*(int)lane;
             for(unsigned k=gap;k<gap+sea;++k)
                 expected[at+(int)k*stride]=material[at+(int)k*stride]=6;
-            if(gap<=2 && sea>=3)
+            const int covered_sky=i%11u==0,interrupted=i%13u==0;
+            if(covered_sky)expected[at-stride]=material[at-stride]=7;
+            if(interrupted && sea>=3) {
+                const int hole=at+(int)(gap+1)*stride;
+                expected[hole]=material[hole]=4;
+            }
+            if(gap<=2 && sea>=3 && !covered_sky && !interrupted)
                 for(unsigned k=0;k<gap;++k)expected[at+(int)k*stride]=6;
         }
         memcpy(display,material,bytes);

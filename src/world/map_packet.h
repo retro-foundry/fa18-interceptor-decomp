@@ -22,6 +22,9 @@ typedef struct {
     void (*visibility_limit)(void *context, uint32_t limit);
     void (*detail)(void *context, uint8_t detail, uint16_t visibility);
     void (*end)(void *context, uint32_t next_control, int terminated);
+    /* The polygon callback keeps camera position, matrix, zoom and the
+     * visibility table stable. CLIP_INPUT and model carry remain live. */
+    int stable_view;
 } MapPacketHooks;
 
 /* One normal ($C2AB5A) or wide ($C2AB34) map packet pass. `metric` is the projection-depth metric

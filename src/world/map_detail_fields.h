@@ -18,6 +18,8 @@ typedef struct {
     /* Original C2AE88 also reads preceding image words for negative indices. */
     FA18MapVisibilityLimitResolver resolve_visibility_limit;
     void *visibility_context;
+    /* Reuse the exact bounded visibility register within a stable map pass. */
+    const int32_t *prepared_limit;
 } FA18MapDetailFieldsInput;
 
 typedef struct {
@@ -33,6 +35,7 @@ typedef struct {
  * calculate the bounded visibility decision, and format the terms consumed by
  * `$C2AEFC`. A loaded-image resolver is required for negative metric indices;
  * ordinary nonnegative entries can use the reconstructed eighteen-word table. */
+int fa18_map_detail_visibility_limit(const FA18MapDetailFieldsInput *input,int32_t *limit);
 int fa18_apply_map_detail_fields(const FA18MapDetailFieldsInput *input,
                                  FA18MapDetailFieldsResult *result);
 

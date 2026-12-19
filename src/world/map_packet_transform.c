@@ -70,6 +70,43 @@ static uint32_t transform_pairs_amiga(const FA18MapPacketTransform *transform,
 #undef PACKET_ROW
     return (uint32_t)last_y;
 }
+#if defined(FA18_AMIGA_RTG060)
+int fa18_transform_map_packet_stream(const FA18MapPacketTransform *transform,
+    const uint8_t *stream,FA18MapPacketProjectionRecord *output,unsigned count) {
+    if(!transform || !stream || !output || !count || count>0x12 ||
+       ranges_overlap(stream,count*4u,output,count*6u) ||
+       ranges_overlap(output,count*6u,transform,sizeof *transform))return 0;
+    const unsigned shift=transform->detail_shift;
+    unsigned remaining=count-1;
+    const uint16_t seed_x=(uint16_t)(transform->packed_seed>>16),seed_z=(uint16_t)transform->packed_seed;
+    int32_t first,second,sum,term;
+    /* The original pair list is already native-endian. Keep its two seed
+     * words live and publish the three wrapped output components directly
+     * to the clip workspace, with no intermediate decoded pair array. */
+#define STREAM_ROW(mx,mz,b,SCALE) \
+    "move.w %[first],%[sum]\n\tmuls.w " mx "(%[transform]),%[sum]\n\t" \
+    "move.w %[second],%[term]\n\tmuls.w " mz "(%[transform]),%[term]\n\t" \
+    "add.l %[term],%[sum]\n\tasr.l #8,%[sum]\n\t" \
+    "add.w " b "(%[transform]),%[sum]\n\t" SCALE "move.w %[sum],(%[out])+\n\t"
+#define STREAM_TRANSFORM(SCALE,SHIFT_INPUT) \
+    __asm__ volatile( \
+        "1: move.w (%[stream])+,%[first]\n\tmove.w (%[stream])+,%[second]\n\t" \
+        "add.w %[seed_x],%[first]\n\tadd.w %[seed_z],%[second]\n\t" \
+        STREAM_ROW("12","16","4",SCALE) STREAM_ROW("18","22","6",SCALE) \
+        STREAM_ROW("24","28","8",SCALE) "dbra %[remaining],1b" \
+        : [stream] "+&a"(stream),[out] "+&a"(output),[remaining] "+&d"(remaining), \
+          [first] "=&d"(first),[second] "=&d"(second),[sum] "=&d"(sum),[term] "=&d"(term) \
+        : [transform] "a"(transform),[seed_x] "d"(seed_x),[seed_z] "d"(seed_z) SHIFT_INPUT \
+        : "cc","memory")
+#define SHIFT_INPUT , [shift] "d"(shift)
+    if(shift)STREAM_TRANSFORM("lsl.w %[shift],%[sum]\n\t",SHIFT_INPUT);
+    else STREAM_TRANSFORM("",);
+#undef SHIFT_INPUT
+#undef STREAM_TRANSFORM
+#undef STREAM_ROW
+    return 1;
+}
+#endif
 #endif
 
 int fa18_transform_map_packet_pairs(const FA18MapPacketTransform *transform,

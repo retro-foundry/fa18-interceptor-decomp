@@ -38,6 +38,28 @@ static int32_t centered_magnitude(int32_t value) {
     return value < 0 ? negate_long(value) : value;
 }
 
+int fa18_map_detail_visibility_limit(const FA18MapDetailFieldsInput *input,int32_t *prepared) {
+    int16_t index = (int16_t)asr_long_8(input->detail_metric);
+    if (index > 0x11) index = 0x11;
+    uint16_t lookup;
+    if(input->resolve_visibility_limit) {
+        if(input->resolve_visibility_limit(input->visibility_context,index,&lookup)) return -1;
+    } else {
+        if(index<0) return -1;
+        lookup=map_detail_limit_lookup[index];
+    }
+    int32_t limit = lookup;
+    if (!input->zoom_endpoint) {
+        const uint16_t divisor = input->zoom_scale < 2 ? 2u :
+            (uint16_t)input->zoom_scale;
+        const uint32_t product = (uint32_t)(uint16_t)native_divu_word(UINT32_C(0x8000),divisor) *
+                                 (uint32_t)(uint16_t)limit;
+        limit = asr_long_8((int32_t)product);
+    }
+    *prepared = swap_words(limit);
+    return 0;
+}
+
 int fa18_apply_map_detail_fields(const FA18MapDetailFieldsInput *input,
                                  FA18MapDetailFieldsResult *result) {
     if (!input || !result) return -1;
@@ -59,24 +81,9 @@ int fa18_apply_map_detail_fields(const FA18MapDetailFieldsInput *input,
     if (input->force_visible) {
         result->visible = 1;
     } else if (input->visibility_gate) {
-        int16_t index = (int16_t)asr_long_8(input->detail_metric);
-        if (index > 0x11) index = 0x11;
-        uint16_t lookup;
-        if(input->resolve_visibility_limit) {
-            if(input->resolve_visibility_limit(input->visibility_context,index,&lookup)) return -1;
-        } else {
-            if(index<0) return -1;
-            lookup=map_detail_limit_lookup[index];
-        }
-        int32_t limit = lookup;
-        if (!input->zoom_endpoint) {
-            const uint16_t divisor = input->zoom_scale < 2 ? 2u :
-                (uint16_t)input->zoom_scale;
-            const uint32_t product = UINT32_C(0x8000) / divisor *
-                                     (uint32_t)(uint16_t)limit;
-            limit = asr_long_8((int32_t)product);
-        }
-        limit = swap_words(limit);
+        int32_t limit;
+        if(input->prepared_limit)limit=*input->prepared_limit;
+        else if(fa18_map_detail_visibility_limit(input,&limit))return -1;
         result->visibility_limit_written = 1;
         result->visibility_limit_register = (uint32_t)limit;
         /* C2AECA branches with X still in D7; C2AF40 tests its low word.

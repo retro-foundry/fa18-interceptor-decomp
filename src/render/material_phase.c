@@ -91,6 +91,22 @@ static int offset_of(uint8_t *pixels,unsigned count,unsigned *offset) {
     if(at>=phase.bytes || count>phase.bytes-at)return 0;
     *offset=(unsigned)at;return 1;
 }
+/* A map span only ORs bit one. Background pixels that already carry
+ * that bit are part of the final coverage before any map packet arrives.
+ * Whole water rows can therefore reject redundant polygon raster work. */
+static void cover_background_bit(unsigned at,unsigned count) {
+    const unsigned end=at+count;
+    unsigned first=row_of_64[at>>6];
+    const unsigned last=row_of_64[(end-1u)>>6];
+    const unsigned x=at-320u*first,tail=end-320u*last;
+    if(first==last) {
+        native_material_map_row(first,x,tail);
+        return;
+    }
+    if(x) {native_material_map_row(first,x,320);++first;}
+    native_material_map_full_rows(first,last+(tail==320u));
+    if(tail<320u)native_material_map_row(last,0,tail);
+}
 int native_material_background(uint8_t *pixels,unsigned count,unsigned colour) {
     unsigned at;
     if(!native_material_owner)return 0;
@@ -103,7 +119,9 @@ int native_material_background(uint8_t *pixels,unsigned count,unsigned colour) {
         if(phase.bg_count==400) {native_material_finish();return 0;}
         phase.bg[phase.bg_count++]=(Background){(uint16_t)(at+count),(uint8_t)colour};
     }
-    phase.bg_end=at+count;return 1;
+    phase.bg_end=at+count;
+    if(colour&2u)cover_background_bit(at,count);
+    return 1;
 }
 /* Pixel zero is the most significant bit of the first long. Keep complete
  * spans in native aligned words; complex rows are frequently covered again
@@ -419,6 +437,24 @@ static inline __attribute__((always_inline)) void background_until(Pending *p,un
         }
     }
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+/* Three disjoint polygons may force a row into its bitset representation,
+ * then subsequent overlaps can make it one continuous interval again.
+ * Recover that interval once, at publication, so full rows join bulk runs. */
+static void compact_material_rows(void) {
+    for(unsigned y=0;y<phase.height;++y) {
+        if(!(phase.rows[y]&ROW_MASK))continue;
+        const uint32_t *bits=phase.bits[y];
+        unsigned first=0,last=9;
+        while(first<10 && !bits[first])++first;
+        if(first==10) {phase.rows[y]=0;continue;}
+        while(last>first && !bits[last])--last;
+        const unsigned lo=32u*first+(unsigned)__builtin_clz(bits[first]);
+        const unsigned hi=32u*(last+1u)-(unsigned)__builtin_ctz(bits[last]);
+        if(mask_contains(bits,lo,hi))phase.rows[y]=pack_row(lo,hi);
+    }
+}
+#endif
 static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
     const uint32_t row=phase.rows[y];
     return !row?0:row==ROW_FULL?2:4;
@@ -481,7 +517,35 @@ static void publish_mask_run(Pending *p,const uint32_t *bits,unsigned row,unsign
         const uint8_t value=(uint8_t)(colour|coverage_bit(bits,x));
         material[x]=value;if(display)display[x]=value;
     }
-    const unsigned count=(last-x)>>3;
+    unsigned count=(last-x)>>3;
+#if defined(FA18_AMIGA_RTG060)
+    /* A retained complex mask often contains long pure words between its
+     * disjoint edges. Bulk-fill those uniform spans and reserve the byte
+     * expansion table for words with genuinely mixed coverage. */
+    if(count && (x&31u)) {
+        unsigned leading=(32u-(x&31u))/8u;
+        if(leading>count)leading=count;
+        expand_map_bytes(material+x,display?display+x:NULL,(const uint8_t *)bits+(x>>3),leading,colour);
+        x+=8u*leading;count-=leading;
+    }
+    while(count>=4) {
+        const unsigned word=x>>5;
+        const uint32_t coverage=bits[word];
+        const int pure=coverage==0 || coverage==UINT32_MAX;
+        unsigned run=1;
+        while(4u*(run+1u)<=count) {
+            const uint32_t next=bits[word+run];
+            if(pure?next!=coverage:next==0 || next==UINT32_MAX)break;
+            ++run;
+        }
+        if(pure) {
+            const unsigned ink=colour|(coverage?2u:0u);
+            if(display)fill_both(material+x,display+x,32u*run,ink);
+            else memset(material+x,(int)ink,32u*run);
+        } else expand_map_bytes(material+x,display?display+x:NULL,(const uint8_t *)bits+(x>>3),4u*run,colour);
+        x+=32u*run;count-=4u*run;
+    }
+#endif
     if(count) {
         expand_map_bytes(material+x,display?display+x:NULL,(const uint8_t *)bits+(x>>3),count,colour);
         x+=count*8;
@@ -510,6 +574,9 @@ static void finish(uint8_t *display) {
     /* A declined background emission synchronizes only its already painted
      * prefix; the caller then executes its original eager span. */
     if(phase.bg_end!=phase.bytes) {background_until(&p,phase.bg_end,0);flush(&p);return;}
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    compact_material_rows();
+#endif
     for(unsigned y=0;y<phase.height;) {
         unsigned kind=row_class(y);
         if(kind!=4) {

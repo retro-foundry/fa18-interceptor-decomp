@@ -12,6 +12,10 @@
 #include "game/game_vars.h"
 #include "render/raster.h"
 #include "render/canvas.h"
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+#include "render/widescreen.h"
+#include "platform/cooperative.h"
+#endif
 #include "game/game_image.h"
 #include "game/stream.h"
 
@@ -110,23 +114,28 @@ void draw_line_to_row(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t la
     draw_line_to_row_result(x0,y0,x1,y1,last_row);
 }
 
+static LineDrawResult canvas_line_result(int16_t x0,int16_t y0,int16_t x1,int16_t y1,
+    int16_t last_row,int *drawn) {
+    LineSetup line;
+    const int covered=native_canvas_line(x0,y0,x1,y1);
+    if(drawn)*drawn=covered;
+    /* Screen-only world callers discard the line return. The clipped
+     * segment owner retains its original canonical return instead. */
+    if(x0<0 || x0>=320 || x1<0 || x1>=320 || y0<0 || y0>179 || y1<0 || y1>179)
+        return (LineDrawResult){0};
+    if(!setup_line(x0,y0,x1,y1,last_row,1,0,&line))
+        return (uint16_t)y1<(uint16_t)y0?(LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx}:
+            (LineDrawResult){0};
+    return (LineDrawResult){.kind=LINE_DRAW_SIZE,.size=line.size,.step_both=line.step_both};
+}
+
 LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row) {
     LineSetup line;
     const PlaneTable *planes;
     int bit;
 
     native_game_image.poly_plane_bits = native_game_image.current_colour;
-    if(native_canvas_current()) {
-        native_canvas_line(x0,y0,x1,y1);
-        /* Screen-only world callers discard the line return. The clipped
-         * segment owner below retains its original canonical return instead. */
-        if(x0<0 || x0>=320 || x1<0 || x1>=320 || y0<0 || y0>179 || y1<0 || y1>179)
-            return (LineDrawResult){0};
-        if(!setup_line(x0,y0,x1,y1,last_row,1,0,&line))
-            return (uint16_t)y1<(uint16_t)y0?(LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx}:
-                (LineDrawResult){0};
-        return (LineDrawResult){.kind=LINE_DRAW_SIZE,.size=line.size,.step_both=line.step_both};
-    }
+    if(native_canvas_current())return canvas_line_result(x0,y0,x1,y1,last_row,NULL);
     if (!setup_line(x0, y0, x1, y1, last_row, 1, 0, &line)) {
         if((uint16_t)y1<(uint16_t)y0)
             return (LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx};
@@ -217,6 +226,48 @@ int draw_clipped_segment(void) {
     return draw_clipped_segment_result().drawn;
 }
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+static inline int inside_segment_endpoint(const Point3 *p) {
+    const int z=p->z,x=p->x,y=p->y;
+    return z>0 && x>-z && x<z && y>-z && y<z;
+}
+static inline uint32_t project_inside_endpoint(const Point3 *p) {
+    int32_t x,y;
+    const int16_t depth=p->z;
+    /* A strictly interior endpoint has a word-sized quotient and neither
+     * source clamping nor a plane crossing. Share its four projected bytes
+     * between the original segment and the indexed canvas. */
+    __asm__ volatile(
+        "move.w (%[point]),%[x]\n\tmove.w 2(%[point]),%[y]\n\t"
+        "muls.w #160,%[x]\n\tmuls.w #90,%[y]\n\t"
+        "divs.w %[depth],%[x]\n\tdivs.w %[depth],%[y]\n\t"
+        "neg.w %[x]\n\taddi.w #159,%[x]\n\tneg.w %[y]\n\taddi.w #89,%[y]\n\t"
+        "swap %[x]\n\tmove.w %[y],%[x]"
+        : [x] "=&d"(x),[y] "=&d"(y)
+        : [point] "a"(p),[depth] "d"(depth) : "cc","memory");
+    return (uint32_t)x;
+}
+static int draw_inside_segment(NativeWidescreen *canvas,SegmentDrawResult *result) {
+    const NativeChunky *chunky=native_chunky_current();
+    Point3 *first=(Point3 *)&native_game_image.segment_points;
+    Point3 *second=(Point3 *)&native_game_image.segment_points.x1;
+    if(!chunky || !chunky->live || !chunky->presented || chunky->canvas!=canvas ||
+       canvas->width!=320 || canvas->atmosphere.active || !native_cooperative_nonrendering() ||
+       !inside_segment_endpoint(first) || !inside_segment_endpoint(second))return 0;
+    const uint32_t a=project_inside_endpoint(first),b=project_inside_endpoint(second);
+    uint8_t *vertices=(uint8_t *)native_game_image.poly_vertex_words;
+    native_storage_store32(vertices,a);
+    native_storage_store32(vertices+4,b);
+    const Point3 saved=*first;
+    *first=*second;*second=saved;
+    const int16_t x0=(int16_t)(a>>16),y0=(int16_t)a,x1=(int16_t)(b>>16),y1=(int16_t)b;
+    native_game_image.poly_plane_bits=native_game_image.current_colour;
+    *result=(SegmentDrawResult){.kind=SEGMENT_DRAW_SCREEN_Y,.y=y1};
+    result->line=canvas_line_result(x0,y0,x1,y1,native_game_image.line_last_row,&result->drawn);
+    if(result->line.kind!=LINE_DRAW_NONE)result->kind=SEGMENT_DRAW_LINE;
+    return 1;
+}
+#endif
 SegmentDrawResult draw_clipped_segment_result(void) {
     if(native_model_clip_current()) {
         const Point3 saved[2]={*(Point3 *)&native_game_image.segment_points,*(Point3 *)&native_game_image.segment_points.x1};
@@ -230,6 +281,10 @@ SegmentDrawResult draw_clipped_segment_result(void) {
     }
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+        SegmentDrawResult inside;
+        if(draw_inside_segment(canvas,&inside))return inside;
+#endif
         int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*i)));
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
@@ -285,3 +340,18 @@ SegmentDrawResult draw_clipped_segment_result(void) {
     result.drawn=1;
     return result;
 }
+
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The target checker uses vbcc while the renderer uses GCC. Transfer
+ * the result as ordinary words across that compiler ABI boundary. */
+void native_segment_result_words(uint32_t words[7]) {
+    const SegmentDrawResult result=draw_clipped_segment_result();
+    words[0]=(uint32_t)result.drawn;
+    words[1]=(uint32_t)result.kind;
+    words[2]=(uint32_t)(int32_t)result.y;
+    words[3]=(uint32_t)result.line.kind;
+    words[4]=result.line.size;
+    words[5]=(uint32_t)(int32_t)result.line.x_delta;
+    words[6]=(uint32_t)(int32_t)result.line.step_both;
+}
+#endif

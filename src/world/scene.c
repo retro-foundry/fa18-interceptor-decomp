@@ -164,7 +164,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         FA18MapPacketDepthStageResult depth=prepare_map_packet_depth();
         const int shared=draw->terrain_only || draw->canvas;
         const MapPacketHooks hooks={.context=shared?(void *)draw:(void *)game,
-            .draw_polygon=shared?terrain_polygon:polygon};
+            .draw_polygon=shared?terrain_polygon:polygon,.stable_view=draw->canvas && !native_exact_raster};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
             native_game_image.current_colour = 6;

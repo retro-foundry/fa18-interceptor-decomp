@@ -37,5 +37,12 @@ int fa18_transform_map_packet_pairs(const FA18MapPacketTransform *transform,
                                     size_t output_count,
                                     uint16_t *transformed_count,
                                     FA18MapPacketTransformRegisters *registers);
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The checked live stage has the original big-endian pair bytes and no
+ * observer of the intermediate transform register. Zero retains decoding
+ * through the ordinary independent pair workspace for overlapping ranges. */
+int fa18_transform_map_packet_stream(const FA18MapPacketTransform *transform,
+    const uint8_t *stream,FA18MapPacketProjectionRecord *output,unsigned count);
+#endif
 
 #endif

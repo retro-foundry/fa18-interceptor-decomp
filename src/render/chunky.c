@@ -529,6 +529,42 @@ int native_chunky_hud_glyph8_colour(const uint8_t *glyph,unsigned character,cons
 }
 
 #if defined(FA18_AMIGA_RTG060)
+enum { HUD_TEXT_RUNS=64,HUD_TEXT_RUN_PIXELS=120 };
+typedef struct {
+    const uint8_t *address;
+    uint32_t pattern;
+    uint8_t final_row,character;
+} HudTextRunGlyph;
+typedef struct {
+    const NativeChunky *owner;
+    const GameWord *layout;
+    uint32_t key,rows,layout_words[3];
+    int16_t column,x_origin;
+    uint16_t count,extent;
+    uint8_t valid,parity,ink,visible;
+    HudTextRunGlyph glyphs[3];
+    uint16_t positions[HUD_TEXT_RUN_PIXELS];
+} HudTextRun;
+static HudTextRun hud_text_runs[HUD_TEXT_RUNS];
+
+/* The moving HUD tapes repeatedly show the same three digits at the same
+ * positions. Retain their combined covered offsets only while the live
+ * layout, glyph bytes, clipping, colour and page owner all still agree. */
+static int hud_text_run_matches(const HudTextRun *run,const GameWord *layout,uint32_t key,
+    uint32_t rows,int16_t column,int16_t origin,unsigned parity) {
+    if(!run->valid || run->owner!=active || run->layout!=layout || run->key!=key ||
+       run->rows!=rows || run->column!=column || run->x_origin!=origin || run->parity!=parity ||
+       run->extent>active->fresh_material_bytes ||
+       !native_m68k_equal_longs(run->layout_words,layout,3))return 0;
+    for(unsigned i=0;i<run->visible;++i) {
+        const HudTextRunGlyph *ref=&run->glyphs[i];
+        const uint8_t *glyph=(const uint8_t *)native_game_image.small_glyphs+
+            (int32_t)native_game_image.small_glyphs[ref->character];
+        if(glyph!=ref->address || source_overlaps_image(glyph,5) ||
+           load_four(glyph)!=ref->pattern || glyph[4]!=ref->final_row)return 0;
+    }
+    return 1;
+}
 int native_chunky_hud_text(const GameWord *layout,const uint8_t *chars,int count,
     int16_t column,int16_t x_origin,uint32_t rows,uint8_t colour) {
     if(!active || !active->hud_plane_table ||
@@ -539,6 +575,22 @@ int native_chunky_hud_text(const GameWord *layout,const uint8_t *chars,int count
     if((array>=owner?array-owner<sizeof *active:owner-array<(unsigned)count*4u) ||
        (string>=owner?string-owner<sizeof *active:owner-string<(unsigned)count))return 0;
     const PlaneTable *table=(const PlaneTable *)active->hud_plane_table;
+    const unsigned parity=(uintptr_t)table->plane[0]&1u;
+    HudTextRun *run=NULL;uint32_t key=0;
+    if(count==3) {
+        key=(uint32_t)chars[0]<<24|(uint32_t)chars[1]<<16|(uint32_t)chars[2]<<8|colour;
+        uint32_t hash=key^rows^(uint32_t)array^((uint32_t)(uint16_t)column<<16)^(uint16_t)x_origin;
+        hash^=hash>>16;hash^=hash>>8;
+        run=&hud_text_runs[hash&(HUD_TEXT_RUNS-1u)];
+        if(hud_text_run_matches(run,layout,key,rows,column,x_origin,parity)) {
+            if(!active->semantic_only) {
+                const unsigned page=active->hud_page;
+                hud_write_pixels(active->materials[page],active->pages[page],run->positions,run->count,run->ink);
+                active->writes+=4u*run->count;
+            }
+            return 1;
+        }
+    }
     struct {uint16_t start;uint8_t character,colour;const uint8_t *glyph;} cells[6];
     unsigned visible=0;
     const int16_t across=(int16_t)(column*2);
@@ -566,6 +618,29 @@ int native_chunky_hud_text(const GameWord *layout,const uint8_t *chars,int count
     const unsigned page=active->hud_page;
     uint8_t *material=active->materials[page],*pixels=active->pages[page];
     unsigned written=0;
+    if(run) {
+        const uint8_t ink=visible?cells[0].colour:colour&15u;
+        unsigned compatible=1;
+        for(unsigned i=0;i<visible;++i)if(cells[i].colour!=ink)compatible=0;
+        if(compatible) {
+            run->valid=0;run->owner=active;run->layout=layout;run->key=key;run->rows=rows;
+            run->column=column;run->x_origin=x_origin;run->parity=(uint8_t)parity;
+            run->ink=ink;run->visible=(uint8_t)visible;run->extent=0;
+            memcpy(run->layout_words,layout,sizeof run->layout_words);
+            for(unsigned i=0;i<visible;++i) {
+                NativeHudGlyph *glyph=cached_hud_glyph(cells[i].glyph,cells[i].character);
+                run->glyphs[i]=(HudTextRunGlyph){cells[i].glyph,glyph->pattern,glyph->final_row,cells[i].character};
+                const unsigned extent=cells[i].start+4u*320u+8u;
+                if(extent>run->extent)run->extent=(uint16_t)extent;
+                for(unsigned k=0;k<glyph->count;++k)
+                    run->positions[written++]=(uint16_t)(cells[i].start+glyph->positions[k]);
+            }
+            run->count=(uint16_t)written;run->valid=1;
+            hud_write_pixels(material,pixels,run->positions,written,ink);
+            active->writes+=4u*written;
+            return 1;
+        }
+    }
     for(unsigned i=0;i<visible;++i) {
         NativeHudGlyph *glyph=cached_hud_glyph(cells[i].glyph,cells[i].character);
         hud_write_pixels(material+cells[i].start,pixels+cells[i].start,
@@ -737,6 +812,53 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
     }
     active->writes+=writes;changed_by(active,page,changes);return 1;
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+static unsigned fill_panel_rectangle(uint8_t *material,uint8_t *display,unsigned words,
+    unsigned rows,uint32_t ink) {
+    const unsigned groups=words-1,skip=320u-16u*words;
+    unsigned remaining,row_count=rows-1,original,after,changed=0;
+    /* The panned cockpit side fills preserve source high nibbles. Keep
+     * each small row in the CPU loop and publish only changed longs. */
+    __asm__ volatile(
+        "1: move.l %[groups],%[remaining]\n2:\n\t.rept 4\n\t"
+        "move.l (%[material])+,%[original]\n\tmove.l %[original],%[after]\n\t"
+        "andi.l #0xf0f0f0f0,%[after]\n\tor.l %[ink],%[after]\n\t"
+        "cmp.l %[original],%[after]\n\tbeq.s 3f\n\tmove.l %[after],-4(%[material])\n3:\n\t"
+        "cmp.l (%[display])+,%[after]\n\tbeq.s 4f\n\t"
+        "move.l %[after],-4(%[display])\n\tmoveq #1,%[changed]\n4:\n\t"
+        ".endr\n\tdbra %[remaining],2b\n\t"
+        "adda.l %[skip],%[material]\n\tadda.l %[skip],%[display]\n\t"
+        "dbra %[rows],1b"
+        : [material] "+&a"(material),[display] "+&a"(display),[rows] "+&d"(row_count),
+          [remaining] "=&d"(remaining),[original] "=&d"(original),[after] "=&d"(after),
+          [changed] "+&d"(changed)
+        : [groups] "d"(groups),[skip] "a"(skip),[ink] "d"(ink) : "cc","memory");
+    return changed;
+}
+int native_panel_fill_check(void) {
+    uint8_t material[3204],display[3204],expected_material[3204],expected_display[3204];
+    uint32_t random=0x6b9be721u;
+    for(unsigned trial=0;trial<512;++trial) {
+        const unsigned words=1+trial%20u,rows=1+(trial/20u)%10u,offset=trial&3u;
+        const unsigned colour=trial&15u;
+        for(unsigned i=0;i<sizeof material;++i) {
+            random=random*1664525u+1013904223u;material[i]=(uint8_t)(random>>16);
+            random=random*1664525u+1013904223u;display[i]=trial&4u?(uint8_t)((material[i]&0xf0u)|colour):(uint8_t)(random>>16);
+        }
+        memcpy(expected_material,material,sizeof material);memcpy(expected_display,display,sizeof display);
+        unsigned changed=0;
+        for(unsigned y=0;y<rows;++y)for(unsigned x=0;x<words*16u;++x) {
+            const unsigned at=offset+320u*y+x;
+            const uint8_t value=(uint8_t)((material[at]&0xf0u)|colour);
+            changed|=display[at]!=value;
+            expected_material[at]=expected_display[at]=value;
+        }
+        if(fill_panel_rectangle(material+offset,display+offset,words,rows,native_canvas_byte_lanes(colour))!=changed ||
+           memcmp(material,expected_material,sizeof material) || memcmp(display,expected_display,sizeof display))return 0;
+    }
+    return 1;
+}
+#endif
 int native_chunky_panel_fill(uint8_t *const destinations[4],unsigned words,unsigned rows,uint8_t colour) {
     unsigned page,component,offset;
     if(!words || words>20 || !rows || rows>200 || !resolve(destinations[0],&page,&component,&offset) ||
@@ -746,6 +868,9 @@ int native_chunky_panel_fill(uint8_t *const destinations[4],unsigned words,unsig
     if(active->semantic_only)return 1;
     const uint32_t ink=0x01010101u*(colour&15u);
     unsigned changes=0;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+    changes=fill_panel_rectangle(active->materials[page]+8*offset,active->pages[page]+8*offset,words,rows,ink);
+#else
     for(unsigned y=0;y<rows;++y) {
         uint8_t *m=active->materials[page]+8*offset+320*y;
         uint8_t *p=active->pages[page]+8*offset+320*y;
@@ -754,6 +879,7 @@ int native_chunky_panel_fill(uint8_t *const destinations[4],unsigned words,unsig
             changes|=publish_four(m,p,material,after,load_four(p),after);
         }
     }
+#endif
     active->writes+=64*words*rows;changed_by(active,page,changes);return 1;
 }
 int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned enabled,uint8_t colour) {
