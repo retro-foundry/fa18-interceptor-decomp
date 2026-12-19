@@ -452,9 +452,10 @@ unclassified_record:
     if(!((((uint8_t)w.record->head) & (1u << 6)) != 0)) return w;
     working_byte(&w.speed,h,FC_SPEED_BYTE,(uint8_t)(native_game_image.context_aux)); w.speed=narrow_byte(w.speed,w.speed|native_game_image.post_input_event);
     if(!(uint8_t)w.speed) {
-        value=w.record->maneuver_timer;const int32_t delta=native_simulation_delta((uint8_t *)(w.record)+76,-1);
-        w.record->maneuver_timer = (uint16_t)(value+delta);
-        if((int32_t)(int16_t)value+delta<=0) goto clear_record;
+        value=w.record->maneuver_timer;
+        const int32_t remaining=(int32_t)(int16_t)value+native_simulation_delta((uint8_t *)(w.record)+76,-1);
+        w.record->maneuver_timer=(uint16_t)remaining;
+        if(remaining<=0) goto clear_record;
     }
     working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(w.record->head)); w.speed=narrow_word(w.speed,w.speed&0x400);
     if(!(uint16_t)w.speed) { working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(w.record->maneuver_timer)); if((int16_t)w.speed>=50) goto accelerate_heading;

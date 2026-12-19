@@ -53,7 +53,13 @@ typedef struct {
     unsigned valid,count,visible,local_count,shift,attached;
     int16_t origin[3];
     uint8_t matrices[36],input[RECORD_TRANSFORM_POINTS*6];
-    uint8_t local[58*6],shown[RECORD_TRANSFORM_POINTS*6];
+#if defined(FA18_AMIGA_RTG060)
+    /* Retain the complete local rotation independently of camera motion. */
+    uint8_t local[RECORD_TRANSFORM_POINTS*6];
+#else
+    uint8_t local[58*6];
+#endif
+    uint8_t shown[RECORD_TRANSFORM_POINTS*6];
 } RecordTransformCache;
 static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
 static int record_transform_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
@@ -107,11 +113,21 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
        record_transform_overlap(local,local_bytes,frame_bytes,0x96) ||
        record_transform_overlap(shown,shown_bytes,frame_bytes,0x96))return 0;
     RecordTransformCache *entry=&record_transforms[offset>>9];
+#if defined(FA18_AMIGA_RTG060)
+    const int same_local=entry->valid && entry->count==count && entry->visible==(unsigned)visible &&
+        entry->local_count==local_count && record_transform_equal(entry->matrices,bound,9) &&
+        record_transform_equal(entry->input,source,3u*count);
+    const int reuse_local=same_local && !entry->attached && !attached;
+    if(same_local && entry->shift==(unsigned)(uint16_t)shift && entry->attached==attached &&
+       entry->origin[0]==origin[0] && entry->origin[1]==origin[1] && entry->origin[2]==origin[2] &&
+       record_transform_equal(entry->matrices+18,view,9)) {
+#else
     if(entry->valid && entry->count==count && entry->visible==(unsigned)visible &&
        entry->local_count==local_count && entry->shift==(unsigned)(uint16_t)shift && entry->attached==attached &&
        entry->origin[0]==origin[0] && entry->origin[1]==origin[1] && entry->origin[2]==origin[2] &&
        record_transform_equal(entry->matrices,bound,9) && record_transform_equal(entry->matrices+18,view,9) &&
        record_transform_equal(entry->input,source,3u*count)) {
+#endif
         /* The range checks above prove these destinations independent.
          * Copy the two retained prefixes in bulk, preserving their suffixes. */
         record_transform_copy(local,entry->local,3u*local_count);
@@ -121,22 +137,37 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     entry->valid=0;entry->count=count;entry->visible=(unsigned)visible;entry->local_count=local_count;
     entry->shift=(unsigned)(uint16_t)shift;entry->attached=attached;
     for(unsigned k=0;k<3;++k)entry->origin[k]=origin[k];
+#if defined(FA18_AMIGA_RTG060)
+    if(!same_local) {
+        record_transform_copy(entry->matrices,bound,9);
+        record_transform_copy(entry->input,source,3u*count);
+    }
+    record_transform_copy(entry->matrices+18,view,9);
+#else
     record_transform_copy(entry->matrices,bound,9);record_transform_copy(entry->matrices+18,view,9);
     record_transform_copy(entry->input,source,3u*count);
+#endif
 #if defined(FA18_AMIGA) && defined(__m68k__)
     if(!attached) {
         /* A cache miss has the same independent ranges as a hit. The
          * remaining local rotations and visible projections can therefore
          * use two complete 68k walks, including the original extra local
          * point and the 58-point record cache limit. */
-        Point3 rotated[RECORD_TRANSFORM_POINTS];
         const int16_t zero[3]={0,0,0};
         const unsigned rotated_count=local_count>(unsigned)visible?local_count:(unsigned)visible;
+#if defined(FA18_AMIGA_RTG060)
+        if(!reuse_local)native_transform_xyz_points((const Point3 *)source,rotated_count,0,zero,
+            (const Matrix3 *)bound,(GameWord *)entry->local);
+        if(visible)native_transform_xyz_points((const Point3 *)entry->local,(unsigned)visible,
+            (unsigned)shift&63u,origin,(const Matrix3 *)view,(GameWord *)entry->shown);
+#else
+        Point3 rotated[RECORD_TRANSFORM_POINTS];
         native_transform_xyz_points((const Point3 *)source,rotated_count,0,zero,
             (const Matrix3 *)bound,(GameWord *)rotated);
         record_transform_copy(entry->local,(const uint8_t *)rotated,3u*local_count);
         if(visible)native_transform_xyz_points(rotated,(unsigned)visible,(unsigned)shift&63u,origin,
             (const Matrix3 *)view,(GameWord *)entry->shown);
+#endif
         record_transform_copy(local,entry->local,3u*local_count);
         record_transform_copy(shown,entry->shown,3u*(unsigned)visible);
         entry->valid=1;return 1;
@@ -145,6 +176,69 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     *prepared=entry;
     return 0;
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+int native_record_local_rotation_check(void) {
+    uint32_t random=0x2aa53e91u;
+    uint8_t frame_bytes[0x96]={0};
+    uint8_t *frame=frame_bytes+sizeof frame_bytes;
+    ControlRecord *record=&native_game_image.control[15];
+    Point3 *source=native_game_image.clip_input.vertex;
+    uint8_t *local=(uint8_t *)&record->points[1],*shown=native_game_image.view_vertex_bytes+6;
+    record_transforms[15].valid=0;
+    for(unsigned trial=0;trial<64;++trial) {
+        static const unsigned visible_counts[]={0,1,5,57,96};
+        const unsigned visible=visible_counts[trial%5u],extra=1u+trial%3u,count=visible+extra;
+        const unsigned local_count=count<57?count:57;
+        Matrix3 bound,view;
+        for(unsigned i=0;i<count;++i) {
+            random=random*1664525u+1013904223u;source[i].x=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;source[i].y=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;source[i].z=(int16_t)(random>>16);
+        }
+        for(unsigned row=0;row<3;++row)for(unsigned col=0;col<3;++col) {
+            random=random*1664525u+1013904223u;bound.m[row][col]=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;view.m[row][col]=(int16_t)(random>>16);
+        }
+        int16_t origin[3]={0x2345,-0x3800,0x4100};
+        unsigned shift=trial&63u;
+        for(unsigned pass=0;pass<4;++pass) {
+            if(pass==1) {
+                origin[0]=(int16_t)(origin[0]+111);
+                view.m[1][2]^=3;shift=(shift+5u)&63u;
+            }
+            if(pass==3) {bound.m[0][0]^=7;source[count-1].x^=11;}
+            memset(local,0x35,57*6);memset(shown,0x69,RECORD_TRANSFORM_POINTS*6);
+            RecordTransformCache *prepared=NULL;
+            if(!record_transform_begin((const uint8_t *)source,shown,local,record,frame,1,(int)visible,
+                (int)extra,(int)shift,origin,(const uint8_t *)&bound,(const uint8_t *)&view,frame,&prepared))return 0;
+            const unsigned rotated=local_count>visible?local_count:visible;
+            for(unsigned i=0;i<rotated;++i) {
+                const int16_t original[3]={source[i].x,source[i].y,source[i].z};
+                int16_t point[3];
+                for(unsigned row=0;row<3;++row) {
+                    uint32_t sum=0;
+                    for(unsigned k=0;k<3;++k)sum+=(uint32_t)((int32_t)original[k]*bound.m[row][k]);
+                    point[row]=(int16_t)((int32_t)sum>>8);
+                    if(i<local_count && (int16_t)native_storage_load16(local+6*i+2*row)!=point[row])return 0;
+                }
+                if(i<visible) {
+                    for(unsigned k=0;k<3;++k)point[k]=(int16_t)(origin[k]+
+                        (shift>=16?(point[k]<0?-1:0):point[k]>>shift));
+                    for(unsigned row=0;row<3;++row) {
+                        uint32_t sum=0;
+                        for(unsigned k=0;k<3;++k)sum+=(uint32_t)((int32_t)point[k]*view.m[row][k]);
+                        if((int16_t)native_storage_load16(shown+6*i+2*row)!=(int16_t)((int32_t)sum>>8))return 0;
+                    }
+                }
+            }
+            for(unsigned at=local_count*6;at<57*6;++at)if(local[at]!=0x35)return 0;
+            for(unsigned at=visible*6;at<RECORD_TRANSFORM_POINTS*6;++at)if(shown[at]!=0x69)return 0;
+        }
+    }
+    record_transforms[15].valid=0;
+    return 1;
+}
+#endif
 static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
     if(!entry)return;
     record_transform_copy(entry->local,(const uint8_t *)record+0xaa,3u*entry->local_count);

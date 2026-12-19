@@ -40,6 +40,12 @@ int prepare_polygon_to_row(int16_t last);
  * colour; otherwise its bit 0 applies to every plane once plane 0 is
  * drawn). Then clear the mask. Priority stays on after a direct draw. */
 void draw_polygon(void);
+/* Canonical clipped vertices within the original 320x180 view. */
+#if defined(FA18_AMIGA_RTG060)
+void native_draw_clipped_polygon(void);
+#else
+#define native_draw_clipped_polygon draw_polygon
+#endif
 
 /* The mark polygon at MARK_POLYGON scaled into POLY_VERTICES (x * 24/256
  * + 193, y * 31/256 + 162, moved by the view origin): 0 when it is empty

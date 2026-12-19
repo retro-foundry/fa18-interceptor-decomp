@@ -17,6 +17,7 @@
 #include "platform/file_io.h"
 #include "platform/runtime_memory.h"
 #include "render/chunky.h"
+#include "render/render_polygon.h"
 #include "render/widescreen.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
@@ -106,6 +107,51 @@ static void check_panned_mark(NativeFrontend *g,NativeChunky *o) {
     printf("Retained cockpit mark: %u signed-pan empty and filled cases passed\n",cases);
 }
 #if defined(FA18_AMIGA_RTG060)
+static void check_semantic_polygon(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference && o->disjoint_components && o->live);
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.render_buffers_b[4]=g->storage.buffers+0x20000u;
+    native_game_image.redraw_state_word=native_game_image.redraw_state_long=0;
+    uint32_t random=0x6f42a9b7u;
+    ++o->semantic_only;
+    o->presented=1;
+    for(unsigned trial=0;trial<48;++trial) {
+        const unsigned count=3+trial%10;
+        native_game_image.poly_vertex_words[0]=(uint16_t)count;
+        native_game_image.line_last_row=(uint16_t)(20+(trial*29u)%160u);
+        native_game_image.current_colour=(uint16_t)(trial&15u);
+        native_game_image.line_style=((trial&15u)<<16)|((trial&1u)?0xffffu:trial&15u);
+        native_game_image.poly_complement=((trial&15u)<<16)|(trial%3u==0);
+        native_game_image.keep_line_style=trial&1u;
+        for(unsigned i=0;i<count;++i) {
+            random=random*1664525u+1013904223u;
+            unsigned x=(random>>16)%320u;
+            random=random*1664525u+1013904223u;
+            unsigned y=(random>>16)%180u;
+            switch(trial&7u) {
+            case 0:x=32;y=20;break;
+            case 1:x=160;break;
+            case 2:y=20;break;
+            case 3:x=8+(i&1u);y=10+i%3u;break;
+            case 4:y=179;break;
+            default:break;
+            }
+            native_game_image.poly_vertex_words[1+2*i]=(uint16_t)x;
+            native_game_image.poly_vertex_words[2+2*i]=(uint16_t)y;
+        }
+        mark_state_save(before,g,o);
+        draw_polygon();
+        mark_state_save(reference,g,o);
+        mark_state_restore(before,g,o);
+        native_draw_clipped_polygon();
+        mark_state_equal(reference,g,o);
+    }
+    --o->semantic_only;
+    free(reference);free(before);
+    puts("Canonical clipped polygon: 48 complete source-state and page comparisons passed");
+}
 static void check_target_box(NativeFrontend *g,NativeChunky *o) {
     uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
     NativeSimulationTime *before_time=malloc(sizeof *before_time),*reference_time=malloc(sizeof *reference_time);
@@ -493,6 +539,8 @@ static void indexed_check(const char *adf,const char *saves) {
     check_fresh_text_run(g,o);
     puts("Begin check_range_point");
     check_range_point(g,o);
+    puts("Begin check_semantic_polygon");
+    check_semantic_polygon(g,o);
 #endif
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);

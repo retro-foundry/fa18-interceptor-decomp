@@ -1,5 +1,71 @@
 # RTG performance checks
 
+## Complete-flight 68060 feedback and compact geometry, 2026-12-19
+
+The live RTG-060 canvas retains twice as many geometry preparations while
+leaving the unused clipped tuples and edge DDAs out of its private cache.
+Front-facing polygons project directly from their shifted inputs. The
+source clipper keeps its non-crossing stages and root count in registers
+and publishes the original uniform-stage tuples without touching their
+padding. Canonical suppressed polygons retain the source bounds and
+plane fields without entering the redundant raster preparation. Record
+models reuse their local rotation when the hull, bound and input are
+unchanged and the camera moves.
+
+The instrumented GCC countdown loop previously stored the correct
+missile maneuver timer but tested a different register when deciding
+whether to clear the record. A single signed remaining value now supplies
+both the stored word and the comparison. The unassisted 3,500-tick
+diagnostic retains the active missile and matches the complete reference
+state and indexed pages through the previously divergent event.
+
+Both full 4,660-PAL-tick unassisted training schedules now match their
+respective complete game states and indexed pages, including all 5,347
+physics steps and 956 equivalent relocated pointer words. This permits
+feedback from the late-flight terrain and missile workloads.
+
+The locally patched WinUAE executable has SHA-256
+`7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`.
+The test uses the 320x200 indexed display, 50 MHz 68060, cycle-exact CPU
+and memory, disabled JIT, 16 MiB Fast RAM and 2 MiB Chip RAM, with exact
+Paula emulation and muted host output.
+
+| Build | Fresh world images/s | Slowest second | Longest fresh-image gap |
+| --- | ---: | ---: | ---: |
+| Previous qualified feedback | 46.82 | 24 | 57.982 ms |
+| New unprofiled core | 44.04 | 22 | 62.804 ms |
+| Full-route drawn-step feedback | 48.02 | 24 | 60.700 ms |
+| Full-route combined feedback | **48.09** | **25** | **56.413 ms** |
+
+The selected combined feedback transfers 4,298 fresh images, completes
+every simulation step and retains the final indexed bitmap and
+missile-impact record. The all-draw fixed workload takes 86.971 seconds
+with a 16.223 ms mean and 34.627 ms maximum drawn step. The interval-eight
+workload takes 51.277 seconds with an 8.583 ms mean intermediate step and
+32.399 ms maximum. Both preserve the full reference game state and
+indexed pages.
+
+The new target checks pass 1,024 uniform source-state and padding
+comparisons, 256 retained local-rotation/invalidation comparisons, and
+48 complete canonical polygon state and indexed-page comparisons. The
+earlier 8,098 clipping streams, projection/classification checks, HUD,
+RTG video, voice and division checks also pass. All five Amiga targets
+cross-compile. The five relevant Win32 CTest checks, their cleanup
+fixture and all nine profile-tool unit tests pass.
+
+Selected feedback SHA-256
+`ca874c5dae0885ac030c48ccc69cab776e273291edaea09defa98ab1942ca18d`.
+Selected RTG-060 executable SHA-256
+`dd5ed8bb81c4dc4bd2c190fe4d55edb33b5c01beb662a8bbf05d1d342f8eec25`.
+
+The 8 MiB Fast RAM run reaches 48.07 fresh images/s, 25 in its slowest
+second and a 56.175 ms maximum gap. The final indexed bitmap and impact
+record match, with all 5,347 simulation steps complete, 670,416 Fast bytes
+remaining and zero allocation violations.
+
+The sustained 60-fresh-image target and approximately 1 ms typical HUD
+target remain open.
+
 ## Streamed 68060 clipping and cockpit updates, 2026-12-19
 
 The RTG-060 core uses register-resident assembly for bounded four-plane

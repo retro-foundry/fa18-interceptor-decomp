@@ -43,6 +43,16 @@ static inline void canvas_unpack_points(NativeCanvasPoint *output,const Point3 *
     unsigned remaining=count-1;int32_t coordinate;
     /* The source tuple has three signed words. The destination has three
      * signed longs. A word shift retains exactly the original low 16 bits. */
+#if defined(FA18_AMIGA_RTG060)
+    if(!shift) {
+        __asm__ volatile("1:\n\t.rept 3\n\tmove.w (%[in])+,%[value]\n\t"
+            "ext.l %[value]\n\tmove.l %[value],(%[out])+\n\t.endr\n\t"
+            "dbra %[remaining],1b"
+            : [in] "+&a"(input),[out] "+&a"(output),[remaining] "+&d"(remaining),[value] "=&d"(coordinate)
+            : : "cc","memory");
+        return;
+    }
+#endif
     __asm__ volatile("1:\n\t.rept 3\n\tmove.w (%[in])+,%[value]\n\t"
         "lsl.w %[shift],%[value]\n\text.l %[value]\n\tmove.l %[value],(%[out])+\n\t.endr\n\t"
         "dbra %[remaining],1b"
@@ -89,14 +99,25 @@ static inline void canvas_project_points(NativeCanvasScreen *output,const Native
  * Replaying only the written scratch prefixes preserves later source owners
  * (including reuse_projection), and leaves old suffix/intersection bytes alone. */
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-enum { CANVAS_GEOMETRY_SETS=256,CANVAS_GEOMETRY_ENTRIES=2*CANVAS_GEOMETRY_SETS,
+#if defined(FA18_AMIGA_RTG060)
+static int live_scene_canvas(const NativeWidescreen *w);
+/* The live canvas only consumes projected vertices and the retained row
+ * spans on a hit. Keep twice as many preparations in less Fast RAM. */
+enum { CANVAS_GEOMETRY_SETS=512 };
+#else
+enum { CANVAS_GEOMETRY_SETS=256 };
+#endif
+enum { CANVAS_GEOMETRY_ENTRIES=2*CANVAS_GEOMETRY_SETS,
        CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
 typedef struct {uint16_t offset,count;} CanvasGeometrySpan;
 typedef struct {
     unsigned valid,hash,count,height,subpixel,clipped_count,edge_count,first_y,last_y;
-    NativeCanvasPoint input[CANVAS_GEOMETRY_INPUT],clipped[CANVAS_GEOMETRY_OUTPUT];
+    NativeCanvasPoint input[CANVAS_GEOMETRY_INPUT];
     NativeCanvasScreen screen[CANVAS_GEOMETRY_OUTPUT];
+#if !defined(FA18_AMIGA_RTG060)
+    NativeCanvasPoint clipped[CANVAS_GEOMETRY_OUTPUT];
     NativeCanvasEdge edges[CANVAS_GEOMETRY_OUTPUT];
+#endif
     CanvasGeometrySpan rows[200];
 } CanvasGeometry;
 static CanvasGeometry geometry_cache[CANVAS_GEOMETRY_ENTRIES];
@@ -129,7 +150,11 @@ static int geometry_overlap(const void *a,size_t an,const void *b,size_t bn) {
 static int geometry_eligible(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
     if(geometry_busy || count>CANVAS_GEOMETRY_INPUT || w->width!=320 ||
        native_canvas_height(w)>200 || w->atmosphere.active ||
+#if defined(FA18_AMIGA_RTG060)
+       !live_scene_canvas(w))return 0;
+#else
        !native_cooperative_geometry_stable())return 0;
+#endif
     const size_t bytes=320u*native_canvas_height(w);
     /* Do not let an output write alter its owner or original source records.
      * The ordinary scanner continues to handle these unusual aliasing calls. */
@@ -579,10 +604,12 @@ static inline __attribute__((always_inline)) int geometry_spans(uint8_t *pixels,
 }
 static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geometry,int prepared_materials) {
     NativeCanvasScratch *s=&w->scratch;
-    geometry_copy(s->clipped,geometry->clipped,geometry->clipped_count*sizeof s->clipped[0]);
     geometry_copy(s->screen,geometry->screen,geometry->clipped_count*sizeof s->screen[0]);
+#if !defined(FA18_AMIGA_RTG060)
+    geometry_copy(s->clipped,geometry->clipped,geometry->clipped_count*sizeof s->clipped[0]);
     const int discarded=live_discarded_canvas(w);
     if(!discarded)geometry_copy(s->edges,geometry->edges,geometry->edge_count*sizeof s->edges[0]);
+#endif
     ++w->polygons;
     if(w->raster_suppressed) {
         /* Reuse projection and the initial edge DDAs, then advance exactly
@@ -591,7 +618,9 @@ static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geo
         native_material_sync();
         for(unsigned y=geometry->first_y;y<=geometry->last_y;++y) {
             if(!(y&15u)) native_cooperative_poll();
+#if !defined(FA18_AMIGA_RTG060)
             if(!discarded)general_intersections(s,geometry->edge_count,(int)y);
+#endif
             if(geometry->rows[y].count)return 1;
         }
         return 0;
@@ -696,11 +725,13 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         geometry->count=native_game_image.clip_input.count;geometry->height=height;geometry->subpixel=(unsigned)subpixel;
         geometry->clipped_count=clipped_count;
         geometry_copy(geometry->input,s->input,geometry->count*sizeof s->input[0]);
-        geometry_copy(geometry->clipped,s->clipped,clipped_count*sizeof s->clipped[0]);
         geometry_copy(geometry->screen,s->screen,clipped_count*sizeof s->screen[0]);
         geometry->first_y=(unsigned)first_y;geometry->last_y=(unsigned)last_y;
         geometry->edge_count=edge_count;
+#if !defined(FA18_AMIGA_RTG060)
+        geometry_copy(geometry->clipped,s->clipped,clipped_count*sizeof s->clipped[0]);
         geometry_copy(geometry->edges,s->edges,edge_count*sizeof s->edges[0]);
+#endif
         geometry->valid=1;
     }
     if(prepared_materials && !solid && subpixel && !cross &&
@@ -1048,12 +1079,25 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
             (int32_t)(sum[1]/count),(int32_t)(sum[2]/count));
     }
     unsigned size=0;
-    NativeCanvasPoint previous=s->input[count-1];
-    for(unsigned i=0;i<count;++i) {
-        const NativeCanvasPoint current=s->input[i];
-        if((previous.z>0)!=(current.z>0)) s->clipped[size++]=crossing(previous,current);
-        if(current.z>0) s->clipped[size++]=current;
-        previous=current;
+    const NativeCanvasPoint *projected=s->clipped;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+    if(live_scene_canvas(w)) {
+        /* The common entirely front-facing list needs no secondary tuple
+         * buffer. Test depth only; the straddling list keeps exact clipping. */
+        unsigned front=0;
+        while(front<count && s->input[front].z>0)++front;
+        if(front==count) {size=count;projected=s->input;}
+    }
+    if(!size)
+#endif
+    {
+        NativeCanvasPoint previous=s->input[count-1];
+        for(unsigned i=0;i<count;++i) {
+            const NativeCanvasPoint current=s->input[i];
+            if((previous.z>0)!=(current.z>0)) s->clipped[size++]=crossing(previous,current);
+            if(current.z>0) s->clipped[size++]=current;
+            previous=current;
+        }
     }
     if(size<3) {
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
@@ -1067,14 +1111,14 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
      * grass strips in water. Keep eight fractional bits through scan conversion;
      * model faces retain the source's integer/collapsed-face raster policy. */
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
-    canvas_project_points(s->screen,s->clipped,size,cx,cy,subpixel);
+    canvas_project_points(s->screen,projected,size,cx,cy,subpixel);
 #else
     const int scale=subpixel?256:1;
     for(unsigned i=0;i<size;++i) {
         /* Near clipping keeps each coordinate within its signed input word.
          * Even the 160*256 numerator fits int32_t, including depth one. */
-        s->screen[i].x=cx*scale-project_ratio(160*scale*s->clipped[i].x,s->clipped[i].z);
-        s->screen[i].y=cy*scale-project_ratio(90*scale*s->clipped[i].y,s->clipped[i].z);
+        s->screen[i].x=cx*scale-project_ratio(160*scale*projected[i].x,projected[i].z);
+        s->screen[i].y=cy*scale-project_ratio(90*scale*projected[i].y,projected[i].z);
     }
 #endif
     ++w->polygons;

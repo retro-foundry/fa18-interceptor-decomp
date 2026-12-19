@@ -395,6 +395,9 @@ int main(void) {
     if(!native_canvas_general_scan_check()) {puts("General material edge mismatch");return 20;}
     puts("General material edges: 1024 directed row sets and unchanged overflow fallbacks passed");
 #if defined(FA18_AMIGA_RTG060)
+    extern int native_record_local_rotation_check(void);
+    if(!native_record_local_rotation_check()) {puts("Local rotation reuse mismatch");return 20;}
+    puts("Local rotation: 256 exact cached, changed-camera and invalidation cases passed");
     extern int native_clip_compact_projection_check(void);
     if(!native_clip_compact_projection_check()) {puts("Compact reused projection mismatch");return 20;}
     extern int native_postflight_bcd_check(void);
@@ -405,6 +408,9 @@ int main(void) {
     extern int native_clip_uniform_check(void);
     if(!native_clip_uniform_check()) {puts("Unshifted clip classification mismatch");return 20;}
     puts("Unshifted clip classification: 4096 exact directed and wrapped cases passed");
+    extern int native_clip_uniform_publication_check(void);
+    if(!native_clip_uniform_publication_check()) {puts("Uniform clip state publication mismatch");return 20;}
+    puts("Uniform clip state publication: 1024 exact state/gap cases passed");
     puts("Compact reused projection: 4096 exact whole/fractional vertices passed");
 #endif
 #endif

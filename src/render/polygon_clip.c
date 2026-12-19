@@ -133,6 +133,56 @@ static ClipAccess clip_access(void) {
     native_storage_store16((p)+2,(uint16_t)(value).y); \
     native_storage_store16((p)+4,(uint16_t)(value).z); \
 } while(0)
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+/* A uniformly classified list publishes the same two tuples at each
+ * reached stage. Copy twelve bytes per stage while leaving its gap intact. */
+static void publish_uniform_states(ClipAccess *view,const ClipPoint *first,const ClipPoint *last,
+    unsigned reject,unsigned count) {
+    static const uint32_t starts[]={0x01000000u,0x01010000u,0x01010100u,0x01010101u,0x01010101u};
+    static const uint32_t passes[]={0,0xff000000u,0xffff0000u,0xffffff00u,0xffffffffu};
+    native_storage_store32(view->flags,starts[reject]);
+    native_storage_store32(view->flags+4,((uint8_t)count*0x01010101u)&passes[reject]);
+    unsigned reached=reject<4?reject+1:4;
+    uint8_t *states=view->states;
+    if(reached<3) {
+        for(unsigned stage=0;stage<reached;++stage) {
+            CLIP_STORE(states+16*stage,*last);
+            CLIP_STORE(states+16*stage+6,*first);
+        }
+        return;
+    }
+    --reached;
+    __asm__ volatile(
+        "movem.w (%[last]),%%d0-%%d2\n\tmovem.w (%[first]),%%d3-%%d5\n"
+        "1: movem.w %%d0-%%d5,(%[states])\n\tlea 16(%[states]),%[states]\n\tdbra %[n],1b"
+        : [states] "+&a"(states),[n] "+&d"(reached)
+        : [last] "a"(last),[first] "a"(first)
+        : "d0","d1","d2","d3","d4","d5","cc","memory");
+}
+int native_clip_uniform_publication_check(void) {
+    uint32_t random=0x59d2c42bu;
+    for(unsigned i=0;i<1024;++i) {
+        uint8_t states[64],expected[64],flags[8]={0},expected_flags[8]={0};
+        ClipPoint points[2];
+        for(unsigned k=0;k<2;++k) {
+            random=random*1664525u+1013904223u;points[k].x=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;points[k].y=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;points[k].z=(int16_t)(random>>16);
+        }
+        memset(states,(int)(random&255u),sizeof states);memcpy(expected,states,sizeof states);
+        const unsigned reject=i%5u,count=3+i%13u,reached=reject<4?reject+1:4;
+        for(unsigned stage=0;stage<reached;++stage) {
+            CLIP_STORE(expected+16*stage,points[1]);CLIP_STORE(expected+16*stage+6,points[0]);
+            expected_flags[stage]=1;
+            expected_flags[stage+4]=(uint8_t)(stage<reject?count:0);
+        }
+        ClipAccess view={.states=states,.flags=flags};
+        publish_uniform_states(&view,points,points+1,reject,count);
+        if(memcmp(flags,expected_flags,sizeof flags) || memcmp(states,expected,sizeof states))return 0;
+    }
+    return 1;
+}
+#endif
 /* Compile the four source planes separately. Constant stage numbers remove
  * the generic per-vertex plane switch and recursive-stage dispatch.
  * X_POS passing during Y_NEG closure retains C24974's high return word;
@@ -364,13 +414,17 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry,int fractio
     }
     const ClipPoint first={(int16_t)points[0].x,(int16_t)points[0].y,(int16_t)points[0].z};
     const ClipPoint last={(int16_t)points[count-1].x,(int16_t)points[count-1].y,(int16_t)points[count-1].z};
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    publish_uniform_states(&view,&first,&last,4,count);
+#else
     for(unsigned stage=0;stage<4;++stage) {
         CLIP_STORE(view.states+16*stage,last);CLIP_STORE(view.states+16*stage+6,first);
         view.flags[stage]=1;view.flags[4+stage]=(uint8_t)count;
     }
+#endif
     CLIP_STORE(view.scratch,last);
     if(carry)*carry=(uint16_t)(0xc24974u>>16);
-    draw_polygon();
+    native_draw_clipped_polygon();
     native_game_image.list_count = (uint16_t)(native_game_image.list_count+1);
     return 1;
 }
@@ -519,24 +573,30 @@ static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *vie
     if(count>15 || shift>=16 ||
        retained_overlaps(out->model_carry,native_storage_source,0x80000u))return -1;
     const Point3 *input=native_game_image.clip_input.vertex;
+#if !defined(FA18_AMIGA_RTG060) || !defined(__m68k__)
     ClipPoint points[15];
+#endif
     const ClipPoint first=shifted_point(input,shift);
     const unsigned reject=first_reject(first);
-    ClipPoint last;
+    ClipPoint last=first;
 #if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
     if(!shift) {
         if(!uniform_unshifted(input,count,reject))return -1;
         last=shifted_point(input+count-1,0);
-    } else
-#endif
-    {
-        points[0]=first;
+    } else {
         for(unsigned i=1;i<count;++i) {
-            points[i]=shifted_point(input+i,shift);
-            if(first_reject(points[i])!=reject)return -1;
+            last=shifted_point(input+i,shift);
+            if(first_reject(last)!=reject)return -1;
         }
-        last=points[count-1];
     }
+    publish_uniform_states(view,&first,&last,reject,count);
+#else
+    points[0]=first;
+    for(unsigned i=1;i<count;++i) {
+        points[i]=shifted_point(input+i,shift);
+        if(first_reject(points[i])!=reject)return -1;
+    }
+    last=points[count-1];
     const unsigned reached=reject<4?reject+1:4;
     for(unsigned stage=0;stage<reached;++stage) {
         CLIP_STORE(view->states+16*stage,last);
@@ -544,6 +604,7 @@ static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *vie
         view->flags[stage]=1;
         view->flags[4+stage]=stage<reject?(uint8_t)count:0;
     }
+#endif
     if(reject) {CLIP_STORE(view->scratch,last);CLIP_NOTE(view,1u);}
     if(reject>CLIP_X_POS && out->model_carry && out->first_stage==CLIP_Y_NEG) {
         *out->model_carry=(uint16_t)(0xc24974u>>16);CLIP_NOTE(view,2u);
@@ -553,9 +614,10 @@ static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *vie
     if(!shift) {
         memcpy(out->next,input,count*sizeof *input);
         out->next+=count;
-    } else
-#endif
+    } else for(unsigned i=0;i<count;++i)put(out->next++,shifted_point(input+i,shift));
+#else
     for(unsigned i=0;i<count;++i)put(out->next++,points[i]);
+#endif
     out->count=(uint16_t)count;
     return project(out);
 }
@@ -855,7 +917,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
 #endif
     }
     if(!prepared)return 0;
-    draw_polygon();
+    native_draw_clipped_polygon();
     native_game_image.list_count = (uint16_t)(native_game_image.list_count+1);
     return 1;
 }

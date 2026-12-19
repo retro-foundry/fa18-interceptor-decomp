@@ -74,19 +74,51 @@ static void polygon_bounds(const PolyPoint *v, int count, int16_t *minx, int16_t
     *minx = x0; *maxx = x1; *miny = y0; *maxy = y1;
 }
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+/* Source projection has already clipped every coordinate to a signed
+ * screen word. Keep the four bounds live through the remaining tuples. */
+static inline void clipped_bounds(const PolyPoint *v,unsigned count,
+    int16_t *minx,int16_t *miny,int16_t *maxx,int16_t *maxy) {
+    unsigned rest=count-2,x,y,lo_x,hi_x,lo_y,hi_y;
+    __asm__ volatile(
+        "move.w (%[v])+,%[lx]\n\tmove.w %[lx],%[hx]\n\t"
+        "move.w (%[v])+,%[ly]\n\tmove.w %[ly],%[hy]\n"
+        "1: move.w (%[v])+,%[x]\n\tmove.w (%[v])+,%[y]\n\t"
+        "cmp.w %[lx],%[x]\n\tbge.s 2f\n\tmove.w %[x],%[lx]\n\tbra.s 3f\n"
+        "2: cmp.w %[hx],%[x]\n\tble.s 3f\n\tmove.w %[x],%[hx]\n"
+        "3: cmp.w %[ly],%[y]\n\tbge.s 4f\n\tmove.w %[y],%[ly]\n\tbra.s 5f\n"
+        "4: cmp.w %[hy],%[y]\n\tble.s 5f\n\tmove.w %[y],%[hy]\n"
+        "5: dbra %[rest],1b"
+        : [v] "+&a"(v),[rest] "+&d"(rest),[x] "=&d"(x),[y] "=&d"(y),
+          [lx] "=&d"(lo_x),[hx] "=&d"(hi_x),[ly] "=&d"(lo_y),[hy] "=&d"(hi_y)
+        : : "cc","memory");
+    *minx=(int16_t)lo_x;*maxx=(int16_t)hi_x;*miny=(int16_t)lo_y;*maxy=(int16_t)hi_y;
+}
+#endif
+
 int prepare_polygon(void) { return prepare_polygon_to_row(((int16_t)native_game_image.line_last_row)); }
 
-int prepare_polygon_to_row(int16_t last) {
+static inline int prepare_polygon_body(int16_t last,int semantic) {
     int16_t minx, miny, maxx, maxy, height, width;
     const PolyPoint *v = ((const PolyVertices *)((uint8_t *)native_game_image.poly_vertex_words))->points;
     int16_t count = ((int16_t)native_game_image.poly_vertex_words[0]), i;
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+    if(semantic)clipped_bounds(v,(unsigned)count,&minx,&miny,&maxx,&maxy);
+    else
+#endif
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
     if (miny > last) return 1;
     height = abs16((int16_t)(maxy - miny));
     width = abs16((int16_t)(maxx - minx));
     if (height > 2 ? width > 1 : height == 2 ? width > 2 : 0) goto fill;
     if (height > 2 || (height < 2 && width > 1)) {
+        if(semantic) {
+            /* Even a shortened line leaves the source colour in the
+             * retained plane-bits word. Its setup is entirely local. */
+            native_game_image.poly_plane_bits=native_game_image.current_colour;
+            return 1;
+        }
         uint32_t style = native_game_image.line_style;
         if (!native_game_image.keep_line_style) native_game_image.line_style = 0x000FFFFFu;
         draw_line(minx, miny, maxx, maxy);
@@ -95,7 +127,7 @@ int prepare_polygon_to_row(int16_t last) {
     }
     {
         int16_t row = (int16_t)(miny + 1);
-        if (row > last) return 1;
+        if (row > last || semantic) return 1;
         if (height == 2) plot_pixel_block(maxx, row);
         else if (width == 0) plot_pixel(minx, row);
         else plot_pixel_pair(maxx, row);
@@ -115,6 +147,9 @@ fill:
         native_game_image.poly_max_y = maxy;
         native_game_image.poly_plane_bits = native_game_image.current_colour;
         native_game_image.poly_edges_left = (int16_t)(count - 1);
+        if(semantic)native_game_image.poly_edges_left=0;
+        else
+        {
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
         NativeChunky *chunky=native_chunky_current();
         if(count>=3 && chunky && chunky->semantic_only) {
@@ -132,6 +167,7 @@ fill:
         } while (native_game_image.poly_edges_left > 0);
         draw_polygon_edge(v[i].x, v[i].y, v[0].x, v[0].y, last);
         }
+        }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
         modulo = (int16_t)(0x27 - 2 * words);
@@ -147,10 +183,42 @@ fill:
         native_game_image.poly_blit_size = size;
 
         (void)modulo; /* Direct plane rows use the same effective stride. */
-        native_raster_fill(native_game_image.poly_mask_end,size);
+        if(!semantic)native_raster_fill(native_game_image.poly_mask_end,size);
     }
     return 0;
 }
+
+int prepare_polygon_to_row(int16_t last) {return prepare_polygon_body(last,0);}
+
+#if defined(FA18_AMIGA_RTG060)
+void native_draw_clipped_polygon(void) {
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+    NativeChunky *chunky=native_chunky_current();
+    const unsigned page=native_game_image.draw_page;
+    const PlaneTable *planes=(const PlaneTable *)native_game_image.page_plane_table;
+    if(chunky && chunky->semantic_only && chunky->live && chunky->presented &&
+       chunky->disjoint_components && !native_canvas_current() && page<2 && planes &&
+       planes==(const PlaneTable *)native_game_image.plane_table[page] &&
+       (int16_t)native_game_image.poly_vertex_words[0]>=3) {
+        /* The projected tuples and active component table are validated by
+         * the clipping and indexed-page owners. All omitted blits were
+         * already suppressed, including the point and line fallbacks. */
+        unsigned matches=0;
+        for(unsigned c=0;c<4;++c)
+            matches+=planes->plane[c]==native_storage_buffers+chunky->components[page][c];
+        if(matches==4) {
+            if(!prepare_polygon_body((int16_t)native_game_image.line_last_row,1) &&
+               !((int16_t)native_game_image.line_style>=0 && (uint16_t)native_game_image.poly_complement)) {
+                const unsigned shifts=3u+((native_game_image.line_style>>19)&1u);
+                native_game_image.poly_plane_bits=(uint16_t)(native_game_image.poly_plane_bits>>shifts);
+            }
+            return;
+        }
+    }
+#endif
+    draw_polygon();
+}
+#endif
 
 void draw_polygon(void) {
     if(native_canvas_current()) {native_canvas_polygon();return;}
