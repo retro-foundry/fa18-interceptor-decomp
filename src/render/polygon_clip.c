@@ -2,6 +2,9 @@
 #include "render/polygon_clip.h"
 #include "render/m68k_memory.h"
 #include "render/model_clip.h"
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+#include "render/polygon_clip_060.h"
+#endif
 #include "platform/cooperative.h"
 
 #include "game/fault.h"
@@ -16,6 +19,7 @@
 #include "render/chunky.h"
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include "game/game_image.h"
 extern void native_lockstep_draw_op(void);
 
@@ -244,6 +248,73 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     const uintptr_t a=(uintptr_t)word,b=(uintptr_t)bytes;
     return word && (a>=b?a-b<count:b-a<2);
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+/* The caller has proved every shifted coordinate lies between -z and z.
+ * Whole projection is then in [-1,319] by [-1,179]. For fractional
+ * coordinates, round toward the screen centre's original signed quotient
+ * before the single lower clamp, exactly as the source projection does. */
+static void publish_compact_projection(uint8_t *output,uint8_t *vertices,
+    const NativeCanvasPoint *points,const NativeCanvasScreen *screen,unsigned count,int fractional) {
+    unsigned remaining=count-1;int32_t x,y;
+#define REUSED_VERTEX(FRACTIONAL) \
+    __asm__ volatile("1: move.w 2(%[points]),(%[output])+\n\t" \
+        "move.w 6(%[points]),(%[output])+\n\tmove.w 10(%[points]),(%[output])+\n\t" \
+        "lea 12(%[points]),%[points]\n\t" \
+        "move.l (%[screen])+,%[x]\n\tmove.l (%[screen])+,%[y]\n\t" FRACTIONAL \
+        "tst.l %[x]\n\tbpl.s 4f\n\tmoveq #0,%[x]\n4:\n\t" \
+        "tst.l %[y]\n\tbpl.s 5f\n\tmoveq #0,%[y]\n5:\n\t" \
+        "move.w %[x],(%[vertices])+\n\tmove.w %[y],(%[vertices])+\n\t" \
+        "dbra %[remaining],1b" \
+        : [output] "+&a"(output),[vertices] "+&a"(vertices),[points] "+&a"(points), \
+          [screen] "+&a"(screen),[remaining] "+&d"(remaining),[x] "=&d"(x),[y] "=&d"(y) \
+        : : "cc","memory")
+    if(fractional)REUSED_VERTEX(
+        "cmpi.l #40704,%[x]\n\tbge.s 2f\n\taddi.l #255,%[x]\n2:\n\tasr.l #8,%[x]\n\t"
+        "cmpi.l #22784,%[y]\n\tbge.s 3f\n\taddi.l #255,%[y]\n3:\n\tasr.l #8,%[y]\n\t");
+    else REUSED_VERTEX("");
+#undef REUSED_VERTEX
+}
+
+/* Compare the compact publication against independent signed projection
+ * over every direction, including centre, frustum edges and depth one. */
+int native_clip_compact_projection_check(void) {
+    uint32_t random=0x5a2e7d81u;
+    for(unsigned trial=0;trial<256;++trial) {
+        NativeCanvasPoint points[8];NativeCanvasScreen screen[8];
+        uint8_t output[48],vertices[32];
+        int16_t expected[16];
+        for(unsigned i=0;i<8;++i) {
+            random=random*1664525u+1013904223u;
+            const int32_t z=1+(random>>16)%32767u;
+            random=random*1664525u+1013904223u;
+            int32_t x=(int32_t)((random>>16)%(2*z+1))-z;
+            random=random*1664525u+1013904223u;
+            int32_t y=(int32_t)((random>>16)%(2*z+1))-z;
+            if(trial&1u)x=i&1u?-z:z;
+            if(trial&2u)y=i&2u?-z:z;
+            points[i]=(NativeCanvasPoint){x,y,z};
+            int32_t px=159-x*160/z,py=89-y*90/z;
+            expected[2*i]=(int16_t)(px<0?0:px);
+            expected[2*i+1]=(int16_t)(py<0?0:py);
+        }
+        for(unsigned fractional=0;fractional<2;++fractional) {
+            const int scale=fractional?256:1;
+            for(unsigned i=0;i<8;++i) {
+                const NativeCanvasPoint v=points[i];
+                screen[i]=(NativeCanvasScreen){159*scale-v.x*160*scale/v.z,89*scale-v.y*90*scale/v.z};
+            }
+            publish_compact_projection(output,vertices,points,screen,8,fractional);
+            for(unsigned i=0;i<8;++i) {
+                const ClipPoint actual=CLIP_LOAD(output+6*i);
+                if(actual.x!=points[i].x || actual.y!=points[i].y || actual.z!=points[i].z ||
+                   (int16_t)native_storage_load16(vertices+4*i)!=expected[2*i] ||
+                   (int16_t)native_storage_load16(vertices+4*i+2)!=expected[2*i+1])return 0;
+            }
+        }
+    }
+    return 1;
+}
+#endif
 static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry,int fractional) {
     const unsigned count=native_game_image.clip_input.count;
     /* Keep the complete output list below the input header. */
@@ -266,6 +337,12 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry,int fractio
     if(retained_overlaps(carry,vertices,2+4*count)) return 0;
     if(fractional)native_lockstep_draw_op();
     native_storage_store16(vertices,(uint16_t)count);
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    if(canvas->width==320)
+        publish_compact_projection(output,vertices+2,points,canvas->scratch.screen,count,fractional);
+    else
+#endif
+    {
     const int left=(int)(canvas->width-320)/2,top=NATIVE_WIDE_HEIGHT-200;
     for(unsigned i=0;i<count;++i) {
         const NativeCanvasPoint p=points[i];
@@ -283,6 +360,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry,int fractio
         if(y<0)y=0;else if(y>179)y=179;
         native_storage_store16(vertices+2+4*i,(uint16_t)x);
         native_storage_store16(vertices+4+4*i,(uint16_t)y);
+    }
     }
     const ClipPoint first={(int16_t)points[0].x,(int16_t)points[0].y,(int16_t)points[0].z};
     const ClipPoint last={(int16_t)points[count-1].x,(int16_t)points[count-1].y,(int16_t)points[count-1].z};
@@ -367,6 +445,72 @@ static inline unsigned first_reject(ClipPoint p) {
     if(!CLIP_INSIDE(CLIP_X_NEG,p))return CLIP_X_NEG;
     return 4;
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+/* The map's unshifted tuples can be classified directly as signed words.
+ * Select the first rejected plane once, then prove that all other vertices
+ * reach and leave the same plane. Negation remains a wrapping word. */
+static int uniform_unshifted(const Point3 *points,unsigned count,unsigned reject) {
+    unsigned remaining=count-2;
+    const Point3 *input=points+1;
+    int32_t x,y,z,result;
+#define Y_POS "cmp.w %[z],%[y]\n\t"
+#define Y_NEG "neg.w %[y]\n\tcmp.w %[z],%[y]\n\t"
+#define X_POS "cmp.w %[z],%[x]\n\t"
+#define X_NEG "neg.w %[x]\n\tcmp.w %[z],%[x]\n\t"
+#define UNIFORM(TEST) \
+    __asm__ volatile("1: move.w (%[input])+,%[x]\n\tmove.w (%[input])+,%[y]\n\t" \
+        "move.w (%[input])+,%[z]\n\t" TEST \
+        "dbra %[remaining],1b\n\tmoveq #1,%[result]\n\tbra.s 3f\n" \
+        "2: moveq #0,%[result]\n3:" \
+        : [input] "+&a"(input),[remaining] "+&d"(remaining),[x] "=&d"(x), \
+          [y] "=&d"(y),[z] "=&d"(z),[result] "=&d"(result) \
+        : : "cc","memory")
+    switch(reject) {
+    case CLIP_Y_POS: UNIFORM(Y_POS "ble.s 2f\n\t");break;
+    case CLIP_Y_NEG: UNIFORM(Y_POS "bgt.s 2f\n\t" Y_NEG "ble.s 2f\n\t");break;
+    case CLIP_X_POS: UNIFORM(Y_POS "bgt.s 2f\n\t" Y_NEG "bgt.s 2f\n\t" X_POS "ble.s 2f\n\t");break;
+    case CLIP_X_NEG: UNIFORM(Y_POS "bgt.s 2f\n\t" Y_NEG "bgt.s 2f\n\t" X_POS "bgt.s 2f\n\t" X_NEG "ble.s 2f\n\t");break;
+    default: UNIFORM(Y_POS "bgt.s 2f\n\t" Y_NEG "bgt.s 2f\n\t" X_POS "bgt.s 2f\n\t" X_NEG "bgt.s 2f\n\t");break;
+    }
+#undef UNIFORM
+#undef X_NEG
+#undef X_POS
+#undef Y_NEG
+#undef Y_POS
+    return result;
+}
+
+int native_clip_uniform_check(void) {
+    uint32_t random=0xad31f77bu;
+    for(unsigned trial=0;trial<4096;++trial) {
+        Point3 points[15];const unsigned count=3+trial%13;
+        const unsigned target=(trial/13)%5;
+        for(unsigned i=0;i<count;++i) {
+            random=random*1664525u+1013904223u;
+            int16_t x=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;
+            int16_t y=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;
+            int16_t z=(int16_t)(random>>16);
+            if(!(trial&1) || i+1<count) {
+                z=(int16_t)(1+((uint16_t)z%16000));
+                x=(int16_t)(x%(z+1));y=(int16_t)(y%(z+1));
+                if(target==CLIP_Y_POS)y=(int16_t)(z+1);
+                else if(target==CLIP_Y_NEG)y=(int16_t)(-z-1);
+                else if(target==CLIP_X_POS)x=(int16_t)(z+1);
+                else if(target==CLIP_X_NEG)x=(int16_t)(-z-1);
+            }
+            points[i]=(Point3){x,y,z};
+        }
+        const unsigned reject=first_reject(shifted_point(points,0));
+        int expected=1;
+        for(unsigned i=1;i<count;++i)
+            if(first_reject(shifted_point(points+i,0))!=reject)expected=0;
+        if(uniform_unshifted(points,count,reject)!=expected)return 0;
+    }
+    return 1;
+}
+#endif
 /* A polygon whose vertices all reach the same plane without crossing
  * has a known source-state result. Preserve its first/last tuples and
  * each stage's exact count, scratch and optional map carried word.
@@ -376,13 +520,23 @@ static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *vie
        retained_overlaps(out->model_carry,native_storage_source,0x80000u))return -1;
     const Point3 *input=native_game_image.clip_input.vertex;
     ClipPoint points[15];
-    points[0]=shifted_point(input,shift);
-    const unsigned reject=first_reject(points[0]);
-    for(unsigned i=1;i<count;++i) {
-        points[i]=shifted_point(input+i,shift);
-        if(first_reject(points[i])!=reject)return -1;
+    const ClipPoint first=shifted_point(input,shift);
+    const unsigned reject=first_reject(first);
+    ClipPoint last;
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    if(!shift) {
+        if(!uniform_unshifted(input,count,reject))return -1;
+        last=shifted_point(input+count-1,0);
+    } else
+#endif
+    {
+        points[0]=first;
+        for(unsigned i=1;i<count;++i) {
+            points[i]=shifted_point(input+i,shift);
+            if(first_reject(points[i])!=reject)return -1;
+        }
+        last=points[count-1];
     }
-    const ClipPoint first=points[0],last=points[count-1];
     const unsigned reached=reject<4?reject+1:4;
     for(unsigned stage=0;stage<reached;++stage) {
         CLIP_STORE(view->states+16*stage,last);
@@ -395,23 +549,21 @@ static int prepare_uniform_polygon(unsigned shift,unsigned count,ClipAccess *vie
         *out->model_carry=(uint16_t)(0xc24974u>>16);CLIP_NOTE(view,2u);
     }
     if(reject!=4)return 0;
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    if(!shift) {
+        memcpy(out->next,input,count*sizeof *input);
+        out->next+=count;
+    } else
+#endif
     for(unsigned i=0;i<count;++i)put(out->next++,points[i]);
     out->count=(uint16_t)count;
     return project(out);
 }
 #endif
 
-static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
+static int prepare_streamed_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
     uint8_t *src = ((uint8_t *)&native_game_image.clip_input.vertex[0]);
-
-    out->next = ((Point3 *)native_game_image.corner_screen);
-    out->count = 0;
-    for(i=0;i<8;++i) view->flags[i]=0;
-#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
-    const int uniform=prepare_uniform_polygon((unsigned)shift&63u,(unsigned)count,view,out);
-    if(uniform>=0)return uniform;
-#endif
 
     /* Stage 0 inline: like clip_stage, but a degenerate crossing only
      * records error 1 and skips the vertex. */
@@ -445,6 +597,108 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     if (!project(out)) return 0;
     return 1;
 }
+
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+static int prepare_native_stream(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
+    ClipStream060 stream={
+        .input=native_game_image.clip_input.vertex,.output=out->next,.states=view->states,
+        .scratch=view->scratch,.flags=view->flags,.remaining=(uint16_t)count,
+        .shift=(uint16_t)shift&63u,.first_stage=(uint16_t)out->first_stage,
+        .carry_present=out->model_carry!=NULL
+    };
+    const int result=native_clip_stream_060(&stream);
+    out->next=stream.output;out->count=stream.count;out->first_stage=stream.first_stage;
+    view->writes|=stream.writes;
+    if(stream.writes&2u)*out->model_carry=stream.carry;
+    if(stream.fatal)fatal_error(stream.fatal);
+    if(stream.error) {native_game_image.error_code=stream.error;fault_hook();}
+    if(!result) {
+        native_game_image.clip_errors=(uint16_t)(native_game_image.clip_errors+1);
+        native_game_image.error_code=0x0A;fault_hook();return 0;
+    }
+    return out->count>2 && project(out);
+}
+#endif
+static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
+    int16_t i;
+
+    out->next = ((Point3 *)native_game_image.corner_screen);
+    out->count = 0;
+    for(i=0;i<8;++i) view->flags[i]=0;
+
+#if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    const int uniform=prepare_uniform_polygon((unsigned)shift&63u,(unsigned)count,view,out);
+    if(uniform>=0)return uniform;
+#endif
+
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+    if(count<=15 && !retained_overlaps(out->model_carry,native_storage_source,0x80000u))
+        return prepare_native_stream(shift,count,view,out);
+#endif
+    return prepare_streamed_polygon(shift,count,view,out);
+}
+
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__) && defined(__m68k__)
+int native_clip_stream_check(void) {
+    enum { RECORD_BYTES=CLIP_INPUT-POLY_VERTICES, STATE_BYTES=CLIP_STATES+64-CLIP_FLAGS };
+    uint8_t *records=native_storage_view(POLY_VERTICES,RECORD_BYTES);
+    uint8_t *flags=native_storage_view(CLIP_FLAGS,STATE_BYTES);
+    uint8_t output[RECORD_BYTES],state[STATE_BYTES];
+    uint32_t random=0x6ab81f35u;
+    unsigned accepted=0;
+    for(unsigned trial=0;trial<8192;++trial) {
+        const unsigned count=3+trial%13,shift=trial<4096?(trial/13)%3:(trial/13)&63u;
+        Point3 *points=native_game_image.clip_input.vertex;
+        points[0]=(Point3){0,0,500};points[1]=(Point3){2000,-1500,300};
+        for(unsigned i=2;i<count;++i) {
+            random=random*1664525u+1013904223u;points[i].x=(int16_t)((random>>16)%4096u-2048u);
+            random=random*1664525u+1013904223u;points[i].y=(int16_t)((random>>16)%4096u-2048u);
+            random=random*1664525u+1013904223u;points[i].z=(int16_t)((random>>16)%4096u-2048u);
+        }
+        if(trial>=4096)for(unsigned i=0;i<count;++i) {
+            random=random*1664525u+1013904223u;points[i].x=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;points[i].y=(int16_t)(random>>16);
+            random=random*1664525u+1013904223u;points[i].z=(int16_t)(random>>16);
+        }
+        native_game_image.clip_input.count=(uint16_t)count;native_game_image.clip_input.shift=(uint16_t)shift;
+        uint16_t carry_a=(uint16_t)random,carry_b=carry_a;
+        memset(records,(int)(random&255u),RECORD_BYTES);
+        memset(flags,(int)((random>>8)&255u),STATE_BYTES);memset(flags,0,8);
+        ClipAccess va=clip_access();
+        ClipStream060 probe={.input=points,.output=(Point3 *)native_game_image.corner_screen,
+            .states=va.states,.scratch=va.scratch,.flags=va.flags,.remaining=(uint16_t)count,
+            .shift=(uint16_t)shift,.first_stage=CLIP_Y_NEG,.carry=carry_a,.carry_present=trial&1u};
+        native_clip_stream_060(&probe);
+        if(probe.fatal)continue;
+        ++accepted;
+        memset(records,(int)(random&255u),RECORD_BYTES);
+        memset(flags,(int)((random>>8)&255u),STATE_BYTES);memset(flags,0,8);va=clip_access();
+        native_game_image.clip_errors=123;native_game_image.error_code=0xabcd;
+        ClipOutput a={.next=(Point3 *)native_game_image.corner_screen,
+            .model_carry=trial&1?&carry_a:NULL,.first_stage=CLIP_Y_NEG};
+        const int result_a=prepare_native_stream((int16_t)shift,(int16_t)count,&va,&a);
+        const uint16_t error_a=native_game_image.error_code,errors_a=native_game_image.clip_errors;
+        memcpy(output,records,RECORD_BYTES);memcpy(state,flags,STATE_BYTES);
+        memset(records,(int)(random&255u),RECORD_BYTES);
+        memset(flags,(int)((random>>8)&255u),STATE_BYTES);memset(flags,0,8);
+        native_game_image.clip_errors=123;native_game_image.error_code=0xabcd;
+        ClipAccess vb=clip_access();
+        ClipOutput b={.next=(Point3 *)native_game_image.corner_screen,
+            .model_carry=trial&1?&carry_b:NULL,.first_stage=CLIP_Y_NEG};
+        const int result_b=prepare_streamed_polygon((int16_t)shift,(int16_t)count,&vb,&b);
+        if(result_a!=result_b || carry_a!=carry_b || va.writes!=vb.writes || a.count!=b.count ||
+           a.next!=b.next || a.first_stage!=b.first_stage ||
+           error_a!=native_game_image.error_code || errors_a!=native_game_image.clip_errors ||
+           memcmp(output,records,RECORD_BYTES) || memcmp(state,flags,STATE_BYTES)) {
+            printf("Native clip mismatch at trial %u shift %u count %u: results %d/%d carry %04x/%04x writes %u/%u outputs %u/%u stage %u/%u\n",
+                trial,shift,count,result_a,result_b,carry_a,carry_b,va.writes,vb.writes,a.count,b.count,a.first_stage,b.first_stage);
+            return 0;
+        }
+    }
+    printf("Native assembly clipping: %u complete source-stream comparisons passed\n",accepted);
+    return accepted>=8000;
+}
+#endif
 
 #if defined(FA18_NATIVE) && (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
 /* Reuse C2469E's pure geometry preparation, never its drawing. The complete

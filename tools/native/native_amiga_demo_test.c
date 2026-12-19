@@ -9,6 +9,10 @@
 #include "game/clock.h"
 #include "cockpit/text.h"
 #include "cockpit/hud_bars.h"
+#include "cockpit/hud_marks.h"
+#include "cockpit/hud_readouts.h"
+#include "cockpit/view_marks.h"
+#include "flight/simulation_time.h"
 #include "flight/demo_corrections.h"
 #include "platform/file_io.h"
 #include "platform/runtime_memory.h"
@@ -101,6 +105,156 @@ static void check_panned_mark(NativeFrontend *g,NativeChunky *o) {
     free(reference);free(before);
     printf("Retained cockpit mark: %u signed-pan empty and filled cases passed\n",cases);
 }
+#if defined(FA18_AMIGA_RTG060)
+static void check_target_box(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    NativeSimulationTime *before_time=malloc(sizeof *before_time),*reference_time=malloc(sizeof *reference_time);
+    assert(before && reference && before_time && reference_time);
+    NativeSimulationTime *previous=native_simulation_time_bind(&g->simulation_time);
+    const int pans[]={-7,0,6};
+    unsigned cases=0;
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.context_select=0;
+    native_game_image.redraw_state_word=native_game_image.redraw_state_long=0;
+    native_game_image.line_last_row=144;
+    native_game_image.view_record=0;
+    native_game_image.control[0].weapon_state=0x10;
+    o->fresh_material_page=1;o->fresh_material_bytes=145u*320u;
+    native_chunky_begin_hud(o);
+    for(unsigned p=0;p<sizeof pans/sizeof pans[0];++p)for(unsigned mode=0;mode<4;++mode) {
+        native_simulation_time_init(&g->simulation_time,60);
+        native_simulation_time_step(&g->simulation_time);
+        native_game_image.span_origin=(uint16_t)pans[p];
+        native_game_image.span_origin_y=(int16_t)(16*pans[p]);
+        native_game_image.line_style=0x000fffffu;
+        native_game_image.target_mark.x=mode&1u?85:159;native_game_image.target_mark.y=90;
+        native_game_image.seeker_mark.x=104;native_game_image.seeker_mark.y=75;
+        native_game_image.control[0].pitch_rate=mode&2u?1:0;
+        native_game_image.control[0].position[0]=16;
+        native_game_image.warning_causes=mode&2u?0x4000u:0;
+        native_game_image.post_input_event=0;
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*3u&15u);
+            o->pages[0][at]=(uint8_t)((at*7u+1u)&15u);
+        }
+        mark_state_save(before,g,o);memcpy(before_time,&g->simulation_time,sizeof *before_time);
+        o->presented=0;draw_target_box();
+        mark_state_save(reference,g,o);memcpy(reference_time,&g->simulation_time,sizeof *reference_time);
+        mark_state_restore(before,g,o);memcpy(&g->simulation_time,before_time,sizeof *before_time);
+        o->presented=1;draw_target_box();
+        mark_state_equal(reference,g,o);
+        assert(!memcmp(reference_time,&g->simulation_time,sizeof *reference_time));
+        ++cases;
+    }
+    native_chunky_end_hud(o);native_simulation_time_bind(previous);
+    free(reference_time);free(before_time);free(reference);free(before);
+    printf("Target square: %u clipped and fresh signed-pan cases with 60 Hz seeker state passed\n",cases);
+}
+#endif
+#if defined(FA18_AMIGA_RTG060)
+static void check_threat_lights(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference);
+    const int pans[]={-12,-7,-1,0,1};
+    unsigned cases=0;
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.context_select=0;native_game_image.redraw_state_word=0;
+    native_game_image.view_record=0;
+    native_chunky_begin_hud(o);
+    for(unsigned p=0;p<sizeof pans/sizeof pans[0];++p)for(unsigned mode=0;mode<4;++mode) {
+        native_game_image.span_origin=(uint16_t)pans[p];
+        native_game_image.span_origin_y=(int16_t)(16*pans[p]);
+        native_game_image.threat_events=(uint8_t)(mode*0x12u);
+        native_game_image.control[0].status=(uint8_t)(mode&1u?4:0);
+        native_game_image.stream_skip=(uint8_t)(mode&2u?2:0);
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*3u);
+            o->pages[0][at]=(uint8_t)(at*7u+1u);
+        }
+        mark_state_save(before,g,o);
+        o->presented=0;draw_threat_lights();
+        mark_state_save(reference,g,o);mark_state_restore(before,g,o);
+        o->presented=1;draw_threat_lights();
+        mark_state_equal(reference,g,o);
+        mark_state_save(reference,g,o);draw_threat_lights();
+        mark_state_equal(reference,g,o);
+        ++cases;
+    }
+    native_chunky_end_hud(o);free(reference);free(before);
+    printf("Threat lights: %u panned dirty and retained panel cases passed\n",cases);
+}
+#endif
+#if defined(FA18_AMIGA_RTG060)
+static void check_fresh_text_run(NativeFrontend *g,NativeChunky *o) {
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference);
+    const GameWord layout[]={0,0,0,0x4000,0,0x80f0,0,(GameWord)0xc000,2,0,2,0x4000};
+    const uint8_t chars[]="123 56";
+    const int pans[]={-7,-1,0,6};
+    unsigned cases=0;
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.context_select=0;native_game_image.redraw_state_long=0;
+    native_game_image.current_colour=13;
+    o->fresh_material_page=1;o->fresh_material_bytes=145u*320u;
+    native_chunky_begin_hud(o);
+    for(unsigned p=0;p<sizeof pans/sizeof pans[0];++p)for(unsigned mode=0;mode<3;++mode) {
+        native_game_image.span_origin=(uint16_t)pans[p];
+        const uint32_t rows=60u*40u+(mode==1?1u:0u);
+        const int16_t origin=mode==2?1:20;
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*3u&15u);
+            o->pages[0][at]=(uint8_t)((at*7u+1u)&15u);
+        }
+        mark_state_save(before,g,o);
+        Text line={.count=6,.chars=chars,.layout=layout,.rows=rows,.x_origin=origin};
+        o->presented=0;draw_text_in_view(&line);
+        mark_state_save(reference,g,o);mark_state_restore(before,g,o);
+        line=(Text){.count=6,.chars=chars,.layout=layout,.rows=rows,.x_origin=origin};
+        o->presented=1;draw_text_in_view(&line);
+        mark_state_equal(reference,g,o);
+        ++cases;
+    }
+    native_chunky_end_hud(o);free(reference);free(before);
+    printf("Fresh text runs: %u panned, clipped and odd-window cases passed\n",cases);
+}
+#endif
+#if defined(FA18_AMIGA_RTG060)
+static void check_range_point(NativeFrontend *g,NativeChunky *o) {
+    uint8_t source[92];
+    memcpy(source,native_game_image.range_point-2,sizeof source);
+    unsigned quarter=0;
+    while(quarter<45 && (int8_t)source[2*quarter+3]>=0)++quarter;
+    assert(quarter && quarter<45);
+    const int16_t steps[]={0,1,(int16_t)(quarter-1),(int16_t)quarter,(int16_t)(quarter+1),
+        (int16_t)(2*quarter-1),(int16_t)(2*quarter),(int16_t)(3*quarter-1),
+        (int16_t)(3*quarter),(int16_t)(4*quarter-1),(int16_t)(4*quarter)};
+    uint8_t *before=malloc(MARK_STATE_BYTES),*reference=malloc(MARK_STATE_BYTES);
+    assert(before && reference);
+    native_game_image.draw_page=0;
+    native_game_image.page_plane_table=(const PlaneTable *)native_game_image.plane_table[0];
+    native_game_image.context_select=0;native_game_image.line_last_row=144;
+    native_game_image.span_origin=0;native_game_image.span_origin_y=0;
+    native_game_image.line_style=0x000fffffu;native_game_image.current_colour=13;
+    o->fresh_material_page=1;o->fresh_material_bytes=145u*320u;o->presented=1;
+    native_chunky_begin_hud(o);
+    for(unsigned i=0;i<sizeof steps/sizeof steps[0];++i) {
+        for(unsigned at=0;at<NATIVE_CHUNKY_BYTES;++at) {
+            o->materials[0][at]=(uint8_t)(at*3u&15u);
+            o->pages[0][at]=(uint8_t)((at*7u+1u)&15u);
+        }
+        mark_state_save(before,g,o);
+        plot_ring_point(159,89,steps[i],source+2);
+        mark_state_save(reference,g,o);mark_state_restore(before,g,o);
+        plot_ring_point(159,89,steps[i],native_game_image.range_point);
+        mark_state_equal(reference,g,o);
+    }
+    native_chunky_end_hud(o);free(reference);free(before);
+    puts("Range point: original quadrant boundaries and terminator match");
+}
+#endif
 static void indexed_check(const char *adf,const char *saves) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
     NativeWidescreen *w=calloc(1,sizeof *w);uint8_t *expected=malloc(NATIVE_CHUNKY_BYTES);
@@ -328,7 +482,18 @@ static void indexed_check(const char *adf,const char *saves) {
     printf("Indexed address lookup: 64000 component bytes, 65535 masks, %u line walks and %u dirty colour glyphs passed\n",checked,glyphs);
     printf("Fresh and retained HUD colour glyphs: %u cases and sparse shape passed\n",fresh_glyphs);
     printf("Fused small message cells: %u panned colour cases passed\n",messages);
+    puts("Begin check_panned_mark");
     check_panned_mark(g,o);
+#if defined(FA18_AMIGA_RTG060)
+    puts("Begin check_target_box");
+    check_target_box(g,o);
+    puts("Begin check_threat_lights");
+    check_threat_lights(g,o);
+    puts("Begin check_fresh_text_run");
+    check_fresh_text_run(g,o);
+    puts("Begin check_range_point");
+    check_range_point(g,o);
+#endif
     assert(!o->plane_accesses);native_chunky_detach(o);native_frontend_close(g);
     free(expected);free(w);free(o);free(g);
 }
@@ -383,6 +548,7 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
     native_frontend_close(g);native_chunky_detach(o);free(w);free(o);free(g);
 }
 int main(int argc,char **argv) {
+    setvbuf(stdout,NULL,_IONBF,0);
     if(argc==4 && !strcmp(argv[3],"--indexed-check")) {
         assert(native_file_mkdir(argv[2]));indexed_check(argv[1],argv[2]);return 0;
     }

@@ -1,5 +1,84 @@
 # RTG performance checks
 
+## Streamed 68060 clipping and cockpit updates, 2026-12-19
+
+The RTG-060 core uses register-resident assembly for bounded four-plane
+source clipping, compact projection publication, general map row
+crossings and large uniform dual-page fills. The source clipping oracle
+compares 8,098 non-faulting streams, including wrapped signed words and
+left shifts through 63. The unshifted classification and whole/fractional
+projection checks each cover 4,096 cases.
+
+The cockpit uses word-sized division for the original tape arithmetic,
+six-digit packed BCD updates, cached sweep and range-point positions,
+batched fresh text and dirty threat-light squares. The target checks
+cover 32,768 BCD add/subtract operations, 20 signed-pan threat-light
+cases, 12 fresh text cases, and the original range-point boundaries and
+terminator. The earlier indexed glyph, line and signed-pan checks pass.
+
+The dedicated Paula timer port permits an inexpensive cooperative poll
+while its request is armed and its reply list is empty. The target
+oracle covers empty, ready, overdue and rebinding cases. RTG presentation
+retains the loaded palette when its colours are unchanged, and the
+driver test verifies 192,000 pixels and a retained-palette call. The
+scripted voice and native arithmetic checks also pass.
+
+The full 4,660-PAL-tick flight uses 320x200 indexed RTG with a 50 MHz
+68060, cycle-exact CPU and memory, JIT disabled, 16 MiB motherboard Fast
+RAM, 2 MiB Chip RAM and exact Paula emulation with host sound muted.
+The locally patched WinUAE executable has SHA-256
+`7511ba18715246340c165243f92fa72e3b0760ea6426dde469dbccf269a9feef`.
+
+| Build | Fresh world images/s | Slowest second | Longest fresh-image gap |
+| --- | ---: | ---: | ---: |
+| Previous qualified feedback | 43.60 | 23 | 63.158 ms |
+| New unprofiled core | 42.39 | 22 | 63.536 ms |
+| New full-schedule feedback | 46.65 | 23 | 61.568 ms |
+| New combined feedback | **46.82** | **24** | **57.982 ms** |
+
+The combined feedback build transfers 4,215 fresh images and completes
+all 5,347 simulation steps. Both feedback builds retain the final
+indexed bitmap and the exact missile-impact record. The full and
+interval-eight fixed workloads retain their complete indexed pages and
+game state (956 equivalent relocated pointer words). The selected full
+schedule takes 89.287 seconds, with a 16.655 ms mean and 35.902 ms maximum
+drawn step. The interval-eight workload takes 52.971 seconds, with
+8.884 ms mean intermediate-step time and 33.572 ms maximum.
+
+The two 3,500-PAL-tick assisted training captures match their respective
+reference states and pixels, with 948 relocated pointer words and 3,955
+physics steps. The earlier 4,660-tick instrumented assisted capture
+diverged in late record state and pixels. Its counters were discarded.
+
+The selected profile SHA-256 is
+`05f00a4c42b451c0ff32f48fabc082067dbda3e454115236b20ee64124bf03c2`.
+The selected executable SHA-256 is
+`287c06245c887da0de0f32fef69fb7c4bd845ccd78efb846c243f0654aba0238`.
+
+In the unprofiled diagnostic cockpit runs, the phase covering PAL ticks
+4,000 through 4,499 has a mean visible-panel update of 2.181 ms
+(previous 2.281 ms), with threat-light time reduced from 0.151 to
+0.072 ms. Both runs retain the full reference state and indexed pages.
+The maximum panel update in that interval is 8.815 ms. Further work
+remains on panel redraw peaks and the 1 ms typical cockpit target.
+
+An experimental indexed representation combined the source material and
+visible colour in the two nibbles of each pixel. It completed the same
+flight at 39.38 fresh images/s, with a 22-image minimum second and
+78.598 ms maximum gap, despite 3,628 packed publications and six early
+unpackings. The production build retains the established independent
+indexed and material pages.
+
+With 8 MiB Fast RAM, the same executable reaches 46.83 fresh images/s,
+24 in the slowest second and a 57.837 ms longest gap. It completes all
+5,347 steps with the same final bitmap and missile-impact record,
+484,832 free Fast bytes and zero allocation violations.
+
+All five Amiga targets cross-compile. The native storage, indexed,
+RTG video, voice and division checks pass. Five relevant Win32 CTest
+checks, their artifact-cleanup fixture and nine profile-tool unit
+tests pass. The sustained 60-fresh-image target remains open.
+
 ## General terrain scanning and signed cockpit pans, 2026-12-18
 
 The deferred map renderer walks each directed edge once for nonmonotone

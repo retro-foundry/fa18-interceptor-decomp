@@ -37,6 +37,11 @@ int main(void) {
     const uint32_t start=native_amiga_clock_now();
     for(unsigned frame=0;frame<120;++frame)
         if(!native_amiga_video_present(&video,pixels,colours,1)) return 20;
+    const unsigned transfers=video.transfers,loads=video.palette_loads;
+    if(!native_amiga_video_present(&video,NULL,NULL,1) ||
+       video.transfers!=transfers || video.palette_loads!=loads) {
+        puts("Retained RTG palette unexpectedly transferred pixels or reloaded");return 20;
+    }
     const uint32_t elapsed=native_amiga_clock_now()-start;
     printf("RTG copy: 192000 driver pixel readbacks match; 120 transfers in %lu ticks at %lu Hz; transfers %u palettes %u\n",
         (unsigned long)elapsed,(unsigned long)clock_state.frequency,video.transfers,video.palette_loads);

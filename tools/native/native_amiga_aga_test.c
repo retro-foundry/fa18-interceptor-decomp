@@ -86,6 +86,7 @@ int main(void) {
             colours[1]^=0x010101u;
             if(!native_amiga_video_present(&video,NULL,colours,fog) ||
                !native_amiga_video_present(&video,NULL,colours,fog) ||
+               !native_amiga_video_present(&video,NULL,NULL,fog) ||
                video.transfers!=transfers || video.palette_loads!=loads+1 ||
                video.screen->RastPort.BitMap!=bitmap) {
                 puts("Palette-only update converted/flipped pixels or reloaded an unchanged palette");goto done;

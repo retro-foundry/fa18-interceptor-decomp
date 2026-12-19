@@ -18,6 +18,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "math/integer.h"
 
 #define LAYOUT_ALTITUDE_VALUE 0xC33270u
 #define LAYOUT_ALTITUDE_LABEL 0xC3328Cu
@@ -31,19 +32,6 @@
 #define SPEED_LABEL           native_game_image.speed_label /* "KT" */
 #define RANGE_RING            native_game_image.range_ring
 #define RANGE_POINT           native_game_image.range_point
-
-/* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
- * word.  The callers immediately EXT.L the result word. */
-static uint32_t divu_word(uint32_t dividend, uint16_t divisor) {
-    uint32_t quotient = dividend / divisor;
-    if (quotient > 0xFFFFu) return dividend;
-    return ((dividend % divisor) << 16) | quotient;
-}
-
-static int16_t divs_word(int32_t dividend, int16_t divisor) {
-    int32_t quotient = dividend / divisor;
-    return quotient == (int16_t)quotient ? (int16_t)quotient : (int16_t)dividend;
-}
 
 static int16_t word_abs(int16_t value) {
     return value < 0 ? (int16_t)-value : value;
@@ -83,17 +71,59 @@ static uint8_t bcd_sub_byte(uint8_t left, uint8_t right, int *borrow) {
     return (uint8_t)((hi << 4) | lo);
 }
 
-static void adjust_tape_bcd(int add) {
-    int carry = 0, i;
-    uint32_t value = native_game_image.display_value_bcd;
-    for (i = 0; i < 3; i++) {
-        const unsigned shift = 8u * (unsigned)i;
+static uint32_t adjust_tape_bcd_scalar(uint32_t value,uint32_t step,int add) {
+    int carry = 0;
+    for (unsigned i = 0; i < 3; i++) {
+        const unsigned shift = 8u * i;
         const uint8_t destination = (uint8_t)(value >> shift);
-        const uint8_t step = (uint8_t)(native_game_image.postflight_bcd_tick >> shift);
-        const uint8_t result = add ? bcd_add_byte(destination, step, &carry) : bcd_sub_byte(destination, step, &carry);
+        const uint8_t tick = (uint8_t)(step >> shift);
+        const uint8_t result = add ? bcd_add_byte(destination,tick,&carry) :
+                                     bcd_sub_byte(destination,tick,&carry);
         value = (value & ~(0xffu << shift)) | ((uint32_t)result << shift);
     }
-    native_game_image.display_value_bcd = value;
+    return value;
+}
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The tape increments are decimal five or ten. On valid six-digit BCD
+ * values, bias each nibble by six and correct only those without a carry.
+ * Retain the original byte owner for unusual source digits or tick values. */
+static uint32_t adjust_tape_bcd_fast(uint32_t value,uint32_t step,int add) {
+    const uint32_t digits=value&0x00ffffffu,bias=0x00666666u,carry_mask=0x01111110u;
+    const uint32_t biased=digits+bias;
+    if((step!=5 && step!=10) || ((biased^digits^bias)&carry_mask))
+        return adjust_tape_bcd_scalar(value,step,add);
+    const uint32_t increment=step==10?0x10u:5u;
+    uint32_t result,correction;
+    if(add) {
+        result=biased+increment;
+        correction=(~(biased^increment^result)&carry_mask)>>4;
+    } else {
+        result=digits-increment;
+        correction=((digits^increment^result)&carry_mask)>>4;
+    }
+    result-=(correction<<1)|(correction<<2);
+    return (value&0xff000000u)|(result&0x00ffffffu);
+}
+int native_postflight_bcd_check(void) {
+    uint32_t random=0xa3cead51u;
+    for(unsigned i=0;i<16384;++i) {
+        random=random*1664525u+1013904223u;
+        const uint32_t value=i&1?random:((random&0xff000000u)|to_packed_bcd(random%1000000u));
+        const uint32_t step=i&2?5:10;
+        for(unsigned add=0;add<2;++add)
+            if(adjust_tape_bcd_fast(value,step,(int)add)!=adjust_tape_bcd_scalar(value,step,(int)add))return 0;
+    }
+    return 1;
+}
+#endif
+static void adjust_tape_bcd(int add) {
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    native_game_image.display_value_bcd=adjust_tape_bcd_fast(native_game_image.display_value_bcd,
+        native_game_image.postflight_bcd_tick,add);
+#else
+    native_game_image.display_value_bcd=adjust_tape_bcd_scalar(native_game_image.display_value_bcd,
+        native_game_image.postflight_bcd_tick,add);
+#endif
 }
 
 static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
@@ -117,6 +147,41 @@ static int draw_sweep_batch(int16_t shifted,int16_t offset,int16_t centre) {
     if(native_chunky_hud_hidden())return 1;
     const unsigned pair_x=(unsigned)(shifted+offset),bit=pair_x&15u;
     if(bit && native_game_image.pair_masks[bit]!=(0xc000u>>(bit-1)))return 0;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    if((unsigned)offset<=1u) {
+        typedef struct {
+            uint16_t positions[64],centre,count,extent;
+        } SweepShape;
+        static SweepShape shapes[2][4];
+        SweepShape *shape=&shapes[offset][(unsigned)centre&3u];
+        if(shape->centre!=(uint16_t)centre) {
+            unsigned count=0;
+            shape->positions[count++]=(uint16_t)(320u*(unsigned)centre+(unsigned)offset);
+            shape->positions[count++]=(uint16_t)(320u*(unsigned)centre+(unsigned)offset+1u);
+            for(int direction=-1;direction<=1;direction+=2) {
+                int y=centre;
+                for(unsigned index=0;;++index) {
+                    y+=3*direction;
+                    if(y<=0x47 || y>=0x70)break;
+                    if(index==4 || index==9) {
+                        shape->positions[count++]=(uint16_t)(320u*(unsigned)y+(unsigned)offset);
+                        shape->positions[count++]=(uint16_t)(320u*(unsigned)y+(unsigned)offset+1u);
+                    } else shape->positions[count++]=(uint16_t)(320u*(unsigned)y+1u);
+                }
+            }
+            unsigned extent=0;
+            for(unsigned i=0;i<count;++i)
+                if(shape->positions[i]>=extent)extent=shape->positions[i]+1u;
+            shape->centre=(uint16_t)centre;shape->count=(uint16_t)count;shape->extent=(uint16_t)extent;
+        }
+        const unsigned base=(unsigned)(shifted-1);
+        const uint8_t colour=(uint8_t)native_game_image.current_colour;
+        if(native_chunky_hud_shape(shape->positions,shape->count,base,shape->extent,colour))return 1;
+        uint16_t positions[64];
+        for(unsigned i=0;i<shape->count;++i)positions[i]=(uint16_t)(base+shape->positions[i]);
+        if(native_chunky_hud_pixels(positions,shape->count,colour))return 1;
+    }
+#endif
     uint16_t positions[64];unsigned count=0;
     positions[count++]=(uint16_t)(320u*(unsigned)centre+pair_x-1u);
     positions[count++]=(uint16_t)(320u*(unsigned)centre+pair_x);
@@ -194,6 +259,11 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
     native_game_image.display_value_bcd = low_digits >> 4;
     bcd = native_game_image.display_value_bcd;
     native_game_image.display_value_bcd = shown;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    if(!(shown&0xffffff00u))
+        native_game_image.display_value=(shown>>4)*10u+(shown&15u);
+    else
+#endif
     unpack_display_value();
     value = ((int32_t)native_game_image.display_value) + adjust;
     native_game_image.display_value_bcd = bcd;
@@ -206,8 +276,8 @@ static void draw_altitude_tape(int32_t altitude) {
     int32_t rows, initial_rows;
     uint32_t bcd;
 
-    altitude = (int16_t)divu_word((uint32_t)altitude, 10);
-    centre = divs_word(prepare_tape_value(altitude, 0x20, 0x70, -50, -100), 3);
+    altitude = (int16_t)native_divu_word((uint32_t)altitude, 10);
+    centre = (int16_t)native_divs_word(prepare_tape_value(altitude, 0x20, 0x70, -50, -100), 3);
     row = (int16_t)(centre + 0x5B + native_game_image.redraw_state_word);
     native_game_image.hud_centre_x = row;
     row = (int16_t)(row + 2);
@@ -252,7 +322,7 @@ static void draw_speed_tape(ControlRecord *record) {
         speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
-    speed = (int16_t)divu_word((uint32_t)(int32_t)speed, 12);
+    speed = (int16_t)native_divu_word((uint32_t)(int32_t)speed, 12);
     if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
@@ -262,7 +332,7 @@ static void draw_speed_tape(ControlRecord *record) {
             draw_text_in_view(&label);
         }
     } else {
-        centre = divs_word(prepare_tape_value(speed, 0x20, 0x70, -50, -100), 3);
+        centre = (int16_t)native_divs_word(prepare_tape_value(speed, 0x20, 0x70, -50, -100), 3);
         row = (int16_t)(centre + 0x5B + native_game_image.redraw_state_word);
         native_game_image.hud_centre_x = row;
         rows = 0xDF2 + (int16_t)(centre * 40);
@@ -315,7 +385,7 @@ static void draw_heading_tape(ControlRecord *record) {
     uint32_t bcd;
 
     heading = (int16_t)(((int16_t)record->heading) >> 3);
-    centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
+    centre = (int16_t)-(int16_t)native_divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
     if (((int32_t)native_game_image.display_value_bcd) >= 0x360) native_game_image.display_value_bcd = 0;
     native_game_image.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);

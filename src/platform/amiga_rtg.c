@@ -55,7 +55,8 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
 }
 int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256],int extended_palette) {
     (void)extended_palette;
-    if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
+    if(!colours && !v->palette_valid)return 0;
+    if(colours && (!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours))) {
         memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
         if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
         LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);++v->palette_loads;

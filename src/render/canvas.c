@@ -428,7 +428,35 @@ typedef struct {
 } MaterialCrossings;
 static int collect_material_crossings(NativeCanvasScratch *s,unsigned edge_count,unsigned first,unsigned last,
                                       MaterialCrossings *rows) {
-    int32_t values[200];memset(rows->count+first,0,last-first+1);
+    memset(rows->count+first,0,last-first+1);
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+    for(unsigned i=0;i<edge_count;++i) {
+        const NativeCanvasEdge *edge=&s->edges[i];
+        CanvasScanEdge scan;scan_edge_start(&scan,edge);
+        uint8_t *counts=rows->count+edge->first;
+        int32_t (*crossings)[MATERIAL_ROW_CROSSINGS]=rows->x+edge->first;
+        unsigned remaining=edge->last-edge->first,index;
+        /* Walk each edge directly into the row's next free crossing.
+         * A ninth crossing declines before any live edge or pixel write. */
+        __asm__ volatile(
+            "moveq #0,%[index]\n"
+            "1: move.b (%[counts]),%[index]\n\tcmpi.b #8,%[index]\n\tbeq.s 3f\n\t"
+            "move.l %[x],(%[crossings],%[index].l*4)\n\taddq.b #1,(%[counts])+\n\t"
+            "lea 32(%[crossings]),%[crossings]\n\t"
+            "add.l %[step],%[x]\n\tadd.l %[part],%[error]\n\t"
+            "cmp.l %[denominator],%[error]\n\tbcs.s 2f\n\t"
+            "sub.l %[denominator],%[error]\n\tadd.l %[direction],%[x]\n"
+            "2: dbra %[remaining],1b\n3:"
+            : [counts] "+&a"(counts),[crossings] "+&a"(crossings),
+              [x] "+&d"(scan.x),[error] "+&d"(scan.error),
+              [remaining] "+&d"(remaining),[index] "=&d"(index)
+            : [step] "d"(scan.step),[denominator] "d"(edge->denominator),
+              [direction] "d"(scan.direction),[part] "d"(scan.part)
+            : "cc","memory");
+        if((uint16_t)remaining!=UINT16_MAX)return 0;
+    }
+#else
+    int32_t values[200];
     for(unsigned i=0;i<edge_count;++i) {
         const NativeCanvasEdge *edge=&s->edges[i];
         scan_material_edge(values,edge);
@@ -438,6 +466,7 @@ static int collect_material_crossings(NativeCanvasScratch *s,unsigned edge_count
             rows->x[y][count]=values[y];rows->count[y]=(uint8_t)(count+1);
         }
     }
+#endif
     return 1;
 }
 static void sort_material_crossings(int32_t *x,unsigned count) {

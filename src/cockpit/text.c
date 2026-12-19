@@ -236,6 +236,10 @@ void draw_text_in_view(Text *text) {
     text->column = ((int16_t)native_game_image.span_origin);
     text->rows += native_game_image.redraw_state_long;
     if(!coverage && native_chunky_hud_text_hidden(text->rows,text->x_origin))return;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    if(!coverage && native_chunky_hud_text(text->layout,text->chars,text->count,text->column,
+        text->x_origin,text->rows,(uint8_t)native_game_image.current_colour))return;
+#endif
     draw_text(text);
 }
 

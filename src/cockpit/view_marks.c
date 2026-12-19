@@ -160,13 +160,49 @@ void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
     walk_ring(&r);
 }
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The point table is walked forward and backward in four quarters. Keep
+ * the exact selected offset, including the one-row lower-half adjustment,
+ * for each original step. Other outlines retain the general source walk. */
+static int cached_range_point(int16_t steps,const uint8_t *outline,int8_t *dx,int8_t *dy) {
+    static struct {
+        uint8_t source[92];
+        int8_t x[180],y[180];
+        unsigned count,valid;
+    } cache;
+    if(outline!=native_game_image.range_point || steps<0)return 0;
+    if(!cache.valid || memcmp(cache.source,outline-2,sizeof cache.source)) {
+        unsigned quarter=0;
+        while(quarter<45 && (int8_t)outline[2*quarter+1]>=0) {
+            if((int8_t)outline[2*quarter]<0)return 0;
+            ++quarter;
+        }
+        if(quarter==45 || (int8_t)outline[-2]>=0)return 0;
+        unsigned count=0;
+        for(unsigned turn=0;turn<4;++turn)for(unsigned i=0;i<quarter;++i) {
+            const unsigned point=turn&1u?quarter-1-i:i;
+            const int x=(int8_t)outline[2*point],y=(int8_t)outline[2*point+1];
+            cache.x[count]=(int8_t)(turn>=2?-x:x);
+            cache.y[count++]=(int8_t)(turn==1 || turn==2?y-1:-y);
+        }
+        memcpy(cache.source,outline-2,sizeof cache.source);
+        cache.count=count;cache.valid=1;
+    }
+    if((unsigned)steps>=cache.count)return 2;
+    *dx=cache.x[steps];*dy=cache.y[steps];return 1;
+}
+#endif
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline) {
     /* The original point's bottom clip is row 143, plus its second pixel row. */
     if(native_chunky_hud_hidden())return;
     int16_t shift = native_game_image.span_origin_y, px, py;
     const uint8_t *at = outline;
     int8_t dx, dy;
-
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    const int cached=cached_range_point(steps,outline,&dx,&dy);
+    if(cached==2)return;
+    if(cached==1)goto found;
+#endif
     for (;;) { /* upper right */
         MarkOffset *at_ref = ((MarkOffset *)at);
     dx = (int8_t)at_ref->dx;

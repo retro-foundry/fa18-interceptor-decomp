@@ -273,7 +273,12 @@ static int game_main(int argc,char **argv) {
         native_clock_set_source(simulation_clock,NULL);
         /* audio_service touches audio state, samples and timer/Paula requests;
          * it neither observes render buffers nor changes geometry/binding. */
-        native_cooperative_set_nonrendering(audio_service,NULL);
+        if(lockstep)native_cooperative_set_nonrendering(audio_service,NULL);
+        else {
+            struct List *replies=&app.audio_alarm.port->mp_MsgList;
+            native_cooperative_set_nonrendering_timer(audio_service,NULL,&app.audio_alarm.armed,
+                &replies->lh_Head,(const struct Node *)&replies->lh_Tail);
+        }
     }
     /* At full RTG cadence retain a completed world until its presentation.
      * When service debt accumulates, advance intermediate physics without
@@ -283,6 +288,9 @@ static int game_main(int argc,char **argv) {
 #else
     const int preserve_worlds=0;
 #endif
+    uint32_t original_palette[256]={0};
+    uint16_t source_palette[32];
+    int original_palette_valid=0;
     amiga_runtime_memory_lock(1);int running=1;
     while(running && ((!frames || app.game->ticks<frames) ||
           (preserve_worlds && app.chunky->worlds!=presented_worlds))) {
@@ -388,16 +396,21 @@ static int game_main(int argc,char **argv) {
              * picture on its screen after the next iteration has run. */
             extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid;
             if(lockstep && native_lockstep_shown_valid) indices=native_lockstep_shown;
-            uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
             extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
             if(lockstep && native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) app.game->palette[i]=native_lockstep_palette[i];}
             if(!fog) {
-                for(unsigned i=0;i<32;++i) {
-                    const unsigned c=picture->palette[i];
-                    original[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
-                }
-                colours=original;
+                if(!original_palette_valid || memcmp(source_palette,picture->palette,sizeof source_palette)) {
+                    memcpy(source_palette,picture->palette,sizeof source_palette);
+                    for(unsigned i=0;i<32;++i) {
+                        const unsigned c=source_palette[i];
+                        original_palette[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
+                    }
+                    original_palette_valid=1;
+                    colours=original_palette;
+                } else if(!app.video.palette_valid || transferred_fog!=fog) {
+                    colours=original_palette;
+                } else colours=NULL;
             }
             if(!native_amiga_video_present(&app.video,indices,colours,fog)) {log_message("Amiga display transfer failed\n");goto done;}
             transferred_page=page;transferred_revision=revision;transferred_fog=fog;

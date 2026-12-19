@@ -500,14 +500,7 @@ int native_chunky_glyph8_colour(const uint8_t *glyph,uint8_t *const destinations
         if(screen_offset(destinations[c])!=active->components[page][c]+offset)return 0;
     return colour_glyph_at(glyph,page,offset,shift,rows,colour);
 }
-int native_chunky_hud_glyph8_colour(const uint8_t *glyph,unsigned character,const void *table,
-    unsigned offset,int shift,uint8_t colour) {
-    if(!active || !active->hud_plane_table || active->hud_plane_table!=table ||
-       offset>8000u-164u || shift<0 || shift>15 || source_overlaps_image(glyph,5))return 0;
-    const unsigned page=active->hud_page,start=8*offset+(unsigned)shift;
-    if(active->semantic_only || hidden_hud_span(page,offset,164))return 1;
-    if(character>=64 || !fresh_hud_pixels(page,start+4*320+8))
-        return colour_glyph_at(glyph,page,offset,shift,5,colour);
+static inline NativeHudGlyph *cached_hud_glyph(const uint8_t *glyph,unsigned character) {
     /* Glyph masks have five immutable rows. Cache their exact covered
      * offsets and refresh the cache if the source bytes ever change. */
     NativeHudGlyph *cached=&active->hud_glyphs[character];
@@ -519,10 +512,69 @@ int native_chunky_hud_glyph8_colour(const uint8_t *glyph,unsigned character,cons
                 if(glyph[row]&(0x80u>>bit))cached->positions[count++]=(uint16_t)(320*row+bit);
         cached->pattern=pattern;cached->final_row=glyph[4];cached->count=(uint8_t)count;
     }
+    return cached;
+}
+int native_chunky_hud_glyph8_colour(const uint8_t *glyph,unsigned character,const void *table,
+    unsigned offset,int shift,uint8_t colour) {
+    if(!active || !active->hud_plane_table || active->hud_plane_table!=table ||
+       offset>8000u-164u || shift<0 || shift>15 || source_overlaps_image(glyph,5))return 0;
+    const unsigned page=active->hud_page,start=8*offset+(unsigned)shift;
+    if(active->semantic_only || hidden_hud_span(page,offset,164))return 1;
+    if(character>=64 || !fresh_hud_pixels(page,start+4*320+8))
+        return colour_glyph_at(glyph,page,offset,shift,5,colour);
+    NativeHudGlyph *cached=cached_hud_glyph(glyph,character);
     hud_write_pixels(active->materials[page]+start,active->pages[page]+start,
         cached->positions,cached->count,colour&15u);
     active->writes+=4u*cached->count;return 1;
 }
+
+#if defined(FA18_AMIGA_RTG060)
+int native_chunky_hud_text(const GameWord *layout,const uint8_t *chars,int count,
+    int16_t column,int16_t x_origin,uint32_t rows,uint8_t colour) {
+    if(!active || !active->hud_plane_table ||
+       active->hud_plane_table!=native_game_image.page_plane_table ||
+       !active->live || !active->presented ||
+       active->fresh_material_page!=active->hud_page+1 || count<1 || count>6)return 0;
+    const uintptr_t owner=(uintptr_t)active,array=(uintptr_t)layout,string=(uintptr_t)chars;
+    if((array>=owner?array-owner<sizeof *active:owner-array<(unsigned)count*4u) ||
+       (string>=owner?string-owner<sizeof *active:owner-string<(unsigned)count))return 0;
+    const PlaneTable *table=(const PlaneTable *)active->hud_plane_table;
+    struct {uint16_t start;uint8_t character,colour;const uint8_t *glyph;} cells[6];
+    unsigned visible=0;
+    const int16_t across=(int16_t)(column*2);
+    /* Resolve the live layout and original odd/clipped character policy
+     * once, before publishing any fresh indexed glyph. */
+    for(int i=0;i<count;++i) {
+        const uint8_t ch=chars[i];
+        const int16_t at=layout[2*i],left=(int16_t)(x_origin+across+at);
+        if(ch==' ' || left<0 || left>=40)continue;
+        const unsigned offset=rows+(uint32_t)(int32_t)(int16_t)(at+across);
+        if(ch<0x20 || ch>=0x60 || offset>8000u-164u)return 0;
+        if((uintptr_t)(table->plane[0]+offset)&1u)continue;
+        const uint16_t mode=(uint16_t)layout[2*i+1];
+        const unsigned start=8*offset+(mode>>12);
+        if(start+4u*320u+8u>active->fresh_material_bytes)return 0;
+        const uint8_t *glyph=(const uint8_t *)native_game_image.small_glyphs+
+            (int32_t)native_game_image.small_glyphs[ch-0x20];
+        if(source_overlaps_image(glyph,5))return 0;
+        cells[visible].start=(uint16_t)start;
+        cells[visible].character=(uint8_t)(ch-0x20);
+        cells[visible].colour=mode&0xf0u?15u:colour&15u;
+        cells[visible++].glyph=glyph;
+    }
+    if(active->semantic_only)return 1;
+    const unsigned page=active->hud_page;
+    uint8_t *material=active->materials[page],*pixels=active->pages[page];
+    unsigned written=0;
+    for(unsigned i=0;i<visible;++i) {
+        NativeHudGlyph *glyph=cached_hud_glyph(cells[i].glyph,cells[i].character);
+        hud_write_pixels(material+cells[i].start,pixels+cells[i].start,
+            glyph->positions,glyph->count,cells[i].colour);
+        written+=glyph->count;
+    }
+    active->writes+=4*written;return 1;
+}
+#endif
 
 #endif
 
@@ -1038,6 +1090,58 @@ static int hud_full_colour_points(void) {
     return active && active->hud_plane_table && active->hud_plane_table==native_game_image.page_plane_table &&
         active->hud_standard_pixel_masks && native_game_image.line_style==0x000fffffu;
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+int native_chunky_hud_lights(int x,int y,const uint8_t colours[5]) {
+    if(!hud_full_colour_points() || !active->presented || x<1 || x+12>=320 ||
+       y<145 || y+4>=200 || (active->fresh_material_page==active->hud_page+1 &&
+       active->fresh_material_bytes>320u*(unsigned)y))return 0;
+    static const uint8_t columns[]={0,2,5,7,5,7,0,2,10,12};
+    uint16_t offsets[10];uint8_t widths[10];
+    /* Validate every original square mask before modifying either page.
+     * A word-boundary mask may cover a different number of pixels. */
+    for(unsigned i=0;i<10;++i) {
+        const unsigned column=(unsigned)x+columns[i];
+        const uint16_t mask=native_game_image.pair_masks[column&15u];
+        if(!mask)return 0;
+        const unsigned first=(unsigned)__builtin_clz((uint32_t)mask)-16u;
+        if(mask==(0x8000u>>first))widths[i]=1;
+        else if(first<15 && mask==(0xc000u>>first))widths[i]=2;
+        else return 0;
+        const unsigned row_x=(column&~15u)+first;
+        if(row_x+widths[i]>320)return 0;
+        offsets[i]=(uint16_t)(320u*(unsigned)(y+(i>=4?3:0))+row_x);
+    }
+    if(active->semantic_only)return 1;
+    const unsigned page=active->hud_page;
+    unsigned changed=0,writes=0;
+    for(unsigned i=0;i<10;++i) {
+        const uint8_t colour=colours[i>>1];
+        const unsigned offset=offsets[i];
+        unsigned width=widths[i];
+        if(!(i&1u) && offsets[i+1]==offset+width && width+widths[i+1]==4) {
+            width=4;++i;
+        }
+        uint8_t *m=active->materials[page]+offset,*p=active->pages[page]+offset;
+        const uint32_t ink=native_canvas_byte_lanes(colour);
+        for(unsigned row=0;row<2;++row,m+=320,p+=320) {
+            if(width==4) {
+                const uint32_t before=load_four(m),after=(before&0xf0f0f0f0u)|ink;
+                changed|=publish_four(m,p,before,after,load_four(p),after);
+            } else if(width==2) {
+                const uint16_t before=native_storage_load16(m),after=(uint16_t)((before&0xf0f0u)|ink);
+                if(before!=after)native_storage_store16(m,after);
+                if(native_storage_load16(p)!=after) {native_storage_store16(p,after);changed=1;}
+            } else {
+                const uint8_t before=*m,after=(uint8_t)((before&0xf0u)|colour);
+                if(before!=after)*m=after;
+                if(*p!=after) {*p=after;changed=1;}
+            }
+        }
+        writes+=8*width;
+    }
+    active->writes+=writes;changed_by(active,page,changed);return 1;
+}
+#endif
 int native_chunky_hud_shape(const uint16_t *positions,unsigned count,unsigned base,unsigned extent,uint8_t colour) {
     if(!hud_full_colour_points() || base>NATIVE_CHUNKY_BYTES || extent>NATIVE_CHUNKY_BYTES-base)return 0;
     const unsigned page=active->hud_page;

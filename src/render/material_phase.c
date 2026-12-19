@@ -238,9 +238,9 @@ int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,u
         if(stop>last+1u)stop=last+1u;
         while(y<stop) {
             const int32_t *left=a+y,*right=b+y;
-            uint32_t *rows=phase.rows+y;
+            uint32_t *rows=phase.rows+y,*bits=phase.bits[y];
             unsigned remaining=stop-y-1;
-            int lo,hi;uint32_t row,old_lo;
+            int lo,hi;uint32_t row,old_lo,leading,trailing;
             /* Complete the common empty/single/full row merges in registers.
              * A disjoint interval or an existing complex row returns its
              * exact clipped span to the shared merge owner. */
@@ -253,23 +253,46 @@ int native_material_map_edges(const int32_t *a,const int32_t *b,unsigned first,u
                 "asr.l #8,%[lo]\n\tasr.l #8,%[hi]\n\t"
                 "tst.l %[lo]\n\tbpl.s 4f\n\tmoveq #0,%[lo]\n"
                 "4: cmpi.l #320,%[hi]\n\tble.s 5f\n\tmove.l #320,%[hi]\n"
-                "5: cmp.l %[hi],%[lo]\n\tbge.s 8f\n\tmoveq #1,%[drawn]\n\t"
-                "cmpi.l #320,%[row]\n\tbeq.s 8f\n\t"
-                "tst.l %[row]\n\tbeq.s 7f\n\t"
-                "tst.l %[lo]\n\tbne.s 6f\n\tcmpi.w #320,%[hi]\n\tbeq.s 7f\n"
-                "6: cmpi.l #0x40000000,%[row]\n\tbcc.s 9f\n\t"
-                "move.l %[row],%[old_lo]\n\tswap %[old_lo]\n\t"
-                "cmp.w %[old_lo],%[hi]\n\tblt.s 9f\n\tcmp.w %[row],%[lo]\n\tbgt.s 9f\n\t"
+                "5: cmp.l %[hi],%[lo]\n\tbge.w 8f\n\tmoveq #1,%[drawn]\n\t"
+                "cmpi.l #320,%[row]\n\tbeq.w 8f\n\t"
+                "tst.l %[row]\n\tbeq.w 7f\n\t"
+                "tst.l %[lo]\n\tbne.s 6f\n\tcmpi.w #320,%[hi]\n\tbeq.w 7f\n"
+                "6: cmpi.l #0x40000000,%[row]\n\t"
+                "beq.w 11f\n\tbcs.s 12f\n\t"
+                /* A repeated span contained by either retained interval
+                 * never changes that row's union. */
+                "move.l %[row],%[old_lo]\n\tswap %[old_lo]\n\tandi.w #0x3fff,%[old_lo]\n\t"
+                "cmp.w %[old_lo],%[lo]\n\tblt.s 13f\n\tcmp.w %[row],%[hi]\n\tble.w 8f\n"
+                "13: move.l %c[second_offset](%[rows]),%[row]\n\tmove.l %[row],%[old_lo]\n\tswap %[old_lo]\n\t"
+                "cmp.w %[old_lo],%[lo]\n\tblt.w 9f\n\tcmp.w %[row],%[hi]\n\tble.w 8f\n\tbra.w 9f\n"
+                "12: move.l %[row],%[old_lo]\n\tswap %[old_lo]\n\t"
+                "cmp.w %[old_lo],%[hi]\n\tblt.w 9f\n\tcmp.w %[row],%[lo]\n\tbgt.w 9f\n\t"
                 "cmp.w %[old_lo],%[lo]\n\tble.s 10f\n\tmove.w %[old_lo],%[lo]\n"
                 "10: cmp.w %[row],%[hi]\n\tbge.s 7f\n\tmove.w %[row],%[hi]\n"
                 "7: swap %[lo]\n\tmove.w %[hi],%[lo]\n\t"
-                "cmp.l %[row],%[lo]\n\tbeq.s 8f\n\tmove.l %[lo],(%[rows])\n"
-                "8: addq.l #4,%[rows]\n\tdbra %[remaining],1b\n"
+                "cmp.l %[row],%[lo]\n\tbeq.w 8f\n\tmove.l %[lo],(%[rows])\n"
+                "bra.w 8f\n"
+                /* The complex coverage row uses ten big-endian bit words.
+                 * Merge the two ends and assign any complete middle words. */
+                "11: move.l %[lo],%[row]\n\tlsr.l #5,%[row]\n\t"
+                "move.l %[hi],%[old_lo]\n\tsubq.l #1,%[old_lo]\n\tlsr.l #5,%[old_lo]\n\t"
+                "andi.l #31,%[lo]\n\tneg.l %[hi]\n\tandi.l #31,%[hi]\n\t"
+                "moveq #-1,%[leading]\n\tlsr.l %[lo],%[leading]\n\t"
+                "moveq #-1,%[trailing]\n\tlsl.l %[hi],%[trailing]\n\t"
+                "cmp.l %[old_lo],%[row]\n\tbne.s 14f\n\t"
+                "and.l %[trailing],%[leading]\n\tor.l %[leading],(%[bits],%[row].l*4)\n\tbra.s 8f\n"
+                "14: or.l %[leading],(%[bits],%[row].l*4)\n\t"
+                "or.l %[trailing],(%[bits],%[old_lo].l*4)\n"
+                "15: addq.l #1,%[row]\n\tcmp.l %[old_lo],%[row]\n\tbge.s 8f\n\t"
+                "move.l #-1,(%[bits],%[row].l*4)\n\tbra.s 15b\n"
+                "8: addq.l #4,%[rows]\n\tlea 40(%[bits]),%[bits]\n\tdbra %[remaining],1b\n"
                 "9:"
-                : [left] "+&a"(left),[right] "+&a"(right),[rows] "+&a"(rows),
+                : [left] "+&a"(left),[right] "+&a"(right),[rows] "+&a"(rows),[bits] "+&a"(bits),
                   [remaining] "+&d"(remaining),[drawn] "+&d"(drawn),
-                  [lo] "=&d"(lo),[hi] "=&d"(hi),[row] "=&d"(row),[old_lo] "=&d"(old_lo)
-                : : "cc","memory");
+                  [lo] "=&d"(lo),[hi] "=&d"(hi),[row] "=&d"(row),[old_lo] "=&d"(old_lo),
+                  [leading] "=&d"(leading),[trailing] "=&d"(trailing)
+                : [second_offset] "i"(offsetof(__typeof__(phase),second)-offsetof(__typeof__(phase),rows))
+                : "cc","memory");
             if((uint16_t)remaining==UINT16_MAX)y=stop;
             else {
                 y=stop-1u-remaining;
@@ -309,12 +332,35 @@ int native_material_map(uint8_t *pixels,unsigned count) {
     native_material_map_row(y,first,last);
     return 1;
 }
+#if defined(FA18_AMIGA_RTG060) && defined(__m68k__)
+/* A large uniform span sends the same eight register lanes to both Fast
+ * RAM pages. Keep the register setup and saved-register frame outside
+ * the short-span path. */
+static __attribute__((noinline)) void fill_both_blocks(uint8_t *material,uint8_t *display,
+    unsigned blocks,uint32_t ink) {
+    const uint8_t *end=material+32u*blocks;
+    __asm__ volatile(
+        "move.l %[ink],%%d0\n\tmove.l %%d0,%%d1\n\tmove.l %%d0,%%d2\n\t"
+        "move.l %%d0,%%d3\n\tmove.l %%d0,%%d4\n\tmove.l %%d0,%%d5\n\t"
+        "move.l %%d0,%%d6\n\tmove.l %%d0,%%d7\n"
+        "1: movem.l %%d0-%%d7,(%[material])\n\tmovem.l %%d0-%%d7,(%[display])\n\t"
+        "lea 32(%[material]),%[material]\n\tlea 32(%[display]),%[display]\n\t"
+        "cmpa.l %[end],%[material]\n\tbcs.s 1b"
+        : [material] "+&a"(material),[display] "+&a"(display)
+        : [ink] "a"(ink),[end] "a"(end)
+        : "d0","d1","d2","d3","d4","d5","d6","d7","cc","memory");
+}
+#endif
 /* Both complete outputs receive the same material indices at the scene's
  * publication boundary. Avoid reading the just-painted material page back.
  * Earlier observers still synchronize the material page by itself. */
 static void fill_both(uint8_t *material,uint8_t *display,unsigned count,unsigned colour) {
 #if defined(FA18_AMIGA) && defined(__m68k__)
+#if defined(FA18_AMIGA_RTG060)
+    if(((uintptr_t)material^(uintptr_t)display)&3u) {
+#else
     if(count>=128 || (((uintptr_t)material^(uintptr_t)display)&3u)) {
+#endif
         memset(material,(int)colour,count);memset(display,(int)colour,count);return;
     }
     if(count && ((uintptr_t)material&1u)) {
@@ -325,6 +371,13 @@ static void fill_both(uint8_t *material,uint8_t *display,unsigned count,unsigned
         native_storage_store16(material,(uint16_t)ink);native_storage_store16(display,(uint16_t)ink);
         material+=2;display+=2;count-=2;
     }
+#if defined(FA18_AMIGA_RTG060)
+    if(count>=128) {
+        const unsigned blocks=count>>5;
+        fill_both_blocks(material,display,blocks,ink);
+        material+=32u*blocks;display+=32u*blocks;count&=31u;
+    }
+#endif
     const unsigned words=count>>2;
     if(words) {
         uint8_t *end=material+4*words;

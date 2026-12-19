@@ -332,11 +332,63 @@ static void box_side(int i, int16_t x, int16_t y) {
     draw_line(x0, y0, x1, y1);
 }
 
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+/* The ordinary target square has two 16-dot vertical sides and two
+ * 19-dot horizontal sides. Keep the blitter's y+1 horizontal rule and
+ * the original duplicate corner dots. A clipped/sliding square uses the
+ * ordinary side owner. */
+static int draw_fresh_target_box(void) {
+    static const int16_t corners[]={-9,8,-9,-8,9,-8,9,8,-9,8};
+    static const uint16_t positions[]={
+        0, 320, 640, 960, 1280, 1600, 1920, 2240, 2560, 2880,
+        3200, 3520, 3840, 4160, 4480, 4800, 0, 1, 2, 3,
+        4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+        14, 15, 16, 17, 18, 18, 338, 658, 978, 1298,
+        1618, 1938, 2258, 2578, 2898, 3218, 3538, 3858, 4178, 4498,
+        4818, 5138, 5137, 5136, 5135, 5134, 5133, 5132, 5131, 5130,
+        5129, 5128, 5127, 5126, 5125, 5124, 5123, 5122, 5121, 5120,
+    };
+    if(native_canvas_current() || native_game_image.redraw_state_word ||
+       native_game_image.line_style!=0x000fffffu ||
+       memcmp(native_game_image.box_corners,corners,sizeof corners))return 0;
+    const int16_t tx=native_game_image.target_mark.x,ty=native_game_image.target_mark.y;
+    int16_t x=tx,y=ty;
+    if(player_record()->pitch_rate) {
+        const OffsetPair *jitter=&native_game_image.jitter_steps[(((uint16_t)player_record()->position[0])&0x1c)>>2];
+        x=(int16_t)(x+jitter->x);y=(int16_t)(y+jitter->y);
+    }
+    x=across(x);y=down(y);
+    const int origin=native_game_image.span_origin_y;
+    const int frame_left=native_game_image.hud_frame_points[0][0];
+    const int frame_right=native_game_image.hud_frame_points[4][0];
+    const int left=frame_left+1+origin,right=frame_right-1+origin;
+    const int top=native_game_image.hud_frame_points[1][1],bottom=native_game_image.hud_frame_points[0][1];
+    if(origin<-320 || origin>320 || (unsigned)frame_left>=320 || (unsigned)frame_right>=320 ||
+       top<0 || bottom>=145 || top>bottom)return 0;
+    if(x<9 || x>310 || y<8 || y+9>=145 || x-9<left || x+9>right ||
+       y-8<top || y+8>bottom || y+9>(int16_t)native_game_image.line_last_row)return 0;
+    const unsigned base=320u*(unsigned)(y-7)+(unsigned)(x-9);
+    if(!native_chunky_hud_hidden() && !native_chunky_hud_shape(positions,
+        sizeof positions/sizeof positions[0],base,16u*320u+19u,HUD_COLOUR))return 0;
+    for(unsigned side=0;side<4;++side) {
+        if(!native_game_image.post_input_event)step_seeker(tx,ty);
+        native_game_image.hud_line_index=(uint16_t)(4*(side+1));
+    }
+    native_game_image.poly_plane_bits=HUD_COLOUR;
+    native_game_image.selection_marker=native_game_image.target_mark;
+    native_game_image.target_mark.x=0xffff;
+    return 1;
+}
+#endif
+
 void draw_target_box(void) {
     int i;
 
     native_game_image.hud_line_index = 0;
     native_game_image.current_colour = HUD_COLOUR;
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    if(draw_fresh_target_box())return;
+#endif
     for (i = 0; i < 4; i++) {
         int16_t x = native_game_image.target_mark.x, y = native_game_image.target_mark.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);

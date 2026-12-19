@@ -44,6 +44,7 @@ static void finish_flip(AgaDisplay *a,unsigned required) {
     }
 }
 static int palette(NativeAmigaVideo *v,const uint32_t colours[256]) {
+    if(!colours)return v->palette_valid;
     if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
         memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
         if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;

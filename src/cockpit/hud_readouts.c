@@ -4,12 +4,15 @@
 #include "game/globals.h"
 #include "cockpit/numbers.h"
 #include "render/plot.h"
+#include "render/chunky.h"
+#include "render/canvas.h"
 #include "game/stages.h"
 #include "cockpit/text.h"
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "math/integer.h"
 
 /* Small-text modes: glyphs set, glyphs cleared on a set cell, cell cleared. */
 #define SMALL_DRAW    0x0FCA
@@ -42,15 +45,12 @@ static void show(int32_t value) {
     pack_display_value();
 }
 
-/* DIVU.W / DIVS.W: on overflow the dividend's low word stays. */
-static int16_t divu_word(int32_t dividend, uint16_t divisor) {
-    uint32_t q = (uint32_t)dividend / divisor;
-    return (int16_t)(q > 0xFFFF ? (uint16_t)dividend : (uint16_t)q);
+/* Preserve the source's low word on a quotient overflow. */
+static int16_t divu_word(int32_t dividend,uint16_t divisor) {
+    return (int16_t)native_divu_word((uint32_t)dividend,divisor);
 }
-
-static int16_t divs_word(int32_t dividend, int16_t divisor) {
-    int32_t q = dividend / divisor;
-    return (int16_t)(q != (int16_t)q ? (uint16_t)dividend : (uint16_t)q);
+static int16_t divs_word(int32_t dividend,int16_t divisor) {
+    return (int16_t)native_divs_word(dividend,divisor);
 }
 
 /* In a context the readouts are drawn only while both allow it. */
@@ -334,6 +334,13 @@ void draw_threat_lights(void) {
 
     native_game_image.line_style = 0xFFFFF;
     light_colour(events & 4, 1);
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+    const uint8_t colours[5]={events&4?1:3,events&2?4:3,events&0x10?2:3,
+        events&0x20?2:3,((record->status&4) && (native_game_image.stream_skip&2))?1:3};
+    if(!native_canvas_current() && native_chunky_hud_lights(x,y,colours)) {
+        native_game_image.current_colour=colours[4];return;
+    }
+#endif
     if (!plot_square_in_view(0x125, 0x9C)) return;
     plot_square((int16_t)(x + 2), y);
     light_colour(events & 2, 4);

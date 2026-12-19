@@ -6,6 +6,7 @@
 #include <string.h>
 #if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
 #include "render/m68k_memory.h"
+#include "platform/cooperative.h"
 #include "render/material_phase.h"
 #include "render/widescreen.h"
 #include "cockpit/numbers.h"
@@ -129,6 +130,33 @@ static int render_word_kernels(void) {
 }
 #endif
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+static void timer_gate_service(void *context) {
+    ++*(unsigned *)context;
+}
+static int timer_gate_check(void) {
+    unsigned calls=0;int armed=1;
+    uint32_t sentinel=0,reply=0;
+    struct Node *tail=(struct Node *)&sentinel;
+    struct Node *volatile head=tail;
+    native_cooperative_set_nonrendering_timer(timer_gate_service,&calls,&armed,&head,tail);
+    native_cooperative_service();
+    if(calls || !native_cooperative_nonrendering())goto fail;
+    head=(struct Node *)&reply;
+    native_cooperative_service();
+    if(calls!=1)goto fail;
+    head=tail;armed=0;
+    native_cooperative_service();
+    if(calls!=2)goto fail;
+    armed=1;
+    native_cooperative_set_nonrendering(timer_gate_service,&calls);
+    native_cooperative_service();
+    if(calls!=3)goto fail;
+    native_cooperative_set(NULL,NULL);
+    native_cooperative_service();
+    return calls==3;
+fail:
+    native_cooperative_set(NULL,NULL);return 0;
+}
 static int material_check(void) {
     const unsigned height=145,bytes=320*height;
     NativeWidescreen *w=calloc(1,sizeof *w);
@@ -360,10 +388,25 @@ int main(void) {
         {uint8_t w[2];put16(w,0x8765);if(native_data_read16(0xc7fffe)!=0x8765 || native_data_read8(0xc7ffff)!=w[1]) return 20;}
     }
 #if (defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_FAST_CORE)) && defined(__GNUC__)
+    if(!timer_gate_check()) {puts("Cooperative timer gate mismatch");return 20;}
+    puts("Cooperative timer: empty, ready, overdue and rebinding cases passed");
     if(!material_check() || !bcd_check() || !mask_edge_check())return 20;
     extern int native_canvas_general_scan_check(void);
     if(!native_canvas_general_scan_check()) {puts("General material edge mismatch");return 20;}
     puts("General material edges: 1024 directed row sets and unchanged overflow fallbacks passed");
+#if defined(FA18_AMIGA_RTG060)
+    extern int native_clip_compact_projection_check(void);
+    if(!native_clip_compact_projection_check()) {puts("Compact reused projection mismatch");return 20;}
+    extern int native_postflight_bcd_check(void);
+    if(!native_postflight_bcd_check()) {puts("Tape BCD adjustment mismatch");return 20;}
+    puts("Tape BCD: 32768 packed add/subtract cases passed");
+    extern int native_clip_stream_check(void);
+    if(!native_clip_stream_check())return 20;
+    extern int native_clip_uniform_check(void);
+    if(!native_clip_uniform_check()) {puts("Unshifted clip classification mismatch");return 20;}
+    puts("Unshifted clip classification: 4096 exact directed and wrapped cases passed");
+    puts("Compact reused projection: 4096 exact whole/fractional vertices passed");
+#endif
 #endif
     native_storage_bind(NULL);free(b);free(a);
     puts("Storage: 4096 mixed-width checks, odd addresses, bank endpoints and owner rebinding passed");

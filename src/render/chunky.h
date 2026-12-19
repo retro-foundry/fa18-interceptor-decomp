@@ -1,6 +1,6 @@
 #ifndef FA18_NATIVE_CHUNKY_H
 #define FA18_NATIVE_CHUNKY_H
-#include "game/storage.h"
+#include "game/memory.h"
 #include "render/render_line.h"
 #include <stdint.h>
 struct NativeFrontend;
@@ -107,6 +107,11 @@ int native_chunky_hud_points(const void *table,unsigned offset,uint16_t mask,uns
 int native_chunky_hud_pixels(const uint16_t *positions,unsigned count,uint8_t colour);
 /* A cached, validated shape relative to a freshly painted world position. */
 int native_chunky_hud_shape(const uint16_t *positions,unsigned count,unsigned base,unsigned extent,uint8_t colour);
+#if defined(FA18_AMIGA_RTG060) && defined(__GNUC__)
+int native_chunky_hud_lights(int x,int y,const uint8_t colours[5]);
+int native_chunky_hud_text(const GameWord *layout,const uint8_t *chars,int count,
+    int16_t column,int16_t x_origin,uint32_t rows,uint8_t colour);
+#endif
 typedef struct {unsigned first,count;uint8_t colour;} NativeHudStroke;
 int native_chunky_hud_strokes(const uint16_t *positions,const NativeHudStroke *strokes,unsigned count,unsigned extent);
 int native_chunky_hud_hidden(void);

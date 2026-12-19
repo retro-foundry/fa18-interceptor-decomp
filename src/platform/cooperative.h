@@ -13,6 +13,13 @@ int native_cooperative_geometry_stable(void);
  * registration. Reading shared source state and updating audio are allowed.
  * Unlike geometry_stable, this permits a scene-owned deferred material pass. */
 void native_cooperative_set_nonrendering(void (*service)(void *),void *context);
+#ifdef FA18_AMIGA
+struct Node;
+/* The dedicated timer port has no other message owner. An armed request
+ * with an empty reply list can skip the task-context service call. */
+void native_cooperative_set_nonrendering_timer(void (*service)(void *),void *context,
+    const int *armed,struct Node *const volatile *head,const struct Node *tail);
+#endif
 int native_cooperative_nonrendering(void);
 void native_cooperative_service(void);
 #ifdef FA18_AMIGA
