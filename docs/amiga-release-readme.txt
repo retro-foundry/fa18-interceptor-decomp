@@ -26,7 +26,8 @@ This archive targets @CPU@ / @VARIANT@.
 
 For a modern accelerator with RTG, choose the RTG-020 ZIP (68020+).
 It uses the compatible 68020 instruction set with no FPU requirement.
-The 040 and 060 ZIPs target those specific CPUs.
+The 040 and 060 ZIPs target those CPUs. On PiStorm, Emu68's 68040 CPU
+personality can launch the 060 builds as well.
 
 The launchers set a 256 KiB stack and share the writable saves directory.
 Keep your existing saves when upgrading. Ctrl-C exits to Workbench.
@@ -39,7 +40,9 @@ No FPU or AHI is required. Audio uses Paula and audio.device.
 Code, game data, stack, assets and indexed render pages require Fast RAM.
 Paula reserves a separate 1 MiB Chip RAM pool.
 
-RTG requires Picasso96/uaegfx or CyberGraphX and an exact 320x200, 8-bit mode.
+RTG requires Picasso96 (including VideoCore and uaegfx) or CyberGraphX
+with a 320x200 or larger indexed or high-colour mode. The preferred mode
+is 320x200, 8-bit; larger modes center an integer-scaled original raster.
 RTG defaults to 60 Hz. For a 50 Hz RTG mode, append --display-hz 50
 to the executable command in the launcher.
 

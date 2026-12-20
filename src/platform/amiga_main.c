@@ -190,8 +190,10 @@ static int game_main(int argc,char **argv) {
     if(!DOSBase || DOSBase->dl_lib.lib_Version<37) return 20;
     app.log=fopen(log,"w");if(!app.log) {fprintf(stderr,"Cannot create Amiga log: %s\n",log);return 20;}
     log_message("F/A-18 Interceptor native Amiga " NATIVE_AMIGA_LABEL "; " NATIVE_AMIGA_CPU ", no FPU required; SDL/CPU emulation: none\n");
+    const int emu68=OpenResource("devicetree.resource")!=NULL;
+    if(emu68) log_message("Emu68 resource detected\n");
 #if defined(FA18_AMIGA_AGA060) || defined(FA18_AMIGA_RTG060)
-    if(!(SysBase->AttnFlags&AFF_68060)) {
+    if(!(SysBase->AttnFlags&AFF_68060) && !(emu68 && (SysBase->AttnFlags&AFF_68040))) {
 #elif defined(FA18_AMIGA_AGA040) || defined(FA18_AMIGA_RTG040)
     if(!(SysBase->AttnFlags&AFF_68040)) {
 #else
@@ -236,8 +238,12 @@ static int game_main(int argc,char **argv) {
     if(!headless) app.game->demo_corrections=&app.demo_corrections;
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
-    log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",
-        (unsigned long)sizeof *app.game,app.video.width,app.video.height);
+    const char *video_description=NATIVE_AMIGA_VIDEO_DESCRIPTION;
+#if !defined(FA18_AMIGA_AGA040) && !defined(FA18_AMIGA_AGA060)
+    if(app.video.backend) video_description="Fast RAM RTG presentation";
+#endif
+    log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; 320x200 artwork; %s\n",
+        (unsigned long)sizeof *app.game,app.video.width,app.video.height,video_description);
     if(!headless) {
         if(!render_hz) render_hz=app.game->simulation_time.rate;
         log_message("Presentation: %u Hz, no interpolation; simulation %u Hz; PAL services/audio 50 Hz; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",

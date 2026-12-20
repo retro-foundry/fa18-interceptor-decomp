@@ -1,12 +1,16 @@
 # F/A-18 Interceptor: Amiga RTG and AGA v1.0.0
 
 This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
-exact 320x200, 256-colour RTG screen and keeps the original artwork at its
-native size. World, cockpit, menus and HUD render directly into indexed RTG
-pages. Paula audio uses `audio.device`; it does not require AHI or an FPU.
+exact 320x200, 256-colour RTG screen when that mode is available. World,
+cockpit, menus and HUD retain the original indexed 320x200 raster. If the
+configured RTG modes are larger or high-colour, the game selects a compatible
+mode and presents the original view at an integer scale, centered in the screen.
+Palette changes are preserved in high-colour modes. Paula audio uses
+`audio.device` and requires no FPU.
 On linear RTG bitmaps, presentation locks the bitmap briefly and copies the
 indexed frame directly, using one contiguous copy when the row stride is 320.
-Banked bitmaps retain the driver's pixel-array path.
+Banked bitmaps and drivers without a usable bitmap lock use the pixel-array
+path. Scaled and high-colour output is prepared in Fast RAM before transfer.
 
 The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
 into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
@@ -35,11 +39,21 @@ Fog is off by default.
 
 All builds target the full display cadence: 50 Hz PAL AGA or 60 Hz NTSC AGA.
 RTG defaults to 60 Hz, with `--display-hz 50` for a 50 Hz RTG mode.
-Choose RTG-020 (68020+) for a modern RTG accelerator. Menus, viewport
+Choose RTG-020 (68020+) for a modern RTG accelerator. PiStorm's Emu68
+is detected through `devicetree.resource`, and its 68040 CPU personality
+can also launch the integer-only 68060 builds. Menus, viewport
 services and Paula retain their independent 50 Hz clock. Amiga builds
 display live frames without interpolation.
 When service debt builds up, the game skips intermediate world rasterizations
 while keeping the physics steps and the independent Paula clock.
+
+The December 2026 compatibility check used WinUAE's 68040 CPU, an Emu68
+resource marker and 128 MiB Zorro III Fast RAM at `$40000000`. All five builds
+completed 900-tick demos with 835 flight steps, identical final image hashes
+and zero gameplay heap violations. The 320x200 RTG display check passed
+192,000 pixel readbacks in RGB565PC, including a palette-only update. It also
+passed 192,000 readbacks in the classic indexed mode, followed by a successful
+600-tick RTG-020 demo. Physical PiStorm testing remains pending.
 
 WinUAE 5.3.1 audio was checked with maximum CPU speed, compatible CPU enabled,
 JIT disabled, exact 48 kHz sound, sinc interpolation and a 32768-byte sound
@@ -82,8 +96,10 @@ emulator settings and diagnostic executables.
   [arithmetic checks and limits](docs/amiga-performance.md).
 - Install the accelerator's appropriate 040/060 system support libraries in
   Workbench for either RTG or AGA.
-- Picasso96/uaegfx or CyberGraphX, with an exact 320x200, 8-bit RTG mode
-  enabled. RTG defaults to 60 Hz; use `--display-hz 50` for a 50 Hz mode.
+- Picasso96 (including PiStorm VideoCore and uaegfx) or CyberGraphX, with
+  a 320x200 or larger indexed or high-colour RTG mode enabled. An exact
+  320x200, 8-bit mode gives a 1:1 transfer. RTG defaults to 60 Hz; use
+  `--display-hz 50` for a 50 Hz mode.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
   live builds were checked with 8 MiB Fast RAM; 16 MiB gives more headroom.
