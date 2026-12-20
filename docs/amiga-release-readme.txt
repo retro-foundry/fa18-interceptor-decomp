@@ -62,7 +62,7 @@ on the machine and scene. Amiga rendering uses live frames without interpolation
 
 THIS RELEASE
 
-The Amiga variants use the current typed game core with unprofiled GCC/LTO.
+The Amiga variants use the current typed game core with GCC/LTO.
 Includes the latest mission/runtime fixes and selectable-mission word table
 repair. Shared submarine-effect code builds without wide-arithmetic CRT helpers.
 

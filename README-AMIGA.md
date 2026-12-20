@@ -53,7 +53,10 @@ completed 900-tick demos with 835 flight steps, identical final image hashes
 and zero gameplay heap violations. The 320x200 RTG display check passed
 192,000 pixel readbacks in RGB565PC, including a palette-only update. It also
 passed 192,000 readbacks in the classic indexed mode, followed by a successful
-600-tick RTG-020 demo. Physical PiStorm testing remains pending.
+600-tick RTG-020 demo. A diagnostic restricted to 640x480 also verified the
+2x integer-scaled image in indexed and RGB565PC modes, including opposite
+corners of every expanded pixel and palette-only high-colour updates.
+Physical PiStorm testing remains pending.
 
 WinUAE 5.3.1 audio was checked with maximum CPU speed, compatible CPU enabled,
 JIT disabled, exact 48 kHz sound, sinc interpolation and a 32768-byte sound
