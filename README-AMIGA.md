@@ -7,10 +7,11 @@ configured RTG modes are larger or high-colour, the game selects a compatible
 mode and presents the original view at an integer scale, centered in the screen.
 Palette changes are preserved in high-colour modes. Paula audio uses
 `audio.device` and requires no FPU.
-On linear RTG bitmaps, presentation locks the bitmap briefly and copies the
-indexed frame directly, using one contiguous copy when the row stride is 320.
-Banked bitmaps and drivers without a usable bitmap lock use the pixel-array
-path. Scaled and high-colour output is prepared in Fast RAM before transfer.
+Every RTG frame is composed in Fast RAM. Presentation briefly locks compatible
+linear indexed or ARGB32 bitmaps and copies the completed frame using aligned
+32-bit stores on GCC and VBCC, with one contiguous transfer when the pitch
+matches. Scaled and high-colour output is prepared in Fast RAM. The driver
+pixel-array path handles colour conversion, banked bitmaps and unusable locks.
 
 The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
 into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
@@ -47,7 +48,12 @@ display live frames without interpolation.
 When service debt builds up, the game skips intermediate world rasterizations
 while keeping the physics steps and the independent Paula clock.
 
-The December 2026 compatibility check used WinUAE's 68040 CPU, an Emu68
+The 22 December 2026 upload checks passed 192,000 displayed-pixel readbacks
+at 320x200 in indexed, RGB565PC and ARGB32 modes, including palette-only
+high-colour updates. All five CPU/display builds completed 600-tick demos
+with identical final image hashes and no gameplay heap violations.
+
+The earlier December 2026 compatibility check used WinUAE's 68040 CPU, an Emu68
 resource marker and 128 MiB Zorro III Fast RAM at `$40000000`. All five builds
 completed 900-tick demos with 835 flight steps, identical final image hashes
 and zero gameplay heap violations. The 320x200 RTG display check passed

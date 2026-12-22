@@ -156,29 +156,60 @@ static void scale_argb(const NativeAmigaVideo *v,RtgPresentation *r,const uint8_
     }
 }
 
+static void upload_bytes(uint8_t *to,const uint8_t *from,unsigned count) {
+#if defined(__GNUC__) && defined(__m68k__)
+    /* The GCC upload also uses aligned longword stores. Keep this kernel at
+     * the OS boundary; the profiled flight core does not depend on it. */
+    while(count && ((uintptr_t)to&3u)) {*to++=*from++;--count;}
+    unsigned blocks=count/32u;
+    if(blocks) {
+        __asm__ volatile("1: move.l (%[from])+,(%[to])+\n\t"
+            "move.l (%[from])+,(%[to])+\n\tmove.l (%[from])+,(%[to])+\n\t"
+            "move.l (%[from])+,(%[to])+\n\tmove.l (%[from])+,(%[to])+\n\t"
+            "move.l (%[from])+,(%[to])+\n\tmove.l (%[from])+,(%[to])+\n\t"
+            "move.l (%[from])+,(%[to])+\n\tsubq.l #1,%[blocks]\n\tbne.s 1b"
+            : [from] "+&a"(from),[to] "+&a"(to),[blocks] "+&d"(blocks): : "cc","memory");
+    }
+    unsigned longs=(count&31u)/4u;
+    if(longs) {
+        --longs;
+        __asm__ volatile("1: move.l (%[from])+,(%[to])+\n\tdbra %[longs],1b"
+            : [from] "+&a"(from),[to] "+&a"(to),[longs] "+&d"(longs): : "cc","memory");
+    }
+    for(unsigned tail=count&3u;tail;--tail)*to++=*from++;
+#else
+    native_rtg_copy_bytes(to,from,count);
+#endif
+}
+
 static int transfer_frame(NativeAmigaVideo *v,const uint8_t *pixels,unsigned depth) {
-    /* A linear LUT8 display exposes CPU memory only while locked. Keep
-     * the driver path for banked bitmaps and drivers without a usable lock. */
-    if(depth==8 && GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_ISLINEARMEM)) {
+    const int indexed=depth==8;
+    const unsigned pixel_bytes=indexed?1u:4u;
+    const unsigned row_bytes=v->width*pixel_bytes;
+    const ULONG source_format=indexed?PIXFMT_LUT8:PIXFMT_ARGB32;
+    /* Upload completed Fast RAM frames with aligned longword copies when the
+     * linear bitmap matches the source layout. The driver handles conversion,
+     * banked bitmaps and unavailable locks. */
+    if(GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_ISLINEARMEM) &&
+       GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_PIXFMT)==source_format) {
         ULONG pitch=0,format=~0u,bytes_per_pixel=0,width=0,height=0;uint8_t *base=NULL;
         struct TagItem tags[]={{LBMI_BASEADDRESS,(ULONG)&base},{LBMI_BYTESPERROW,(ULONG)&pitch},
             {LBMI_PIXFMT,(ULONG)&format},{LBMI_BYTESPERPIX,(ULONG)&bytes_per_pixel},
             {LBMI_WIDTH,(ULONG)&width},{LBMI_HEIGHT,(ULONG)&height},{TAG_DONE,0}};
         APTR lock=LockBitMapTagList(v->screen->RastPort.BitMap,tags);
         if(lock) {
-            const int valid=base && format==PIXFMT_LUT8 && bytes_per_pixel==1 &&
-                width>=v->width && height>=v->height && pitch>=v->width;
+            const int valid=base && format==source_format && bytes_per_pixel==pixel_bytes &&
+                width>=v->width && height>=v->height && pitch>=row_bytes;
             if(valid) {
-                if(pitch==v->width) native_rtg_copy_bytes(base,pixels,v->width*v->height);
+                if(pitch==row_bytes) upload_bytes(base,pixels,row_bytes*v->height);
                 else for(unsigned row=0;row<v->height;++row)
-                    native_rtg_copy_bytes(base+row*pitch,pixels+row*v->width,v->width);
+                    upload_bytes(base+row*pitch,pixels+row*row_bytes,row_bytes);
             }
             UnLockBitMap(lock);
             if(valid) {++v->transfers;return 1;}
         }
     }
-    const int indexed=depth==8;
-    const int ok=WritePixelArray((APTR)pixels,0,0,(UWORD)(v->width*(indexed?1u:4u)),
+    const int ok=WritePixelArray((APTR)pixels,0,0,(UWORD)row_bytes,
         v->window->RPort,0,0,(UWORD)v->width,(UWORD)v->height,
         indexed?RECTFMT_LUT8:RECTFMT_ARGB)==v->width*v->height;
     if(ok) ++v->transfers;return ok;
